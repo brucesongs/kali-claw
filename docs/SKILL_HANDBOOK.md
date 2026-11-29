@@ -1,6 +1,6 @@
 # kali-claw SKILL 使用手册
 
-> **版本**: 0.4.1 | **生成日期**: 2026-11-26 | **SKILL 总数**: 139 / **域数**: 22
+> **版本**: 0.4.1 | **生成日期**: 2026-11-29 | **SKILL 总数**: 139 / **域数**: 22
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 ---
@@ -414,7 +414,7 @@
 
 ### container-security
 
-**版本**: 0.2.0.2 | **域**: cloud-container | **MITRE**: TA0008-Lateral Movement | reviewed 2026-11-23
+**版本**: 0.2.0.2 | **域**: cloud-container | **MITRE**: TA0008-Lateral Movement | reviewed 2026-11-30
 
 > Container security covers the complete lifecycle from image building, registry management, runtime protection, to orchestration platform (Kubernetes) security.
 
@@ -500,7 +500,7 @@
 
 ### crypto-attacks
 
-**版本**: 0.2.0.2 | **域**: crypto-attack | **MITRE**: T1110.002-Password Cracking, T1552.001-Credentials In Files, T1600.001-Weaken Encryption: Reduce Key Space, T1557-Adversary-in-the-Middle | **OWASP**: A04:2021-Cryptographic Failures | reviewed 2026-11-23
+**版本**: 0.2.0.2 | **域**: crypto-attack | **MITRE**: T1110.002-Password Cracking, T1552.001-Credentials In Files, T1600.001-Weaken Encryption: Reduce Key Space, T1557-Adversary-in-the-Middle | **OWASP**: A04:2021-Cryptographic Failures | reviewed 2026-11-30
 
 > Cryptographic Attacks target implementation flaws and algorithm weaknesses in encryption systems, covering OWASP A04: Cryptographic Failures.
 
@@ -1070,7 +1070,7 @@
 
 ### network-pentest
 
-**版本**: 0.2.0.2 | **域**: network-attack | **MITRE**: TA0046-Initial Access | reviewed 2026-09-04
+**版本**: 0.2.0.2 | **域**: network-attack | **MITRE**: TA0046-Initial Access | reviewed 2026-11-30
 
 > Network penetration testing covering the full attack chain from reconnaissance, port scanning, and service fingerprinting through vulnerability assessment, exploitation, traffic sniffing, and MITM attacks.
 

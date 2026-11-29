@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-26T23:04:24+00:00",
+    "generated_at": "2026-11-29T23:06:23+00:00",
     "kali_claw_version": "0.4.1",
     "total_skills": 139,
     "total_domains": 22,
@@ -983,7 +983,7 @@
       "category": "general",
       "mitre": "TA0008-Lateral Movement",
       "owasp": "",
-      "last_reviewed": "2026-11-23",
+      "last_reviewed": "2026-11-30",
       "files": [
         "SKILL.md",
         "guides/2026-03-21-container-security-tools.md",
@@ -1085,7 +1085,7 @@
       "category": "general",
       "mitre": "T1110.002-Password Cracking, T1552.001-Credentials In Files, T1600.001-Weaken Encryption: Reduce Key Space, T1557-Adversary-in-the-Middle",
       "owasp": "A04:2021-Cryptographic Failures",
-      "last_reviewed": "2026-11-23",
+      "last_reviewed": "2026-11-30",
       "files": [
         "SKILL.md",
         "guides/crypto-attacks-pqc-migration-side-channel.md",
@@ -2217,7 +2217,7 @@
       "category": "general",
       "mitre": "TA0046-Initial Access",
       "owasp": "",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-11-30",
       "files": [
         "SKILL.md",
         "guides/2026-03-22-reporting-tools.md",

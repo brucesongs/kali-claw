@@ -20,7 +20,7 @@ metadata:
   tool_count: 6
   guide_count: 5
   mitre: "TA0008-Lateral Movement"
-  last_reviewed: "2026-11-23"
+  last_reviewed: "2026-11-30"
 ---
 
 
@@ -113,6 +113,18 @@ Image Analysis      Registry Security   Runtime Escape     Orchestration      Ho
 | Dockhand <1.0.57 | CVE-2026-134452 | Stack secret env merged unfiltered into `docker compose` spawn env → `PATH` poisoning → RCE as server process on deploy | 8.8 |
 
 **Testing notes**: Dokploy chain starts from an authenticated low-privilege org member — enumerate service scopes first; FrankenPHP case is a reminder to fingerprint image build/rebuild policy, not just image age.
+
+### Docker Core Advisory Watch (NVD-verified 2026-11-29)
+
+> Source: NVD API 2.0 per-CVE `cveId` verification (`validation/evidence/cve-scan/2026-11-29-scan.json`), window 2026-11-23 → 2026-11-29. NVD had not assigned CVSS scores at scan time; verify the linked advisories before severity ranking.
+
+| Component | CVE | Attack path | CVSS |
+|-----------|-----|-------------|------|
+| Docker Engine `docker cp` | CVE-2026-135124 | Race during mount setup lets a malicious container escape a read-only bind mount while an archive is extracted into it | NVD pending / GHSA medium |
+| moby/sys/user | CVE-2026-135844 | The CVE-2026-61801 fix does not consistently apply type/size checks across passwd, subid, ID-map, and lookup parsers | NVD pending / GHSA medium |
+| Docker AI Sandboxes | CVE-2026-126139 | A shared writable source ancestor is replaced with a symlink; sandbox replacement re-resolves the saved mount path to another host directory | NVD pending |
+
+**Testing notes**: for `docker cp`, watch whether a read-only bind remains writable after archive extraction; for Sandboxes, test whether shared workspace ancestors can redirect a saved mount path; for moby/sys/user, exercise malformed file paths and lookup functions, not only the originally fixed parser.
 
 ### Defense Perspective
 

@@ -21,7 +21,7 @@ metadata:
   guide_count: 6
   owasp: "A04:2021-Cryptographic Failures"
   mitre: "T1110.002-Password Cracking, T1552.001-Credentials In Files, T1600.001-Weaken Encryption: Reduce Key Space, T1557-Adversary-in-the-Middle"
-  last_reviewed: "2026-11-23"
+  last_reviewed: "2026-11-30"
 ---
 
 
@@ -161,9 +161,9 @@ Crypto-agility is the ability to swap cryptographic primitives without code chan
 
 **Acceptance criterion**: a single configuration change in `crypto_policy.yaml` (e.g., `kem_group: x25519_mlkem768`) propagates to every endpoint, every library, every certificate, with no source modification -- and the change is observable in production telemetry within 24 hours. Anything less is non-agile.
 
-### OpenSSL Advisory Watch (NVD-verified 2026-11-23)
+### OpenSSL Advisory Watch (NVD-verified 2026-11-29)
 
-> Source: NVD API 2.0 per-CVE `cveId` verification (`validation/evidence/cve-scan/2026-11-23-scan.json`), window 2026-11-10 → 2026-11-23. All seven entries below are OpenSSL project advisories, not third-party consumers.
+> Source: NVD API 2.0 per-CVE `cveId` verification (`validation/evidence/cve-scan/2026-11-23-scan.json` and `validation/evidence/cve-scan/2026-11-29-scan.json`), windows 2026-11-10 → 2026-11-29. All eight entries below are OpenSSL project advisories, not third-party consumers. The 2026-11-29 row has an NVD CVSS score still pending.
 
 | CVE | Area | Attack Path | CVSS |
 |-----|------|-------------|------|
@@ -174,6 +174,7 @@ Crypto-agility is the ability to swap cryptographic primitives without code chan
 | CVE-2026-124709 | QUIC server | Rejected-then-reset streams retain state for connection lifetime → unbounded server memory growth | 7.5 |
 | CVE-2026-84786 | DANE/TLSA | Unusual certificate + TLSA record combination → NULL-pointer deref, client crash | 7.5 |
 | CVE-2026-88823 | AES-GCM-SIV | Zero-length AAD fragment resets accumulated AAD → auth tag does not cover earlier fragments (integrity bypass in fragmented-AAD integrations) | 7.5 |
+| CVE-2026-84785 | QUIC server | Many small out-of-order STREAM fragments withheld from the first byte build excessive reassembly nodes → remote memory exhaustion / DoS | NVD pending |
 
 **Testing notes**: QUIC items are remotely triggerable during handshake/stream setup — pair with `openssl s_client -quic` behavior observation; the GCM-SIV item only affects applications that feed AAD in multiple fragments.
 
