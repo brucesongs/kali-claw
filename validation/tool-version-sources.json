@@ -1,0 +1,54 @@
+{
+  "source_dimension": "upstream-stable",
+  "description": "Authoritative upstream version sources for the Tuesday Top10 rotation. The baseline records upstream/release versions, so this channel must not be confused with kali-rolling or locally installed versions.",
+  "tools": {
+    "strings": {
+      "source_type": "url_regex",
+      "url": "https://ftp.gnu.org/gnu/binutils/",
+      "pattern": "binutils-(\\d+\\.\\d+(?:\\.\\d+)?)\\.tar",
+      "select": "max"
+    },
+    "nmap": {
+      "source_type": "url_regex",
+      "url": "https://nmap.org/dist/?C=M&O=D",
+      "pattern": "The latest Nmap release is version\\s*(\\d+(?:\\.\\d+)*)"
+    },
+    "docker": {
+      "source_type": "url_regex",
+      "url": "https://docs.docker.com/engine/release-notes/29/",
+      "pattern": ">(29\\.\\d+\\.\\d+)</a>"
+    },
+    "openssl": {
+      "source_type": "url_regex",
+      "url": "https://www.openssl.org/source/",
+      "pattern": "openssl-(\\d+\\.\\d+\\.\\d+)\\.tar\\.gz"
+    },
+    "burp": {
+      "source_type": "url_regex",
+      "url": "https://portswigger.net/burp/releases",
+      "pattern": "(2026\\.\\d+(?:\\.\\d+)?)"
+    },
+    "tcpdump": {
+      "source_type": "url_regex",
+      "url": "https://www.tcpdump.org/",
+      "pattern": "stable:\\s*tcpdump\\s*(\\d+(?:\\.\\d+)*)"
+    },
+    "wireshark": {
+      "source_type": "url_regex",
+      "url": "https://www.wireshark.org/download.html",
+      "pattern": "Stable Release:\\s*(\\d+\\.\\d+\\.\\d+)"
+    },
+    "sqlmap": {
+      "source_type": "github_tag",
+      "repo": "sqlmapproject/sqlmap"
+    },
+    "ffuf": {
+      "source_type": "github_release",
+      "repo": "ffuf/ffuf"
+    },
+    "nuclei": {
+      "source_type": "github_release",
+      "repo": "projectdiscovery/nuclei"
+    }
+  }
+}
