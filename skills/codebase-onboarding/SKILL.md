@@ -20,9 +20,9 @@ defense_triple_required: false
 metadata:
   domain: research-meta
   tool_count: 0
-  guide_count: 5
+  guide_count: 6
   mitre: "N/A (non-attack meta skill)"
-  last_reviewed: "2026-11-16"
+  last_reviewed: "2026-12-02"
 ---
 
 
@@ -264,6 +264,35 @@ graph TD
 - **Distributed commits**: Spread exfil across multiple commits/PRs (one chunk each).
 - **Encoding tricks**: Base64 / hex encode sensitive data to evade DLP scanning.
 - **Side-channel exfil**: Encode data in commit timing / message length.
+
+## Reference Authority Ladder
+
+Codebase onboarding must distinguish **project evidence**, **framework behavior**, and **external vulnerability context**. Use the following sources in this order; never let a generic web result override repository evidence.
+
+| Priority | Source | Use during onboarding |
+|---:|---|---|
+| 1 | [Repository source and configuration](#phase-0-search-first-all-modes) | Highest authority: map actual entry points, trust boundaries, dependencies, and build behavior |
+| 2 | [OWASP Code Review Guide](https://owasp.org/www-project-code-review-guide/) | Review method for authentication, session, input validation, cryptography, and error handling |
+| 3 | [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) | Turn discovered surfaces into verifiable requirements and test cases |
+| 4 | [CWE Top 25](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html) | Prioritize dangerous patterns found during static navigation |
+| 5 | [CWE Dictionary](https://cwe.mitre.org/) | Name and classify weakness classes before reporting |
+| 6 | [NIST SP 800-218 SSDF](https://csrc.nist.gov/pubs/sp/800/218/final) | Map secure development and review practices to repository workflow |
+| 7 | [CVE Program](https://www.cve.org/) | Normalize vulnerability identifiers used in dependency findings |
+| 8 | [NVD](https://nvd.nist.gov/) | Verify CVE metadata and severity before absorbing an identifier |
+| 9 | [OSV.dev](https://osv.dev/) | Cross-check package advisories across ecosystems |
+| 10 | [GitHub Global Security Advisories](https://docs.github.com/en/code-security/security-advisories/global-security-advisories/about-global-security-advisories) | Trace advisory metadata and affected package ranges |
+| 11 | [OWASP Dependency-Check](https://owasp.org/www-project-dependency-check/) | Map dependency manifests into an automated advisory workflow |
+| 12 | [GitHub Security Lab](https://securitylab.github.com/) | Understand variant-rich bug classes and secure-coding patterns |
+| 13 | [Semgrep Rules Registry](https://semgrep.dev/r) | Find candidate rules for the language and weakness discovered in the repository |
+| 14 | [CodeQL](https://codeql.github.com/) | Use semantic queries when grep cannot express data flow or call relationships |
+
+**Reference discipline**:
+
+1. Repository evidence defines what exists.
+2. Framework documentation explains intended behavior.
+3. ASVS/CWE/SSDF provide review criteria.
+4. CVE/NVD/OSV/GHSA verify external impact.
+5. Semgrep/CodeQL support navigation, but scanner output is a candidate finding until traced back to source.
 
 ## Integration
 

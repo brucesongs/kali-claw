@@ -96,7 +96,7 @@ find . -name "API.md" -o -name "api.md" -iname "api-reference*" | head -5
 
 ```bash
 # HTTP client calls between services
-grep -rn "http://\|https://" --include="*.go" --include="*.py" --include="*.js" . \
+grep -rn "https\?://" --include="*.go" --include="*.py" --include="*.js" . \
   | grep -v node_modules | grep -v test | grep "localhost\|svc\|service\|:3" | head -20
 
 # Service discovery patterns

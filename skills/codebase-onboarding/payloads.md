@@ -552,7 +552,7 @@ find . -name "*.graphql" -o -name "*.gql" | grep -v node_modules
 grep -rn "type Query\|type Mutation\|type Subscription" --include="*.graphql" --include="*.gql" --include="*.ts" --include="*.py" . 2>/dev/null
 
 # Introspection query (if server running)
-curl -s http://localhost:4000/graphql -H "Content-Type: application/json" \
+curl -s "$LAB_GRAPHQL_URL" -H "Content-Type: application/json" \
   -d '{"query":"{__schema{types{name fields{name}}}}"}' | jq '.data.__schema.types[] | select(.fields != null) | .name'
 ```
 

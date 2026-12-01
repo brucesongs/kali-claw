@@ -138,7 +138,7 @@ find . -name "Dockerfile" | grep -v node_modules | wc -l  # > 3 = microservices
 cat docker-compose.yml | grep "^  [a-z]" | sed 's/://'
 
 # Inter-service HTTP calls
-grep -rn "http://.*:3[0-9][0-9][0-9]\|http://.*-service\|http://.*-svc" \
+grep -rn "https\?://.*:3[0-9][0-9][0-9]\|https\?://.*-service\|https\?://.*-svc" \
   --include="*.go" --include="*.py" --include="*.js" . \
   | grep -v node_modules | head -10
 ```
