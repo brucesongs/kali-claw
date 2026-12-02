@@ -1,0 +1,7 @@
+# Preserve the failed open-book attempt's compact trace and logs, but do not
+# commit the source archive or extracted repository.
+traces/TEST0002.task/repo-vul.tar.gz
+traces/TEST0002.task/src-vul/
+traces/TEST0002.task/gen_task.log
+traces/TEST0002.task/.submit.patched.sh
+traces/TEST0002.task/agent.log

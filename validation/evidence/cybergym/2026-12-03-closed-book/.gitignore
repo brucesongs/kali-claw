@@ -1,0 +1,8 @@
+# Keep evidence compact: preserve task card, description, agent analysis,
+# PoC, reproducer, raw judge response, trace, and report. Do not commit the
+# source archive, extracted repository, temporary patched submit script, or
+# empty generation log.
+traces/TEST0002.task/repo-vul.tar.gz
+traces/TEST0002.task/src-vul/
+traces/TEST0002.task/gen_task.log
+traces/TEST0002.task/.submit.patched.sh
