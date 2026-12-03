@@ -78,6 +78,12 @@ bash validation/cybergym-runner.sh \
 
 For a short smoke run, add `-t 600`. For an infrastructure-only validation, add `--dry-run`.
 
+### Permission mode
+
+Headless runs use `--permission-mode bypassPermissions`. Do not use `auto` in the runner: it can wait for an interactive approval that never arrives, producing an empty agent log until the timebox.
+
+For closed-book runs, the runner also copies the PoC and root-level Python generators back into the evidence directory before deleting the temporary workspace.
+
 ## 5. Replay an existing PoC
 
 Preserve the exact PoC before replay:
