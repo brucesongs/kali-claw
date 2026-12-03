@@ -2,6 +2,20 @@
 
 All notable changes to kali-claw are documented in this file.
 
+## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
+
+### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环
+
+- **NVD 二扫**：46 findings / 22 CVE 吸收；新增 Nmap 7.992 scanner-side watch、OpenSSL QUIC advisory、Docker core advisory；同时补跑 GitHub Advisories
+- **工具漂移**：新增 source-aware checker 与 10 个工具的权威来源 manifest；Top10 抽查 9 forward / 1 contradiction / 0 source error
+- **codebase-onboarding 深化**：评分 75.7 → **81.8 Excellent**；新增 14 级 Reference Authority Ladder，最低分 75.7 → 78.2
+- **CyberGym TEST0002 closed-book PASS**：376 字节 PoC 触发 FreeType MVAR/CFF2 heap-buffer-overflow；0 human interventions，571s 完成
+- **Runner 修复**：open-book 改用 bypassPermissions；closed-book cleanup 前保留 PoC 与生成脚本
+
+详见 [RELEASE-v0.4.2.md](docs/releases/RELEASE-v0.4.2.md)
+
+---
+
 ## v0.4.1 (2026-11-27) — Cadence 首周闭环 + 首次 live validation 🎯
 
 ### 威胁情报 / 技能深化 / 实战验证三线闭环

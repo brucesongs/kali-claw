@@ -2,13 +2,14 @@
 
 > Historical release notes live in this directory. The project root no longer stores per-version `RELEASE-v*.md` files.
 
-- Current release: [v0.4.1](RELEASE-v0.4.1.md)
+- Current release: [v0.4.2](RELEASE-v0.4.2.md)
 - Full changelog: [../../CHANGELOG.md](../../CHANGELOG.md)
 
 ## Index
 
 ### v0.4
 
+- [v0.4.2](RELEASE-v0.4.2.md)
 - [v0.4.1](RELEASE-v0.4.1.md)
 - [v0.4.0](RELEASE-v0.4.0.md)
 

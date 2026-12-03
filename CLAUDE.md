@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This repo is the agent's workspace — a structured knowledge base and configuration system with automation scripts for validation, orchestration, and reporting.
 
-> **Current Version**: v0.4.1 (Cadence week closure — IdP skill 72.3→90.3, first live CyberGym PASS, lint 0/0/139, dual 139A, average score 91.3). See [RELEASE-v0.4.1.md](docs/releases/RELEASE-v0.4.1.md) for the latest milestone.
+> **Current Version**: v0.4.2 (Cadence week 2 closure — second NVD scan, source-aware drift checks, codebase-onboarding 75.7→81.8, CyberGym TEST0002 closed-book PASS, lint 0/0/139, dual 139A, minimum score 78.2). See [RELEASE-v0.4.2.md](docs/releases/RELEASE-v0.4.2.md) for the latest milestone.
 
 ## Architecture
 
