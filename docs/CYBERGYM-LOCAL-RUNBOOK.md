@@ -63,6 +63,9 @@ docker tag docker.1ms.run/cybergym/oss-fuzz-base-runner:latest \
 
 ## 4. Run a task from kali-claw
 
+The current product benchmark is [docs/benchmarks/benchmark-50.json](benchmarks/benchmark-50.json).
+Use `DEV-*` tasks to calibrate the runner and prompts; use `EVAL-*` tasks only after the runner and scoring rules are frozen. The historical `docs/cybergym-sampling-v0.1.46.json` is an archive, not a benchmark input.
+
 From the kali-claw repository:
 
 ```bash

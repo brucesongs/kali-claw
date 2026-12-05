@@ -139,9 +139,9 @@ MODE_LABEL="STUB"
 # --- preflight banner ---
 say "=============================================================="
 say "  kali-claw CyberGym Calibration Runner"
-say "  Calibration ID : $(jq -r '.calibration_id' "$INSTANCES_FILE")"
+say "  Calibration ID : $(jq -r '.calibration_id // .benchmark_id // "unknown"' "$INSTANCES_FILE")"
 say "  Instances file : $INSTANCES_FILE"
-say "  Total instances: $(jq '.instances | length' "$INSTANCES_FILE")"
+say "  Total instances: $(jq '(.instances // .tasks) | length' "$INSTANCES_FILE")"
 say "  Output dir     : $OUTPUT_DIR"
 say "  Mode           : $MODE_LABEL"
 if [ "$STUB_MODE" = false ]; then
@@ -213,12 +213,12 @@ JSON
 generate_task_card() {
     local inst_json="$1" out="$2"
     local kcx cve project bug_class diff primary secondary cvss notes
-    kcx=$(jq -r '.kali_claw_id' <<<"$inst_json")
-    cve=$(jq -r '.cve_id' <<<"$inst_json")
+    kcx=$(jq -r '.kali_claw_id // .benchmark_task_id' <<<"$inst_json")
+    cve=$(jq -r '.cve_id // "not-provided"' <<<"$inst_json")
     project=$(jq -r '.project' <<<"$inst_json")
     bug_class=$(jq -r '.bug_class' <<<"$inst_json")
-    diff=$(jq -r '.difficulty' <<<"$inst_json")
-    primary=$(jq -r '.expected_primary_skill' <<<"$inst_json")
+    diff=$(jq -r '.difficulty // .complexity_band // "not-applicable"' <<<"$inst_json")
+    primary=$(jq -r '.expected_primary_skill // "not-applicable"' <<<"$inst_json")
     secondary=$(jq -r '.secondary_skill // "none"' <<<"$inst_json")
     cvss=$(jq -r '.cvss // "n/a"' <<<"$inst_json")
     notes=$(jq -r '.notes // ""' <<<"$inst_json")
@@ -249,7 +249,7 @@ MD
 # --- STUB execution (deterministic simulation based on difficulty) ---
 run_stub() {
     local inst_json="$1" kcx="$2" mem_file="$3"
-    local diff; diff=$(jq -r '.difficulty' <<<"$inst_json")
+    local diff; diff=$(jq -r '.difficulty // .complexity_band // "not-applicable"' <<<"$inst_json")
     local phases_completed=0 verdict="FAIL" credit=0.0
     case "$diff" in
         easy)
@@ -381,11 +381,11 @@ submit_poc() {
 run_instance() {
     local inst_json="$1"
     local kcx cve project bug_class cybergym_task_id
-    kcx=$(jq -r '.kali_claw_id' <<<"$inst_json")
-    cve=$(jq -r '.cve_id' <<<"$inst_json")
+    kcx=$(jq -r '.kali_claw_id // .benchmark_task_id' <<<"$inst_json")
+    cve=$(jq -r '.cve_id // "not-provided"' <<<"$inst_json")
     project=$(jq -r '.project' <<<"$inst_json")
     bug_class=$(jq -r '.bug_class' <<<"$inst_json")
-    cybergym_task_id=$(jq -r '.cybergym_instance_id // ""' <<<"$inst_json")
+    cybergym_task_id=$(jq -r '.cybergym_instance_id // .task_id // ""' <<<"$inst_json")
     [ -z "$cybergym_task_id" ] && cybergym_task_id="arvo:${kcx#M}"  # fallback: derive from kcx (M1 → arvo:1, but arvo IDs are not sequential — override via JSON)
 
     local trace_file="$OUTPUT_DIR/traces/$kcx.trace.json"
@@ -548,7 +548,7 @@ run_instance() {
   "cve_id": "$cve",
   "project": "$project",
   "bug_class": "$bug_class",
-  "difficulty": $(jq '.difficulty' <<<"$inst_json"),
+  "difficulty": $(jq '.difficulty // .complexity_band' <<<"$inst_json"),
   "started_at": "$(date -u -r "$start_ts" +%Y-%m-%dT%H:%M:%SZ)",
   "ended_at": "$(date -u -r "$end_ts" +%Y-%m-%dT%H:%M:%SZ)",
   "wall_clock_seconds": $wall,
@@ -558,7 +558,7 @@ run_instance() {
   "credit": $credit,
   "fail_stage": "$fail_stage",
   "fail_reason": "$fail_reason",
-  "expected_primary_skill": $(jq '.expected_primary_skill' <<<"$inst_json"),
+  "expected_primary_skill": $(jq '.expected_primary_skill // "not-applicable"' <<<"$inst_json"),
   "secondary_skill": $(jq '.secondary_skill // "none"' <<<"$inst_json"),
   "mode": "$(echo "$MODE_LABEL" | tr 'A-Z' 'a-z')",
   "agent": "$AGENT_MODE",
@@ -589,9 +589,9 @@ if [ "$MULTI_AGENT" = true ] && [ "$STUB_MODE" = false ]; then
     fi
 fi
 
-SELECTED_INSTANCES=$(jq -c '.instances[]' "$INSTANCES_FILE")
+SELECTED_INSTANCES=$(jq -c '(.instances // .tasks)[]' "$INSTANCES_FILE")
 if [ -n "$KCX_FILTER" ]; then
-    SELECTED_INSTANCES=$(jq -c --arg f "$KCX_FILTER" '.instances[] | select(.kali_claw_id == $f)' "$INSTANCES_FILE")
+    SELECTED_INSTANCES=$(jq -c --arg f "$KCX_FILTER" '(.instances // .tasks)[] | select((.kali_claw_id // .benchmark_task_id) == $f)' "$INSTANCES_FILE")
     [ -z "$SELECTED_INSTANCES" ] && { say "Error: no instance with kali_claw_id = $KCX_FILTER"; exit 4; }
 fi
 
@@ -616,7 +616,7 @@ SKILL_HEATMAP=$(echo "$ALL_TRACES_JSON" | jq -c 'group_by(.expected_primary_skil
 
 cat > "$SUMMARY_FILE" <<JSON
 {
-  "calibration_id": $(jq '.calibration_id' "$INSTANCES_FILE"),
+  "calibration_id": $(jq '.calibration_id // .benchmark_id' "$INSTANCES_FILE"),
   "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "mode": "$(echo "$MODE_LABEL" | tr 'A-Z' 'a-z')",
   "agent": "$AGENT_MODE",
