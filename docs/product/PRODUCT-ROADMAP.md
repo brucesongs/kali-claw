@@ -48,6 +48,8 @@
 
 **周期：1～2 周**
 
+**状态**：Increment 1 已完成。
+
 目标：
 
 实现项目壳、状态机、阶段执行入口和统一证据中心。
@@ -72,6 +74,16 @@ kali-claw report generate
 4. 原始输出自动归档
 5. 漏洞验证模块可调用
 6. 报告初稿可生成
+
+Increment 1 已交付：
+
+- Python CLI 骨架
+- `project init`
+- `project status`
+- 10 阶段 artifact 状态机
+- Evidence schema 与 append-only evidence store
+- `evidence add`
+- `stage list`
 
 ## Phase 3：PTES 全流程深化
 

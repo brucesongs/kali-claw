@@ -2,6 +2,22 @@
 
 All notable changes to kali-claw are documented in this file.
 
+## Unreleased — Product Direction v0.2 + Workbench MVP Increment 1
+
+### Product
+
+- **定位升级**：kali-claw 从“PoC 复现工作台”升级为 **面向渗透测试工程师的标准驱动全流程工作台**。
+- **标准框架**：国际流程采用 PTES，国内流程采用等级保护测评；CyberGym 保留为漏洞验证模块。
+- **SKILL 流程矩阵**：139/139 个 SKILL 完成产品阶段归属，PTES 7/7 阶段覆盖，等保测评 5/5 流程阶段覆盖。
+
+### Workbench MVP
+
+- 新增 Python CLI 骨架：`project init`、`project status`、`evidence add`、`stage list`。
+- 新增项目初始化：授权范围、时间窗口、禁止动作、应急联系人、标准项目目录和初始状态。
+- 新增 artifact 驱动状态机：10 个阶段、必需产物、授权阻断、高风险人工确认标记。
+- 新增 evidence schema 与 append-only evidence store：复制原始输出、计算 SHA-256、维护 evidence index、刷新项目状态。
+- 新增 18 个单元测试，覆盖项目初始化、状态机、授权哈希、证据追加、高风险审批和 CLI。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

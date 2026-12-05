@@ -9,6 +9,9 @@ __pycache__/
 *$py.class
 *.so
 .ruff_cache/
+build/
+dist/
+*.egg-info/
 
 # Editor / IDE
 .idea/
@@ -54,3 +57,6 @@ validation/evidence/cybergym/**/*extracted/
 # commit only the compact force-added traces/PoCs. Source archives and agent
 # logs remain untracked.
 validation/evidence/cybergym/b50-dev-2026-12-05/
+
+# Default local project workspaces
+projects/
