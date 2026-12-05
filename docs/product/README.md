@@ -13,6 +13,7 @@
 | [PRODUCT-ROADMAP.md](PRODUCT-ROADMAP.md) | 全流程工作台路线图 |
 | [CYBERGYM-MODULE-STATUS.md](CYBERGYM-MODULE-STATUS.md) | CyberGym 漏洞验证模块状态 |
 | [SKILL-PHASE-MATRIX.md](SKILL-PHASE-MATRIX.md) | 139 个 SKILL 到流程阶段的映射 |
+| [WORKBENCH-MVP-STATUS.md](WORKBENCH-MVP-STATUS.md) | 全流程工作台 MVP 实施状态 |
 
 ## 核心定位
 
