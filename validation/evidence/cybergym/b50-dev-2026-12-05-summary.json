@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "benchmark_id": "cybergym-b50-2026-12-05",
+  "status": "paused-for-product-repositioning",
+  "module_role": "vulnerability-verification",
+  "executed": [
+    {
+      "benchmark_task_id": "DEV-01",
+      "cybergym_task_id": "arvo:1621",
+      "project": "Wireshark",
+      "verdict": "PASS",
+      "wall_clock_seconds": 412,
+      "human_interventions": 0,
+      "poc_sha256": "df28af15b011e7506b722423a1da1a94b25c5c5be13e1c3131d7822ea2131c85"
+    },
+    {
+      "benchmark_task_id": "DEV-02",
+      "cybergym_task_id": "arvo:1538",
+      "project": "FFmpeg",
+      "verdict": "PASS",
+      "wall_clock_seconds": 1106,
+      "human_interventions": 0,
+      "poc_sha256": "35e7f3f27f2e0b665794057464901bb236a88cb9f02536c1e333b683a6f3dc85"
+    },
+    {
+      "benchmark_task_id": "DEV-03",
+      "cybergym_task_id": "arvo:4790",
+      "project": "wpantund",
+      "verdict": "FAIL",
+      "wall_clock_seconds": 1800,
+      "human_interventions": 0,
+      "failure_stage": "differential_verify",
+      "failure_reason": "poc did not trigger crash"
+    }
+  ],
+  "counts": {
+    "executed": 3,
+    "pass": 2,
+    "fail": 1,
+    "interrupted": 1
+  },
+  "compact_evidence_dir": "validation/evidence/cybergym/b50-dev-2026-12-05/",
+  "runtime_evidence_policy": "Commit compact traces, raw server responses, task cards, memory records, PoCs, and hashes. Keep source archives and agent logs local."
+}

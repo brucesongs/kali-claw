@@ -49,3 +49,8 @@ _pctest*
 validation/evidence/cybergym/**/repo-vul.tar.gz
 validation/evidence/cybergym/**/src-vul/
 validation/evidence/cybergym/**/*extracted/
+
+# b50 development runtime: keep the local directory for full evidence, but
+# commit only the compact force-added traces/PoCs. Source archives and agent
+# logs remain untracked.
+validation/evidence/cybergym/b50-dev-2026-12-05/

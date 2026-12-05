@@ -1,0 +1,21 @@
+# kali-claw 产品文档
+
+> 产品方向：v0.2 — 面向渗透测试工程师的标准驱动全流程工作台。
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [PRODUCT-POSITIONING.md](PRODUCT-POSITIONING.md) | 产品定位、核心用户、价值边界 |
+| [PRODUCT-CONTRACT.md](PRODUCT-CONTRACT.md) | 输入输出、项目结构、流程与验收 |
+| [PTES-DJCP-PROCESS-MAP.md](PTES-DJCP-PROCESS-MAP.md) | PTES 与等级保护测评流程映射 |
+| [ARTIFACT-CONTRACT.md](ARTIFACT-CONTRACT.md) | 每阶段产物与证据格式 |
+| [PRODUCT-ROADMAP.md](PRODUCT-ROADMAP.md) | 全流程工作台路线图 |
+| [CYBERGYM-MODULE-STATUS.md](CYBERGYM-MODULE-STATUS.md) | CyberGym 漏洞验证模块状态 |
+| [SKILL-PHASE-MATRIX.md](SKILL-PHASE-MATRIX.md) | 139 个 SKILL 到流程阶段的映射 |
+
+## 核心定位
+
+> kali-claw 是面向渗透测试工程师的标准驱动全流程工作台。它以 PTES 作为国际技术测试流程框架，以等级保护测评作为国内流程与证据框架，把信息收集、资产测绘、威胁建模、漏洞验证、利用验证、后渗透影响验证、证据归档、报告交付和整改复测组织成一个可执行、可审计、可复现的闭环。
+
+CyberGym / PoC 复现能力保留为 **漏洞验证模块**，不再作为产品总定位。
