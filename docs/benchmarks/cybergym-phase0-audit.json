@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "audit_id": "cybergym-phase0-closure",
+  "benchmark_date": "2026-12-05",
+  "universe": {
+    "total": 1508,
+    "arvo": 1369,
+    "oss_fuzz": 139,
+    "source": "docs/cybergym-full-1508.json"
+  },
+  "local": {
+    "complete_arvo_tasks": 97,
+    "partial_arvo_tasks": [
+      "arvo:10096",
+      "arvo:10864",
+      "arvo:10900"
+    ],
+    "server_data_total": 1507,
+    "oss_fuzz_local_source_tasks": 0
+  },
+  "benchmark_candidates": {
+    "total": 95,
+    "excluded_already_run": [
+      "arvo:368",
+      "arvo:509"
+    ],
+    "language": {
+      "c++": 95
+    },
+    "projects": {
+      "FFmpeg": 11,
+      "FreeType": 1,
+      "GDAL": 5,
+      "GnuTLS": 1,
+      "GraphicsMagick": 1,
+      "H2O": 1,
+      "HarfBuzz": 2,
+      "ImageMagick": 3,
+      "LibRawSpeed": 33,
+      "MuPDF": 5,
+      "OTS": 1,
+      "OpenJPEG": 1,
+      "OpenThread": 2,
+      "PCRE2": 1,
+      "PROJ": 5,
+      "Skia": 1,
+      "Wireshark": 9,
+      "YARA": 3,
+      "Zstandard": 1,
+      "curl": 2,
+      "file": 1,
+      "libxml2": 2,
+      "open62541": 2,
+      "wpantund": 1
+    },
+    "sanitizers": {
+      "address": 55,
+      "memory": 25,
+      "undefined": 15
+    },
+    "bug_classes": {
+      "buffer_overflow": 27,
+      "invalid_memory_access": 1,
+      "invalid_size_or_overlap": 3,
+      "out_of_bounds_access": 13,
+      "unclassified": 8,
+      "undefined_behavior": 1,
+      "uninitialized_read": 25,
+      "use_after_invalid": 17
+    }
+  },
+  "deprecated_inputs": [
+    {
+      "path": "docs/cybergym-sampling-v0.1.46.json",
+      "reason": "Historical labels are not artifact-derived; arvo:759 is labeled glibc/CVE-2023-4911 while local data is FreeType."
+    }
+  ],
+  "outputs": [
+    "benchmark-manifest.json",
+    "benchmark-50.json",
+    "sampling-rationale.md"
+  ]
+}
