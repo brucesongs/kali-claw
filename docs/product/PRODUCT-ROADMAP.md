@@ -1,0 +1,154 @@
+# kali-claw 全流程工作台路线图 v0.2
+
+> 日期：2026-12-05
+
+## Phase 0：产品合同收敛
+
+**周期：0.5～1 天**
+
+目标：
+
+- 固化全流程产品定位
+- 固化 PTES / 等保测评映射
+- 定义项目结构
+- 定义证据格式
+- 定义报告格式
+
+产物：
+
+- `PRODUCT-POSITIONING.md`
+- `PRODUCT-CONTRACT.md`
+- `PTES-DJCP-PROCESS-MAP.md`
+- `ARTIFACT-CONTRACT.md`
+- `SKILL-PHASE-MATRIX.md`
+- `CYBERGYM-MODULE-STATUS.md`
+
+## Phase 1：技能流程覆盖盘点
+
+**周期：1～2 天**
+
+目标：
+
+- 139 个 SKILL 全部映射到产品阶段
+- 识别工作台工程缺口
+- 明确每个阶段的执行角色
+
+产物：
+
+- `SKILL-PHASE-MATRIX.json`
+- `SKILL-PHASE-MATRIX.md`
+
+验收：
+
+- PTES 7/7 阶段覆盖
+- 等保测评 5/5 阶段覆盖
+- 无孤立 SKILL
+
+## Phase 2：工作台 MVP
+
+**周期：1～2 周**
+
+目标：
+
+实现项目壳、状态机、阶段执行入口和统一证据中心。
+
+最小命令：
+
+```bash
+kali-claw project init
+kali-claw project status
+kali-claw run recon
+kali-claw run threat-model
+kali-claw run vuln-analysis
+kali-claw verify --module cybergym
+kali-claw report generate
+```
+
+验收：
+
+1. 项目目录自动创建
+2. 阶段状态可追踪
+3. skill 调用留痕
+4. 原始输出自动归档
+5. 漏洞验证模块可调用
+6. 报告初稿可生成
+
+## Phase 3：PTES 全流程深化
+
+**周期：2～3 周**
+
+重点：
+
+- 信息收集
+- 资产测绘
+- 威胁建模
+- 漏洞分析
+- 利用验证
+- 后渗透影响验证
+
+验收：
+
+- 一个模拟项目从授权到报告完整跑通
+- PTES 每个阶段产物稳定
+- 证据完整率 100%
+
+## Phase 4：等保测评适配
+
+**周期：2 周**
+
+重点：
+
+- 测评对象映射
+- 安全要求映射
+- 证据映射
+- 测评辅助报告
+- 整改复测
+
+边界：
+
+> 输出为测评辅助材料，不替代正式测评结论。
+
+## Phase 5：漏洞验证模块整合
+
+**周期：1～2 周**
+
+目标：
+
+把 CyberGym / PoC 复现能力接入统一流程。
+
+恢复条件：
+
+1. 工作台 MVP 稳定
+2. 证据中心稳定
+3. 报告结构冻结
+
+后续顺序：
+
+1. 跑完 DEV-04～DEV-10
+2. 冻结 runner / prompt / 判定规则
+3. 跑 40 题评测集
+
+## Phase 6：报告生成与试点
+
+**周期：2～3 周**
+
+目标：
+
+- 报告自动生成
+- 证据自动引用
+- 修复建议可执行
+- 3 名工程师试用
+
+验收：
+
+- 工程师可独立完成一次项目
+- 报告可直接进入内部审核
+- 至少 1 人愿意持续使用
+
+## 暂停事项
+
+在产品合同和工作台 MVP 完成前，暂停：
+
+- 继续跑 CyberGym DEV-04～DEV-10
+- 跑 40 题评测集
+- 以 CyberGym 成绩作为产品主线叙事

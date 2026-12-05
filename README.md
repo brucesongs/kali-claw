@@ -1,6 +1,8 @@
 # kali-claw
 
-> An AI-powered penetration testing agent built on Kali Linux, mastering all 518 security tools through continuous self-directed learning.
+> A standard-driven, full-cycle penetration testing workbench for penetration testing engineers, built on Kali Linux and organized around PTES and China's DJCP assessment workflow.
+
+> **Product direction v0.2**: kali-claw turns an authorized engagement into a complete, auditable workflow — from reconnaissance and threat modeling to vulnerability verification, exploitation evidence, reporting, and retest. CyberGym/PoC reproduction is retained as the vulnerability verification module.
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
@@ -10,6 +12,15 @@
 ---
 
 ## Features
+
+### Product Direction
+
+- **Standard-driven full workflow** — PTES for the international technical execution model, DJCP for the domestic assessment and evidence workflow.
+- **139 executable skill domains** — mapped to project scope, reconnaissance, asset mapping, threat modeling, vulnerability analysis, verification, exploitation, post-exploitation, reporting, and retest.
+- **Evidence-first delivery** — every stage emits auditable artifacts; every finding must reference evidence.
+- **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
+
+Product documents live in [docs/product/README.md](docs/product/README.md).
 
 - **139 Security Skill Domains** — From OSINT and web exploitation to cloud security + cloud-identity (Entra ID/Okta/Auth0), AI/LLM security (LLM red team + AI agent security + agentic pentest), exploit development, hardware/embedded systems, Bluetooth/RFID/NFC, SCADA/ICS, firmware reverse engineering, VoIP/SIP, database attacks, Active Directory/LDAP attacks, anti-forensics, username-based OSINT dossier generation (Maigret), dark-web intelligence, threat hunting + defensive deception (honeypots) + detection engineering, blockchain/Web3 security, payment security (PCI-DSS), Kubernetes red team, secret-management attack (SAST/secrets), IoT application-layer pentest, physical security testing (locks/badges/USB weapons), quantum/post-quantum/national crypto attacks, deep phishing infrastructure (AiTM/gateway bypass), 5G telecom attack (PFCP/GTP/IMSI catchers/O-RAN), automotive vehicle security (CAN/UDS/key fobs/EV charging), mobile app instrumentation (Frida/Objection/r2frida), cloud-native vulnerability research (CVE methodology/PoC reproduction/nuclei templates), macOS security (SIP/TCC/ESF/Keychain/Apple Silicon), UAV/drone security (MAVLink/PX4/GPS spoofing/DroneID), game anti-cheat bypass (EAC/BattlEye/Vanguard/BYOVD), mainframe security (z/OS/RACF/CICS/DB2/JES2), ICS fieldbus attack (Profibus/DNP3/IEC 61850/IEC 60870-5/EtherCAT/PROFINET), HF/VHF radio attack (ADS-B/AIS/ACARS/POCSAG/APRS), blockchain L2 attack (Lightning Network/Optimism/Arbitrum/zkSync/cross-chain bridges), embedded RTOS security (VxWorks/QNX/FreeRTOS/ThreadX/Zephyr), storage/SAN attack (iSCSI/FC/NFSv4/SMB3/S3/NetApp/Dell EMC/QNAP), hypervisor introspection (VMware ESXi/Hyper-V/KVM/Xen/LibVMI/DRAKVUF/VENOM), satellite/LEO security (Starlink/Iridium/Viasat KA-SAT/DVB-S2/VSAT), AD CS abuse (ESC1-ESC15/PetitPotam/Certifried/Certipy), CI/CD supply chain attack (Jenkins/GitLab CI/GitHub Actions/xz-utils/SolarWinds), PAM privilege attack (CyberArk/BeyondTrust/Delinea/ManageEngine), CSPM/CASB attack (Wiz/Prisma Cloud/Netskope/OPA/Kyverno policy bypass), SASE/SSE attack (Zscaler ZIA/ZPA, Netskope, Cloudflare One, Cisco Umbrella), **EU AI Act compliance red team** (Article 9 / Annex IV / Notified Body audit), and **AI agent supply chain attack** (Hugging Face / Pickle RCE / LangChain plugin backdoors / model weight steganography), each with structured payloads, test cases, and learning guides
 - **Defense Triple Coverage** — **All 139 SKILLs** include Defense Perspective (table format) + Detection Methods (with SIEM rules: Sigma/Splunk SPL/Sysmon/Falco) + Defense Evasion Techniques — **100% coverage**

@@ -1,0 +1,3584 @@
+{
+  "schema_version": "1.0",
+  "generated_date": "2026-12-05",
+  "source": "docs/SKILL_INDEX.json",
+  "total_skills": 139,
+  "standards": {
+    "international": "PTES",
+    "domestic": "DJCP"
+  },
+  "product_stages": {
+    "project-scope": {
+      "title": "项目与授权",
+      "ptes": [
+        "pre-engagement"
+      ],
+      "djcp": [
+        "preparation",
+        "plan-development"
+      ]
+    },
+    "recon": {
+      "title": "信息收集",
+      "ptes": [
+        "intelligence-gathering"
+      ],
+      "djcp": [
+        "field-assessment"
+      ]
+    },
+    "asset-mapping": {
+      "title": "资产测绘",
+      "ptes": [
+        "intelligence-gathering"
+      ],
+      "djcp": [
+        "field-assessment"
+      ]
+    },
+    "threat-model": {
+      "title": "威胁建模",
+      "ptes": [
+        "threat-modeling"
+      ],
+      "djcp": [
+        "plan-development"
+      ]
+    },
+    "vuln-analysis": {
+      "title": "漏洞分析",
+      "ptes": [
+        "vulnerability-analysis"
+      ],
+      "djcp": [
+        "field-assessment"
+      ]
+    },
+    "vuln-verification": {
+      "title": "漏洞验证",
+      "ptes": [
+        "vulnerability-analysis"
+      ],
+      "djcp": [
+        "field-assessment"
+      ]
+    },
+    "exploitation": {
+      "title": "利用验证",
+      "ptes": [
+        "exploitation"
+      ],
+      "djcp": [
+        "field-assessment"
+      ]
+    },
+    "post-exploitation": {
+      "title": "后渗透与影响验证",
+      "ptes": [
+        "post-exploitation"
+      ],
+      "djcp": [
+        "field-assessment"
+      ]
+    },
+    "evidence-reporting": {
+      "title": "证据与报告",
+      "ptes": [
+        "reporting"
+      ],
+      "djcp": [
+        "analysis-reporting"
+      ]
+    },
+    "remediation-retest": {
+      "title": "整改与复测",
+      "ptes": [
+        "reporting"
+      ],
+      "djcp": [
+        "remediation-retest"
+      ]
+    },
+    "workflow-support": {
+      "title": "流程支撑",
+      "ptes": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ]
+    }
+  },
+  "workflow_gaps": [
+    "project workspace and persistent state machine",
+    "authorization enforcement and high-risk operation approval",
+    "unified evidence center with artifact hashes",
+    "standard report generator",
+    "DJCP object/control/evidence mapping",
+    "stage runner that can invoke skills and preserve raw outputs"
+  ],
+  "skills": [
+    {
+      "skill": "5g-6g-telecom-attack-advanced",
+      "domain": "wireless-telecom",
+      "category": "telecom-advanced",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "5g-telecom-attack",
+      "domain": "wireless-telecom",
+      "category": "telecom",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ad-cs-abuse",
+      "domain": "identity-attack",
+      "category": "enterprise-cloud",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ad-ldap-attack",
+      "domain": "identity-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "agentic-pentest",
+      "domain": "ai-security",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ai-agent-framework-attack",
+      "domain": "ai-security",
+      "category": "ai-agent-framework",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ai-agent-security",
+      "domain": "ai-security",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ai-agent-supply-chain-attack",
+      "domain": "supply-chain-attack",
+      "category": "ai",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ai-fuzzing",
+      "domain": "ai-security",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ai-safety-redteam-advanced",
+      "domain": "ai-security",
+      "category": "ai-emerging",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ai-security",
+      "domain": "ai-security",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-19",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "anti-forensics",
+      "domain": "forensics",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "api-security",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "article-writing",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "automotive-vehicle-security",
+      "domain": "mobility-vehicle",
+      "category": "automotive",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "autonomous-loops",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "av-edr-evasion",
+      "domain": "post-exploit-evasion",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "binary-reverse",
+      "domain": "exploit-development",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "blockchain-l2-attack",
+      "domain": "fintech-blockchain",
+      "category": "blockchain-l2",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "blockchain-web3",
+      "domain": "fintech-blockchain",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "bluetooth-rfid-nfc",
+      "domain": "wireless-telecom",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "browser-qa",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "chronicle",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ci-cd-supply-chain-attack",
+      "domain": "supply-chain-attack",
+      "category": "supply-chain-continuous-delivery",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "cloud-identity-attack",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "cloud-native-vuln-research",
+      "domain": "cloud-container",
+      "category": "cloud-native",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "cloud-security",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-19",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "cms-framework-attack",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "codebase-onboarding",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-02",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "command-injection-advanced",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "concurrency-exploitation",
+      "domain": "exploit-development",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-verification",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "confidential-computing-attack",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "container-security",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-30",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "continuous-learning",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "council",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "threat-model",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "threat-modeling",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "analysis-reporting"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "cps-attack",
+      "domain": "hardware-ot",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "crypto-attacks",
+      "domain": "crypto-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-30",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "cspm-casb-attack",
+      "domain": "cloud-container",
+      "category": "cloud-posture-casb",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "darkweb-intel",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "data-exfiltration-attack",
+      "domain": "data-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "data-loss-prevention-bypass",
+      "domain": "data-attack",
+      "category": "dlp-evasion",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-09",
+      "product_stages": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "data-platform-attack",
+      "domain": "data-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "data-scraper-agent",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "database-attack",
+      "domain": "data-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "deception-honeypot",
+      "domain": "defense-detection",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-19",
+      "product_stages": [
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "deep-research",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-19",
+      "product_stages": [
+        "recon",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "detection-engineering",
+      "domain": "defense-detection",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "digital-forensics",
+      "domain": "forensics",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "dns-attacks",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "docker-patterns",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "edge-computing-attack",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "edge-computing-security",
+      "domain": "cloud-container",
+      "category": "cdn-edge",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-09",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "email-protocol-attack",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "email-security-deep",
+      "domain": "red-team-ops",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "project-scope",
+        "recon",
+        "exploitation",
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "embedded-rtos-security",
+      "domain": "hardware-ot",
+      "category": "rtos",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "engagement-manager",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "project-scope",
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "eu-ai-act-compliance-redteam",
+      "domain": "ai-security",
+      "category": "ai",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "exa-search",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "exploit-development",
+      "domain": "exploit-development",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-verification",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "file-inclusion",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "firmware-reverse",
+      "domain": "hardware-ot",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "game-anticheat-bypass",
+      "domain": "post-exploit-evasion",
+      "category": "game-security",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "gitops-security",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "hardware-security",
+      "domain": "hardware-ot",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "hardware-side-channel-advanced",
+      "domain": "hardware-ot",
+      "category": "side-channel",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "hf-vhf-radio-attack",
+      "domain": "wireless-telecom",
+      "category": "lowfreq-radio",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "hsm-attack",
+      "domain": "identity-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "hypervisor-introspection",
+      "domain": "platform-attack",
+      "category": "virtualization",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "ics-fieldbus-attack",
+      "domain": "hardware-ot",
+      "category": "fieldbus",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "identity-provider-attack",
+      "domain": "identity-attack",
+      "category": "cloud-identity",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-25",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "insecure-design",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "iot-pentest",
+      "domain": "hardware-ot",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "knowledge-ops",
+      "domain": "research-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "kubernetes-attack",
+      "domain": "cloud-container",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "llm-red-team",
+      "domain": "ai-security",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "logging-monitoring",
+      "domain": "defense-detection",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "macos-security",
+      "domain": "platform-attack",
+      "category": "macos",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "mainframe-security",
+      "domain": "platform-attack",
+      "category": "mainframe",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "malware-analysis-advanced",
+      "domain": "exploit-development",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-verification",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "mcp-server-patterns",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "mobile-app-instrumentation",
+      "domain": "mobility-vehicle",
+      "category": "mobile-deep",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "mobile-security",
+      "domain": "mobility-vehicle",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "multi-agent-collaboration",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "multi-agent-runtime-engineering",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "network-pentest",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-30",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "network-sniffing-mitm",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "network-tunneling-proxy",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "open-banking-attack",
+      "domain": "fintech-blockchain",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "osint",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "pam-privilege-attack",
+      "domain": "identity-attack",
+      "category": "privileged-access-management",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "password-attack",
+      "domain": "identity-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "patch-to-poc-pipeline",
+      "domain": "exploit-development",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-verification",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "payload-generation",
+      "domain": "post-exploit-evasion",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "payment-security",
+      "domain": "fintech-blockchain",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "pentest-reporting",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "physical-security-testing",
+      "domain": "red-team-ops",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "project-scope",
+        "recon",
+        "exploitation",
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "post-exploitation",
+      "domain": "post-exploit-evasion",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "post-quantum-migration-attack",
+      "domain": "crypto-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "pqc-implementation-attack",
+      "domain": "crypto-attack",
+      "category": "post-quantum",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "privilege-escalation",
+      "domain": "post-exploit-evasion",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "protocol-state-exploitation",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "quantum-crypto-attack",
+      "domain": "crypto-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "recon-osint",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "red-team-infrastructure",
+      "domain": "red-team-ops",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "project-scope",
+        "recon",
+        "exploitation",
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "repo-scan",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "reverse-engineering-advanced",
+      "domain": "exploit-development",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "safety-guard",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "project-scope",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "sase-sse-attack",
+      "domain": "cloud-container",
+      "category": "sase-sse",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "satellite-leo-security",
+      "domain": "wireless-telecom",
+      "category": "satellite",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "scada-ics-security",
+      "domain": "hardware-ot",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "sdr-rf-attack",
+      "domain": "wireless-telecom",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "search-first",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "secret-management-attack",
+      "domain": "identity-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "security-bounty-hunter",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "security-misconfiguration",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "security-review",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "social-engineering",
+      "domain": "red-team-ops",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "project-scope",
+        "recon",
+        "exploitation",
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "social-intelligence",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-19",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "steganography",
+      "domain": "forensics",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "storage-san-attack",
+      "domain": "platform-attack",
+      "category": "storage",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "supply-chain-security",
+      "domain": "supply-chain-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "terminal-ops",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "threat-hunting",
+      "domain": "defense-detection",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "threat-intel-platform-attack",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "tool-mastery",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "workflow-support"
+      ],
+      "ptes_phases": [
+        "pre-engagement",
+        "intelligence-gathering",
+        "threat-modeling",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "preparation",
+        "plan-development",
+        "field-assessment",
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "orchestration",
+      "primary_artifact": "stage-run.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "uav-drone-security",
+      "domain": "mobility-vehicle",
+      "category": "aerial",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "username-profiling",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "threat-model"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "threat-modeling"
+      ],
+      "djcp_phases": [
+        "plan-development",
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "verification-loop",
+      "domain": "agent-meta",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "vuln-verification",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "remediation-retest"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "voip-sip-attack",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "vpn-attack",
+      "domain": "network-attack",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation",
+        "post-exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "vulnerability-assessment",
+      "domain": "assessment-workflow",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-access-control",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-auth-bypass",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-deserialization",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-sqli",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-ssrf",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-xss",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "web-xxe",
+      "domain": "web-appsec",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-11-16",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "wifi-pentest",
+      "domain": "wireless-telecom",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "recon",
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    }
+  ]
+}
