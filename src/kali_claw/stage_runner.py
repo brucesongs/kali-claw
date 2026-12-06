@@ -14,6 +14,7 @@ from .agents.base import AgentRequest
 from .evidence import EvidenceStore
 from .project import load_project
 from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS
+from .scope import is_target_in_scope
 from .state import ProjectStatusSnapshot, artifacts_for_stage, authorization_state, build_status, refresh_status
 
 
@@ -119,7 +120,7 @@ def run_stage(
 
     selected_skill = skill or DEFAULT_STAGE_SKILLS[stage]
     selected_target = target or str(project["target"]["assets"][0])
-    if selected_target not in {str(item) for item in project["target"]["assets"]}:
+    if not is_target_in_scope(selected_target, project["target"]["assets"]):
         raise StageRunError(f"target is outside the authorized scope: {selected_target}")
     adapter = get_agent_adapter(agent_name)
     request = AgentRequest(

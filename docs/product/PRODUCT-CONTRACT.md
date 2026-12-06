@@ -26,6 +26,23 @@ methodology:
   domestic_framework: DJCP
 ```
 
+`scope` 支持：
+
+```text
+example.com
+https://example.com
+*.example.com
+10.0.0.0/24
+2001:db8::/32
+!10.0.0.1
+```
+
+语义：
+
+- 精确主机不隐式包含子域名
+- wildcard 只匹配子域名
+- `!` 表示排除，优先级高于 include
+
 可选输入：
 
 - CVE
@@ -78,6 +95,7 @@ project/
 │   ├── technical-findings/
 │   ├── evidence-index.md
 │   ├── remediation-plan.md
+│   ├── retest-results.md
 │   └── final-report.md
 ├── djcp/
 │   ├── assessment-plan.md
@@ -86,6 +104,8 @@ project/
 │   ├── evidence-map.json
 │   └── retest.md
 └── retest/
+    ├── retest-index.json
+    └── retest-result.md
 ```
 
 ## 2. 用户操作流程
@@ -104,6 +124,7 @@ kali-claw run exploitation
 kali-claw run post-exploitation
 kali-claw report generate
 kali-claw retest run
+kali-claw scope check
 ```
 
 ## 3. 流程状态机

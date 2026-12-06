@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .project import load_project, utc_now, write_json
+from .scope import is_target_in_scope
 from .schemas import SCHEMA_VERSION
 
 
@@ -73,6 +74,12 @@ class FindingRegistry:
                     continue
         return f"F-{max(numbers, default=0) + 1:04d}"
 
+    def get_finding(self, finding_id: str) -> dict[str, Any]:
+        for finding in self.document["findings"]:
+            if str(finding.get("finding_id")) == finding_id:
+                return finding
+        raise FindingError(f"finding not found: {finding_id}")
+
     def add_finding(
         self,
         *,
@@ -94,8 +101,7 @@ class FindingRegistry:
             raise FindingError("finding asset is required")
         if not skill.strip():
             raise FindingError("finding skill is required")
-        authorized_assets = {str(item) for item in self.project["target"]["assets"]}
-        if asset.strip() not in authorized_assets:
+        if not is_target_in_scope(asset, self.project["target"]["assets"]):
             raise FindingError(f"finding asset is outside the authorized scope: {asset}")
         evidence_ids = list(dict.fromkeys(evidence_ids))
         if not evidence_ids:

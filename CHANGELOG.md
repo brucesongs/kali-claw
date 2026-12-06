@@ -27,6 +27,17 @@ All notable changes to kali-claw are documented in this file.
 - 新增报告生成器：生成 executive summary、scope/methodology、findings summary、technical findings、evidence index、remediation plan 和 final report。
 - 单元测试扩展到 32 个，全部通过。
 
+### Workbench MVP Increment 3
+
+- 新增授权 scope matcher：精确主机、URL host、wildcard、IPv4/IPv6 CIDR 和 `!` 排除规则。
+- 新增 `scope check` CLI。
+- Stage Runner、EvidenceStore、FindingRegistry 统一使用同一个 scope matcher。
+- 新增 remediation retest runner：复测必须绑定真实 finding 和原始输出。
+- 新增 `retest run` CLI、`retest-index.json` 和 `retest-result.md`。
+- 复测 verdict 会更新 finding 状态并新增 `remediation-retest` evidence。
+- 报告新增 `retest-results.md` 和最终报告复测段落，复测后可重新生成报告。
+- 单元测试扩展到 49 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

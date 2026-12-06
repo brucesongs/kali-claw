@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .project import load_project, utc_now, write_json
+from .scope import is_target_in_scope
 from .schemas import HIGH_RISK_STAGES, SCHEMA_VERSION, validate_evidence_document
 
 
@@ -109,8 +110,7 @@ class EvidenceStore:
         if not source.is_file() or source.stat().st_size == 0:
             raise EvidenceError(f"raw output file is missing or empty: {source}")
 
-        authorized_targets = {str(item) for item in self.project["target"]["assets"]}
-        if target.strip() not in authorized_targets:
+        if not is_target_in_scope(target, self.project["target"]["assets"]):
             raise EvidenceError(f"target is outside the authorized scope: {target}")
 
         if stage in HIGH_RISK_STAGES and (human_approval is None or not human_approval.strip()):

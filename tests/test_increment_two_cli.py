@@ -96,3 +96,50 @@ class IncrementTwoCLITests(unittest.TestCase):
     def test_report_generate_rejects_early_project(self):
         code = run_cli(["report", "generate", "--project", str(self.project)])
         self.assertEqual(code, 2)
+
+    def test_scope_check_accepts_authorized_target(self):
+        code = run_cli(
+            [
+                "scope",
+                "check",
+                "--project",
+                str(self.project),
+                "--target",
+                "https://example.com",
+            ]
+        )
+        self.assertEqual(code, 0)
+
+    def test_scope_check_rejects_out_of_scope_target(self):
+        code = run_cli(
+            [
+                "scope",
+                "check",
+                "--project",
+                str(self.project),
+                "--target",
+                "outside.example.net",
+            ]
+        )
+        self.assertEqual(code, 1)
+
+    def test_retest_run_rejects_early_project(self):
+        raw_output = self.root / "retest.txt"
+        raw_output.write_text("retest output\n", encoding="utf-8")
+        code = run_cli(
+            [
+                "retest",
+                "run",
+                "--project",
+                str(self.project),
+                "--finding",
+                "F-0001",
+                "--verdict",
+                "remediated",
+                "--result-summary",
+                "fixed",
+                "--raw-output",
+                str(raw_output),
+            ]
+        )
+        self.assertEqual(code, 2)

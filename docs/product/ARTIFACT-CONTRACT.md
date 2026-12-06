@@ -36,9 +36,20 @@ project/
 | 利用验证 | `exploitation-evidence.md` | 攻击路径图 |
 | 后渗透 | `impact-evidence.md` | 横向移动路径、清理记录 |
 | 证据与报告 | `evidence-index.json`, `final-report.md` | 管理层摘要、附录 |
-| 整改复测 | `retest-result.md` | 修复跟踪表 |
+| 整改复测 | `retest-result.md` | `retest-index.json`、修复跟踪表 |
 
-## 3. 证据记录格式
+## 3. Scope 匹配规则
+
+| 写法 | 语义 |
+|---|---|
+| `example.com` | 精确主机；URL 会提取 hostname |
+| `https://example.com` | 提取 hostname 后匹配 |
+| `*.example.com` | 子域名，不包含 apex |
+| `10.0.0.0/24` | IPv4 CIDR |
+| `2001:db8::/32` | IPv6 CIDR |
+| `!10.0.0.1` | 排除规则，优先于 include |
+
+## 4. 证据记录格式
 
 每次工具或 skill 执行必须生成：
 
@@ -79,7 +90,7 @@ project/
 | `judgement` | 判定 |
 | `hash` | 原始输出哈希 |
 
-## 4. 漏洞验证产物
+## 5. 漏洞验证产物
 
 每个 finding 的验证目录：
 
@@ -117,7 +128,7 @@ verification/<finding-id>/
 }
 ```
 
-## 5. 报告 Finding 格式
+## 6. 报告 Finding 格式
 
 ```markdown
 # F-001：标题
@@ -156,7 +167,7 @@ verification/<finding-id>/
 ...
 ```
 
-## 6. 证据规则
+## 7. 证据规则
 
 1. 原始输出不可修改。
 2. 每个原始输出必须记录哈希。
@@ -165,7 +176,7 @@ verification/<finding-id>/
 5. 高风险操作必须记录人工确认。
 6. 失败也必须保存证据和失败分类。
 
-## 7. 禁止提交内容
+## 8. 禁止提交内容
 
 以下内容不进入 Git：
 

@@ -48,7 +48,7 @@
 
 **周期：1～2 周**
 
-**状态**：Increment 1 / Increment 2 已完成。
+**状态**：Increment 1 / Increment 2 / Increment 3 已完成。
 
 目标：
 
@@ -93,6 +93,15 @@ Increment 2 已交付：
 - StubAgent / ManualAgent / ClaudeCodeAgent
 - Finding registry 与 `finding add`
 - 报告生成器与 `report generate`
+
+Increment 3 已交付：
+
+- 精确主机 / URL host / wildcard / CIDR / exclusion scope matcher
+- `scope check`
+- Remediation retest runner
+- `retest run`
+- evidence-bound retest index
+- 报告复测结果段落
 
 ## Phase 3：PTES 全流程深化
 

@@ -9,9 +9,11 @@ from . import __version__
 from .agents import AGENT_ADAPTERS
 from .evidence import EvidenceStore
 from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
-from .project import ProjectError, init_project
+from .project import ProjectError, init_project, load_project
 from .report import generate_report
+from .retest import RETEST_VERDICTS, RetestError, run_retest
 from .schemas import STAGE_REQUIREMENTS, TARGET_TYPES
+from .scope import is_target_in_scope
 from .stage_runner import DEFAULT_STAGE_SKILLS, StageRunError, run_stage
 from .state import ProjectStatusSnapshot, refresh_status
 
@@ -110,6 +112,12 @@ def build_parser() -> argparse.ArgumentParser:
     stage_commands = stage.add_subparsers(dest="stage_command", required=True)
     stage_commands.add_parser("list", help="List stages and required artifacts")
 
+    scope = commands.add_parser("scope", help="Inspect authorization scope")
+    scope_commands = scope.add_subparsers(dest="scope_command", required=True)
+    scope_check = scope_commands.add_parser("check", help="Check whether a target is in scope")
+    scope_check.add_argument("--project", default=".", help="Project directory")
+    scope_check.add_argument("--target", required=True, help="Target host, URL, or IP address")
+
     run = commands.add_parser("run", help="Run one workflow stage")
     run.add_argument("stage", choices=list(STAGE_REQUIREMENTS), help="Stage to execute")
     run.add_argument("--project", default=".", help="Project directory")
@@ -154,6 +162,16 @@ def build_parser() -> argparse.ArgumentParser:
     report_commands = report.add_subparsers(dest="report_command", required=True)
     report_generate = report_commands.add_parser("generate", help="Generate a draft report")
     report_generate.add_argument("--project", default=".", help="Project directory")
+
+    retest = commands.add_parser("retest", help="Manage remediation retests")
+    retest_commands = retest.add_subparsers(dest="retest_command", required=True)
+    retest_run = retest_commands.add_parser("run", help="Run a remediation retest")
+    retest_run.add_argument("--project", default=".", help="Project directory")
+    retest_run.add_argument("--finding", required=True, help="Finding ID, e.g. F-0001")
+    retest_run.add_argument("--verdict", required=True, choices=sorted(RETEST_VERDICTS))
+    retest_run.add_argument("--result-summary", required=True, help="One-line retest result")
+    retest_run.add_argument("--raw-output", required=True, help="Path to non-empty retest output")
+    retest_run.add_argument("--operator", default="kali-claw", help="Operator identifier")
 
     return parser
 
@@ -250,6 +268,14 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                         print(f"  - {artifact}")
                 return 0
 
+        if args.top_command == "scope":
+            if args.scope_command == "check":
+                project = load_project(args.project)
+                matched = is_target_in_scope(args.target, project["target"]["assets"])
+                print(f"Target: {args.target}")
+                print(f"In scope: {'yes' if matched else 'no'}")
+                return 0 if matched else 1
+
         if args.top_command == "run":
             result = run_stage(
                 project_path=args.project,
@@ -303,7 +329,24 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Evidence index: {generated.evidence_index}")
                 print(f"Remediation plan: {generated.remediation_plan}")
                 return 0
-    except (CLIError, ProjectError, StageRunError, ValueError) as exc:
+
+        if args.top_command == "retest":
+            if args.retest_command == "run":
+                result = run_retest(
+                    project_path=args.project,
+                    finding_id=args.finding,
+                    verdict=args.verdict,
+                    result_summary=args.result_summary,
+                    raw_output_file=args.raw_output,
+                    operator=args.operator,
+                )
+                print(f"Retest: {result.finding_id}")
+                print(f"Verdict: {result.verdict}")
+                print(f"Evidence: {result.evidence_id}")
+                print(f"Result: {result.result_path}")
+                print(f"Stage complete: {'yes' if result.stage_complete else 'no'}")
+                return 0
+    except (CLIError, ProjectError, StageRunError, RetestError, ValueError) as exc:
         print(f"error: {exc}")
         return 2
 

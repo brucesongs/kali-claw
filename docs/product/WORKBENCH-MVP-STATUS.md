@@ -1,6 +1,6 @@
 # 全流程工作台 MVP 实施状态
 
-> 更新日期：2026-12-06
+> 更新日期：2026-12-07
 
 ## 1. 当前增量
 
@@ -30,6 +30,19 @@
 9. 报告生成器
 10. `report generate`
 
+**MVP Increment 3**：
+
+1. 授权 scope matcher
+2. 精确主机 / URL host 匹配
+3. `*.example.com` 子域名匹配
+4. IPv4 / IPv6 CIDR 匹配
+5. `!target` 排除规则
+6. `scope check`
+7. Remediation retest runner
+8. `retest run`
+9. `retest-index.json`
+10. 报告复测结果段落
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -41,6 +54,8 @@
 | Agent 执行 | 可插拔 Adapter：manual / stub / claude-code |
 | Finding | JSON registry + evidence ID 强绑定 |
 | 报告 | Markdown 多文件 + final-report |
+| Scope | 精确主机 / URL host / wildcard / CIDR / exclusion |
+| 复测 | evidence-bound retest index + finding 状态更新 |
 
 ## 3. 当前命令
 
@@ -128,6 +143,36 @@ PYTHONPATH=src python3 -m kali_claw report generate \
   --project projects/example-web-test
 ```
 
+检查授权范围：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw scope check \
+  --project projects/example-web-test \
+  --target https://www.example.com
+```
+
+支持的 scope 写法：
+
+```text
+example.com
+https://example.com
+*.example.com
+10.0.0.0/24
+2001:db8::/32
+!10.0.0.1
+```
+
+执行复测：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw retest run \
+  --project projects/example-web-test \
+  --finding F-0001 \
+  --verdict remediated \
+  --result-summary "Patch blocks the previous trigger" \
+  --raw-output ./retest-output.txt
+```
+
 ## 4. 已实现的产物
 
 `project init` 会创建：
@@ -201,9 +246,18 @@ Agent Adapter：
 4. status 只允许 `candidate` / `verified` / `false-positive` / `remediated` / `rejected`。
 5. registry 同时维护 `finding-registry.json` 和 `candidate-list.json`。
 
-## 9. 报告规则
+## 9. Scope 规则
 
-`report generate` 只在当前阶段为 `evidence-reporting` 时允许执行。
+1. `example.com` 匹配主机和 URL host，不隐式匹配子域名。
+2. `*.example.com` 匹配子域名，不匹配 apex。
+3. CIDR 使用标准 IPv4 / IPv6 语法。
+4. `!` 前缀表示排除，优先级高于 include。
+5. 项目初始化时校验 scope 语法。
+6. Stage Runner、EvidenceStore、FindingRegistry 共用同一个 scope matcher。
+
+## 10. 报告规则
+
+`report generate` 只在当前阶段为 `evidence-reporting` 或项目已完成时允许执行。
 
 输出：
 
@@ -216,6 +270,7 @@ report/
 │   └── F-0001.md
 ├── evidence-index.md
 ├── remediation-plan.md
+├── retest-results.md
 └── final-report.md
 ```
 
@@ -226,7 +281,20 @@ report/
 - 未发现不等于无风险
 - DJCP 输出不替代正式测评结论
 
-## 10. 测试状态
+复测后可以重新执行 `report generate`，把 finding 的 retest verification 和 `retest-results.md` 合入最终报告。
+
+## 11. 复测规则
+
+1. 只有当前阶段为 `remediation-retest` 或项目已完成时才能执行。
+2. 必须指定真实 finding ID。
+3. 必须提供非空原始输出。
+4. 每次复测都会新增一条 `remediation-retest` evidence。
+5. `remediated` 会将 finding 更新为 `remediated`。
+6. `still-vulnerable` 会将 finding 更新为 `verified`。
+7. `not-verified` 不改变 finding 状态，只记录复测证据。
+8. 复测结果写入 `retest/retest-result.md` 和 `retest/retest-index.json`。
+
+## 12. 测试状态
 
 当前单元测试：
 
@@ -237,8 +305,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-32 tests
-32 passed
+49 tests
+49 passed
 ```
 
 打包冒烟：
@@ -250,12 +318,21 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 端到端 Stub 冒烟：
 
 - 按顺序执行 `recon` 到 `post-exploitation`
-- 生成 7 条 evidence record
+- 生成 7 条 stage evidence record
 - 添加 1 条 evidence-bound finding
 - 生成完整 draft report
-- 项目状态推进到 `remediation-retest`
+- 执行 remediation retest
+- 新增 1 条 `remediation-retest` evidence
+- 重新生成包含复测结果的 draft report
+- 项目状态推进到 `complete`
 
-## 11. 下一增量
+Increment 3 冒烟还验证：
+
+- `*.example.com` 匹配 `https://www.example.com`
+- `10.0.0.0/24` 匹配网段内地址
+- `!10.0.0.1` 排除优先于 CIDR include
+
+## 13. 下一增量
 
 下一增量实现：
 
@@ -263,5 +340,5 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 2. 真实工具执行 wrapper
 3. ClaudeCodeAgent 沙箱与网络边界
 4. CyberGym 模块接入 finding registry
-5. 复测 runner
-6. 报告导出 PDF/DOCX
+5. 报告导出 PDF/DOCX
+6. 等保对象 / 控制项 / 证据映射

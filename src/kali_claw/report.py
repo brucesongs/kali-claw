@@ -23,6 +23,7 @@ class GeneratedReport:
     findings_summary: Path
     evidence_index: Path
     remediation_plan: Path
+    retest_results: Path
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -113,7 +114,7 @@ def generate_report(project_path: str | Path) -> GeneratedReport:
     path = Path(project_path).expanduser()
     project = load_project(path)
     status = build_status(path)
-    if status.current_stage != "evidence-reporting":
+    if status.current_stage not in {"evidence-reporting", None}:
         raise ReportError(
             f"report generation requires current stage evidence-reporting; current stage is {status.current_stage}"
         )
@@ -192,6 +193,13 @@ This report summarizes the current authorized assessment state. It does not clai
 {_remediation_sections(findings)}
 """
 
+    source_retest_path = path / "retest" / "retest-result.md"
+    retest_content = (
+        source_retest_path.read_text(encoding="utf-8")
+        if source_retest_path.is_file()
+        else "# Remediation Retest Results\n\nNot yet performed.\n"
+    )
+
     section_paths = []
     for finding in findings:
         section = _finding_section(finding, evidence)
@@ -227,6 +235,10 @@ This report summarizes the current authorized assessment state. It does not clai
 
 {_body(remediation)}
 
+## Remediation Retest
+
+{_body(retest_content)}
+
 ## Limitations
 
 - This is a draft generated from project artifacts.
@@ -240,13 +252,14 @@ This report summarizes the current authorized assessment state. It does not clai
     findings_summary_path = report_dir / "findings-summary.md"
     evidence_index_path = report_dir / "evidence-index.md"
     remediation_path = report_dir / "remediation-plan.md"
+    retest_results_path = report_dir / "retest-results.md"
     final_path = report_dir / "final-report.md"
-
     write_text(executive_path, executive)
     write_text(methodology_path, methodology)
     write_text(findings_summary_path, findings_summary)
     write_text(evidence_index_path, evidence_index)
     write_text(remediation_path, remediation)
+    write_text(retest_results_path, retest_content)
     write_text(final_path, final)
 
     return GeneratedReport(
@@ -256,4 +269,5 @@ This report summarizes the current authorized assessment state. It does not clai
         findings_summary=findings_summary_path,
         evidence_index=evidence_index_path,
         remediation_plan=remediation_path,
+        retest_results=retest_results_path,
     )

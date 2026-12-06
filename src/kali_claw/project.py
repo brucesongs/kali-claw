@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .schemas import SCHEMA_VERSION, TARGET_TYPES, validate_project_document
+from .scope import ScopeError, validate_scope_entries
 
 
 PROJECT_DIRECTORIES = (
@@ -89,10 +90,10 @@ def load_scope(scope_values: list[str], scope_file: str | None) -> list[str]:
             raise ProjectError("every scope entry must be a string")
         values.extend(value.strip() for value in file_values if value.strip())
 
-    values = list(dict.fromkeys(values))
-    if not values:
-        raise ProjectError("at least one authorized scope entry is required")
-    return values
+    try:
+        return validate_scope_entries(values)
+    except ScopeError as exc:
+        raise ProjectError(str(exc)) from exc
 
 
 def render_scope_md(
