@@ -1,0 +1,259 @@
+"""Standard report generator for a kali-claw project."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .project import load_project, write_text
+from .state import build_status
+
+
+class ReportError(ValueError):
+    """Raised when report generation prerequisites are missing."""
+
+
+@dataclass(frozen=True)
+class GeneratedReport:
+    project_path: Path
+    final_report: Path
+    executive_summary: Path
+    findings_summary: Path
+    evidence_index: Path
+    remediation_plan: Path
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ReportError(f"invalid JSON file: {path}") from exc
+    if not isinstance(document, dict):
+        raise ReportError(f"expected a JSON object: {path}")
+    return document
+
+
+def _risk_order(risk: str) -> int:
+    return {"high": 0, "medium": 1, "low": 2, "info": 3}.get(risk, 4)
+
+
+def _body(markdown: str) -> str:
+    """Return section content without its top-level heading."""
+    lines = markdown.splitlines()
+    if lines and lines[0].startswith("# "):
+        return "\n".join(lines[1:]).strip()
+    return markdown.strip()
+
+
+def _remediation(finding: dict[str, Any]) -> str:
+    risk = finding.get("risk", "info")
+    if risk == "high":
+        return "Immediate containment and owner-approved remediation plan; verify before closure."
+    if risk == "medium":
+        return "Scheduled remediation with owner and deadline; retest after the fix."
+    if risk == "low":
+        return "Track in the normal hardening backlog and verify in the next review cycle."
+    return "Record as informational guidance and review during the next assessment."
+
+
+def _remediation_sections(findings: list[dict[str, Any]]) -> str:
+    if not findings:
+        return "No findings were recorded; no remediation items are generated."
+    sections = []
+    for item in findings:
+        sections.append(
+            f"## {item.get('finding_id')} — {item.get('title')}\n\n"
+            f"- Risk: {item.get('risk')}\n"
+            f"- Action: {_remediation(item)}"
+        )
+    return "\n\n".join(sections)
+
+
+def _finding_section(finding: dict[str, Any], evidence: dict[str, dict[str, Any]]) -> str:
+    evidence_lines = []
+    for evidence_id in finding.get("evidence_ids", []):
+        record = evidence.get(evidence_id)
+        if record is None:
+            evidence_lines.append(f"- {evidence_id}: MISSING")
+            continue
+        evidence_lines.append(
+            f"- {evidence_id}: `{record.get('hash', 'unknown')}` — {record.get('result_summary', '')}"
+        )
+    evidence_text = "\n".join(evidence_lines) or "- No evidence linked"
+    return f"""# {finding['finding_id']}：{finding['title']}
+
+| Field | Value |
+|---|---|
+| Risk | {finding['risk']} |
+| Status | {finding['status']} |
+| Asset | `{finding['asset']}` |
+| Skill | `{finding['skill']}` |
+
+## Description
+
+{finding.get('description') or 'No additional description was provided.'}
+
+## Evidence
+
+{evidence_text}
+
+## Verification
+
+{json.dumps(finding.get('verification'), ensure_ascii=False, indent=2) if finding.get('verification') else 'Not verified.'}
+
+## Remediation
+
+{_remediation(finding)}
+"""
+
+
+def generate_report(project_path: str | Path) -> GeneratedReport:
+    path = Path(project_path).expanduser()
+    project = load_project(path)
+    status = build_status(path)
+    if status.current_stage != "evidence-reporting":
+        raise ReportError(
+            f"report generation requires current stage evidence-reporting; current stage is {status.current_stage}"
+        )
+
+    evidence_document = _load_json(path / "evidence" / "evidence-index.json")
+    records = evidence_document.get("records", [])
+    if not isinstance(records, list):
+        raise ReportError("evidence index records must be an array")
+    evidence = {str(record.get("evidence_id")): record for record in records if isinstance(record, dict)}
+
+    finding_document = _load_json(path / "vulnerabilities" / "finding-registry.json")
+    findings = finding_document.get("findings", [])
+    if not isinstance(findings, list):
+        raise ReportError("finding registry findings must be an array")
+    findings = sorted(findings, key=lambda item: (_risk_order(str(item.get("risk", "info"))), str(item.get("finding_id"))))
+
+    report_dir = path / "report"
+    technical_dir = report_dir / "technical-findings"
+    technical_dir.mkdir(parents=True, exist_ok=True)
+
+    high = sum(item.get("risk") == "high" for item in findings)
+    medium = sum(item.get("risk") == "medium" for item in findings)
+    low = sum(item.get("risk") == "low" for item in findings)
+    info = sum(item.get("risk") == "info" for item in findings)
+
+    executive = f"""# Executive Summary — {project['name']}
+
+> Status: DRAFT — generated by kali-claw. Human review is required before client delivery.
+
+| Metric | Value |
+|---|---:|
+| Findings | {len(findings)} |
+| High risk | {high} |
+| Medium risk | {medium} |
+| Low risk | {low} |
+| Informational | {info} |
+| Evidence records | {len(records)} |
+
+This report summarizes the current authorized assessment state. It does not claim that untested areas are secure.
+"""
+
+    methodology = f"""# Scope and Methodology — {project['name']}
+
+| Field | Value |
+|---|---|
+| Client | {project['client']} |
+| Target type | `{project['target']['type']}` |
+| International methodology | PTES |
+| Domestic framework | DJCP / 等级保护测评 |
+
+## Authorized Scope
+
+{chr(10).join(f'- `{item}`' for item in project['target']['assets'])}
+
+## Completed Workflow Stages
+
+{chr(10).join(f'- `{stage}`' for stage in status.completed_stages)}
+"""
+
+    findings_summary = f"""# Findings Summary
+
+| ID | Title | Risk | Status | Asset |
+|---|---|---|---|---|
+{chr(10).join(f"| {item.get('finding_id')} | {item.get('title')} | {item.get('risk')} | {item.get('status')} | `{item.get('asset')}` |" for item in findings) if findings else '| — | No findings recorded | — | — | — |'}
+"""
+
+    evidence_index = f"""# Evidence Index
+
+| ID | Stage | Tool | Target | Summary | SHA-256 |
+|---|---|---|---|---|---|
+{chr(10).join(f"| {record.get('evidence_id')} | {record.get('stage')} | {record.get('tool')} | `{record.get('target')}` | {record.get('result_summary')} | `{record.get('hash')}` |" for record in records if isinstance(record, dict))}
+"""
+
+    remediation = f"""# Remediation Plan
+
+{_remediation_sections(findings)}
+"""
+
+    section_paths = []
+    for finding in findings:
+        section = _finding_section(finding, evidence)
+        section_path = technical_dir / f"{finding['finding_id']}.md"
+        write_text(section_path, section)
+        section_paths.append(section_path)
+
+    final = f"""# Penetration Test Report — {project['name']}
+
+> DRAFT — evidence-bound report generated by kali-claw.
+
+## Executive Summary
+
+{_body(executive)}
+
+## Scope and Methodology
+
+{_body(methodology)}
+
+## Findings Summary
+
+{_body(findings_summary)}
+
+## Technical Findings
+
+{chr(10).join(f'- [{path.name}]({path.relative_to(report_dir).as_posix()})' for path in section_paths) if section_paths else '- No findings recorded.'}
+
+## Evidence Index
+
+{_body(evidence_index)}
+
+## Remediation Plan
+
+{_body(remediation)}
+
+## Limitations
+
+- This is a draft generated from project artifacts.
+- Absence of a finding does not imply absence of risk.
+- Findings require human technical and editorial review.
+- DJCP mapping is auxiliary material and does not replace an official assessment conclusion.
+"""
+
+    executive_path = report_dir / "executive-summary.md"
+    methodology_path = report_dir / "scope-and-methodology.md"
+    findings_summary_path = report_dir / "findings-summary.md"
+    evidence_index_path = report_dir / "evidence-index.md"
+    remediation_path = report_dir / "remediation-plan.md"
+    final_path = report_dir / "final-report.md"
+
+    write_text(executive_path, executive)
+    write_text(methodology_path, methodology)
+    write_text(findings_summary_path, findings_summary)
+    write_text(evidence_index_path, evidence_index)
+    write_text(remediation_path, remediation)
+    write_text(final_path, final)
+
+    return GeneratedReport(
+        project_path=path,
+        final_report=final_path,
+        executive_summary=executive_path,
+        findings_summary=findings_summary_path,
+        evidence_index=evidence_index_path,
+        remediation_plan=remediation_path,
+    )

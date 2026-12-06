@@ -18,6 +18,15 @@ All notable changes to kali-claw are documented in this file.
 - 新增 evidence schema 与 append-only evidence store：复制原始输出、计算 SHA-256、维护 evidence index、刷新项目状态。
 - 新增 18 个单元测试，覆盖项目初始化、状态机、授权哈希、证据追加、高风险审批和 CLI。
 
+### Workbench MVP Increment 2
+
+- 新增 `run <stage>`：阶段顺序校验、授权范围校验、高风险人工审批和 agent evidence 记录。
+- 新增 Agent Adapter：默认 `manual`，显式 `stub`，显式 opt-in `claude-code`；不自研通用大模型 Agent。
+- 新增 Stage Runner：按 artifact 状态推进，拒绝越权 target 和项目外 artifact 路径。
+- 新增 Finding Registry：finding 必须绑定真实 evidence ID，asset 必须在授权范围内。
+- 新增报告生成器：生成 executive summary、scope/methodology、findings summary、technical findings、evidence index、remediation plan 和 final report。
+- 单元测试扩展到 32 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

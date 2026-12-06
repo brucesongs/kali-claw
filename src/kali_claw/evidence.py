@@ -109,6 +109,10 @@ class EvidenceStore:
         if not source.is_file() or source.stat().st_size == 0:
             raise EvidenceError(f"raw output file is missing or empty: {source}")
 
+        authorized_targets = {str(item) for item in self.project["target"]["assets"]}
+        if target.strip() not in authorized_targets:
+            raise EvidenceError(f"target is outside the authorized scope: {target}")
+
         if stage in HIGH_RISK_STAGES and (human_approval is None or not human_approval.strip()):
             raise EvidenceError("human_approval is required for exploitation and post-exploitation evidence")
 

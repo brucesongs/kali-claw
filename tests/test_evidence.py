@@ -114,3 +114,18 @@ class EvidenceStoreTests(unittest.TestCase):
                 result_summary="No output",
                 judgement="failure",
             )
+
+    def test_target_outside_scope_is_rejected(self):
+        store = EvidenceStore(self.project)
+        with self.assertRaises(EvidenceError):
+            store.add_record(
+                stage="recon",
+                skill="recon-osint",
+                tool="nmap",
+                tool_version="7.94",
+                target="outside-scope.example",
+                command="nmap outside-scope.example",
+                raw_output_file=self.raw_output,
+                result_summary="Out-of-scope host",
+                judgement="failure",
+            )

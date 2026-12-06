@@ -48,7 +48,7 @@
 
 **周期：1～2 周**
 
-**状态**：Increment 1 已完成。
+**状态**：Increment 1 / Increment 2 已完成。
 
 目标：
 
@@ -84,6 +84,15 @@ Increment 1 已交付：
 - Evidence schema 与 append-only evidence store
 - `evidence add`
 - `stage list`
+
+Increment 2 已交付：
+
+- `run <stage>` 命令
+- Stage Runner
+- Agent Adapter 抽象
+- StubAgent / ManualAgent / ClaudeCodeAgent
+- Finding registry 与 `finding add`
+- 报告生成器与 `report generate`
 
 ## Phase 3：PTES 全流程深化
 

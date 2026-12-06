@@ -6,9 +6,13 @@ import argparse
 from typing import Sequence
 
 from . import __version__
+from .agents import AGENT_ADAPTERS
 from .evidence import EvidenceStore
+from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
 from .project import ProjectError, init_project
+from .report import generate_report
 from .schemas import STAGE_REQUIREMENTS, TARGET_TYPES
+from .stage_runner import DEFAULT_STAGE_SKILLS, StageRunError, run_stage
 from .state import ProjectStatusSnapshot, refresh_status
 
 
@@ -106,6 +110,51 @@ def build_parser() -> argparse.ArgumentParser:
     stage_commands = stage.add_subparsers(dest="stage_command", required=True)
     stage_commands.add_parser("list", help="List stages and required artifacts")
 
+    run = commands.add_parser("run", help="Run one workflow stage")
+    run.add_argument("stage", choices=list(STAGE_REQUIREMENTS), help="Stage to execute")
+    run.add_argument("--project", default=".", help="Project directory")
+    run.add_argument(
+        "--agent",
+        choices=sorted(AGENT_ADAPTERS),
+        default="manual",
+        help="Execution adapter (default: manual)",
+    )
+    run.add_argument(
+        "--skill",
+        default=None,
+        help=f"Skill to invoke (default: stage-specific, e.g. {DEFAULT_STAGE_SKILLS['recon']})",
+    )
+    run.add_argument("--target", default=None, help="Authorized target for this stage")
+    run.add_argument("--timeout", type=int, default=1800, help="Agent timeout in seconds")
+    run.add_argument(
+        "--human-approval",
+        help="Approval reference; required for exploitation and post-exploitation",
+    )
+
+    finding = commands.add_parser("finding", help="Manage evidence-bound findings")
+    finding_commands = finding.add_subparsers(dest="finding_command", required=True)
+    finding_add = finding_commands.add_parser("add", help="Add a finding to the registry")
+    finding_add.add_argument("--project", default=".", help="Project directory")
+    finding_add.add_argument("--title", required=True, help="Finding title")
+    finding_add.add_argument("--risk", required=True, choices=sorted(FINDING_RISKS))
+    finding_add.add_argument(
+        "--status", default="candidate", choices=sorted(FINDING_STATUSES)
+    )
+    finding_add.add_argument("--asset", required=True, help="Affected asset")
+    finding_add.add_argument("--skill", required=True, help="Skill that identified the finding")
+    finding_add.add_argument(
+        "--evidence",
+        action="append",
+        required=True,
+        help="Evidence ID; repeat as needed",
+    )
+    finding_add.add_argument("--description", default="", help="Finding description")
+
+    report = commands.add_parser("report", help="Manage project reports")
+    report_commands = report.add_subparsers(dest="report_command", required=True)
+    report_generate = report_commands.add_parser("generate", help="Generate a draft report")
+    report_generate.add_argument("--project", default=".", help="Project directory")
+
     return parser
 
 
@@ -200,7 +249,61 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                     for artifact in artifacts:
                         print(f"  - {artifact}")
                 return 0
-    except (CLIError, ProjectError, ValueError) as exc:
+
+        if args.top_command == "run":
+            result = run_stage(
+                project_path=args.project,
+                stage=args.stage,
+                agent_name=args.agent,
+                skill=args.skill,
+                target=args.target,
+                timeout_seconds=args.timeout,
+                human_approval=args.human_approval,
+            )
+            print(f"Stage: {result.stage}")
+            print(f"Agent: {result.agent}")
+            print(f"Skill: {result.skill}")
+            print(f"Status: {result.status}")
+            print(f"Evidence: {result.evidence_id}")
+            print(f"Stage complete: {'yes' if result.stage_complete else 'no'}")
+            if result.artifacts_written:
+                print("Artifacts written:")
+                for artifact in result.artifacts_written:
+                    print(f"  - {artifact}")
+            if result.failure_class:
+                print(f"Failure class: {result.failure_class}")
+            print(f"Current project stage: {result.project_status.current_stage or 'complete'}")
+            return 0 if result.status != "failure" else 2
+
+        if args.top_command == "finding":
+            if args.finding_command == "add":
+                registry = FindingRegistry(args.project)
+                finding = registry.add_finding(
+                    title=args.title,
+                    risk=args.risk,
+                    asset=args.asset,
+                    skill=args.skill,
+                    evidence_ids=args.evidence,
+                    status=args.status,
+                    description=args.description,
+                )
+                refresh_status(args.project)
+                print(f"Added finding: {finding['finding_id']}")
+                print(f"Risk: {finding['risk']}")
+                print(f"Evidence: {', '.join(finding['evidence_ids'])}")
+                return 0
+
+        if args.top_command == "report":
+            if args.report_command == "generate":
+                generated = generate_report(args.project)
+                refresh_status(args.project)
+                print(f"Generated report: {generated.final_report}")
+                print(f"Executive summary: {generated.executive_summary}")
+                print(f"Findings summary: {generated.findings_summary}")
+                print(f"Evidence index: {generated.evidence_index}")
+                print(f"Remediation plan: {generated.remediation_plan}")
+                return 0
+    except (CLIError, ProjectError, StageRunError, ValueError) as exc:
         print(f"error: {exc}")
         return 2
 
