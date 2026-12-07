@@ -1,6 +1,6 @@
 # 全流程工作台 MVP 实施状态
 
-> 更新日期：2026-12-07
+> 更新日期：2026-12-08
 
 ## 1. 当前增量
 
@@ -43,6 +43,16 @@
 9. `retest-index.json`
 10. 报告复测结果段落
 
+**MVP Increment 4**：
+
+1. 真实工具执行 wrapper
+2. `tool run`
+3. 无 shell 的 argv 执行
+4. 工具名与可执行文件一致性校验
+5. 授权、阶段顺序、scope、高风险审批校验
+6. 原始 stdout / stderr / exit code 归档
+7. 工具运行自动写入 evidence center
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -56,6 +66,7 @@
 | 报告 | Markdown 多文件 + final-report |
 | Scope | 精确主机 / URL host / wildcard / CIDR / exclusion |
 | 复测 | evidence-bound retest index + finding 状态更新 |
+| 工具执行 | subprocess argv + timeout + 原始输出哈希 |
 
 ## 3. 当前命令
 
@@ -173,6 +184,22 @@ PYTHONPATH=src python3 -m kali_claw retest run \
   --raw-output ./retest-output.txt
 ```
 
+执行真实工具：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw tool run \
+  --project projects/example-web-test \
+  --stage recon \
+  --skill recon-osint \
+  --tool nmap \
+  --tool-version 7.94 \
+  --target example.com \
+  --command "nmap -sV example.com" \
+  --timeout 600
+```
+
+`tool run` 不使用 shell。命令会按 argv 解析，管道、重定向和命令替换不会隐式执行。
+
 ## 4. 已实现的产物
 
 `project init` 会创建：
@@ -238,7 +265,22 @@ Agent Adapter：
 | `stub` | 生成显式标记的测试 artifact，用于流水线开发 |
 | `claude-code` | 显式 opt-in；调用外部 Claude Code，不内建自研 Agent |
 
-## 8. Finding 规则
+## 8. Tool Runner 规则
+
+1. 授权必须有效。
+2. 阶段必须是当前未完成阶段。
+3. target 必须在授权 scope 内。
+4. `exploitation` / `post-exploitation` 必须提供人工审批。
+5. `tool` 参数必须与命令可执行文件名一致。
+6. 命令按 `shlex` 解析为 argv，不经过 shell。
+7. `bash -c` / `sh -c` / `zsh -c` 等 shell wrapper 被拒绝。
+8. timeout 范围为 1～3600 秒。
+9. stdout、stderr、exit code、command 会写入原始输出。
+10. 原始输出复制进 evidence center 并计算 SHA-256。
+11. 工具失败也会保留 evidence，judgement 为 `failure`。
+12. 工具超时会记录 timeout evidence。
+
+## 9. Finding 规则
 
 1. finding 必须绑定至少一个已存在的 evidence ID。
 2. asset 必须在授权 scope 内。
@@ -246,7 +288,7 @@ Agent Adapter：
 4. status 只允许 `candidate` / `verified` / `false-positive` / `remediated` / `rejected`。
 5. registry 同时维护 `finding-registry.json` 和 `candidate-list.json`。
 
-## 9. Scope 规则
+## 10. Scope 规则
 
 1. `example.com` 匹配主机和 URL host，不隐式匹配子域名。
 2. `*.example.com` 匹配子域名，不匹配 apex。
@@ -255,7 +297,7 @@ Agent Adapter：
 5. 项目初始化时校验 scope 语法。
 6. Stage Runner、EvidenceStore、FindingRegistry 共用同一个 scope matcher。
 
-## 10. 报告规则
+## 11. 报告规则
 
 `report generate` 只在当前阶段为 `evidence-reporting` 或项目已完成时允许执行。
 
@@ -283,7 +325,7 @@ report/
 
 复测后可以重新执行 `report generate`，把 finding 的 retest verification 和 `retest-results.md` 合入最终报告。
 
-## 11. 复测规则
+## 12. 复测规则
 
 1. 只有当前阶段为 `remediation-retest` 或项目已完成时才能执行。
 2. 必须指定真实 finding ID。
@@ -294,7 +336,7 @@ report/
 7. `not-verified` 不改变 finding 状态，只记录复测证据。
 8. 复测结果写入 `retest/retest-result.md` 和 `retest/retest-index.json`。
 
-## 12. 测试状态
+## 13. 测试状态
 
 当前单元测试：
 
@@ -305,8 +347,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-49 tests
-49 passed
+58 tests
+58 passed
 ```
 
 打包冒烟：
@@ -332,13 +374,21 @@ Increment 3 冒烟还验证：
 - `10.0.0.0/24` 匹配网段内地址
 - `!10.0.0.1` 排除优先于 CIDR include
 
-## 13. 下一增量
+Increment 4 冒烟验证：
+
+- `printf` 成功执行并生成 evidence
+- `false` 失败执行仍生成 failure evidence
+- 工具名与可执行文件不一致时拒绝
+- shell wrapper 拒绝
+- 越权 target 拒绝
+- 高风险阶段缺少人工审批拒绝
+
+## 14. 下一增量
 
 下一增量实现：
 
 1. Skill 自动选择与 stage-specific prompt 模板
-2. 真实工具执行 wrapper
-3. ClaudeCodeAgent 沙箱与网络边界
-4. CyberGym 模块接入 finding registry
-5. 报告导出 PDF/DOCX
-6. 等保对象 / 控制项 / 证据映射
+2. ClaudeCodeAgent 沙箱与网络边界
+3. CyberGym 模块接入 finding registry
+4. 报告导出 PDF/DOCX
+5. 等保对象 / 控制项 / 证据映射

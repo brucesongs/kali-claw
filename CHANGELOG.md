@@ -38,6 +38,15 @@ All notable changes to kali-claw are documented in this file.
 - 报告新增 `retest-results.md` 和最终报告复测段落，复测后可重新生成报告。
 - 单元测试扩展到 49 个，全部通过。
 
+### Workbench MVP Increment 4
+
+- 新增真实工具执行 wrapper 和 `tool run` CLI。
+- 命令按 argv 执行，不经过 shell；`bash -c` 等 shell wrapper 被拒绝。
+- 强制校验授权、阶段顺序、scope、timeout、高风险人工审批和工具名一致性。
+- stdout、stderr、exit code、command 自动写入原始输出并进入 evidence center。
+- 工具失败和超时也会保留 evidence，避免环境失败被丢弃。
+- 单元测试扩展到 58 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

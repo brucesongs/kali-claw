@@ -37,6 +37,7 @@ project/
 | 后渗透 | `impact-evidence.md` | 横向移动路径、清理记录 |
 | 证据与报告 | `evidence-index.json`, `final-report.md` | 管理层摘要、附录 |
 | 整改复测 | `retest-result.md` | `retest-index.json`、修复跟踪表 |
+| 工具执行 | `evidence/tool-runs/EV-XXXX-output.txt` | command、exit code、stdout、stderr |
 
 ## 3. Scope 匹配规则
 
@@ -89,6 +90,15 @@ project/
 | `result_summary` | 一句话结果 |
 | `judgement` | 判定 |
 | `hash` | 原始输出哈希 |
+
+`tool run` 的原始输出额外包含：
+
+```text
+command
+exit_code
+stdout
+stderr
+```
 
 ## 5. 漏洞验证产物
 

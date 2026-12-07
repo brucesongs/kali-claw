@@ -16,6 +16,7 @@ from .schemas import STAGE_REQUIREMENTS, TARGET_TYPES
 from .scope import is_target_in_scope
 from .stage_runner import DEFAULT_STAGE_SKILLS, StageRunError, run_stage
 from .state import ProjectStatusSnapshot, refresh_status
+from .tools import ToolRunError, run_tool
 
 
 class CLIError(RuntimeError):
@@ -172,6 +173,24 @@ def build_parser() -> argparse.ArgumentParser:
     retest_run.add_argument("--result-summary", required=True, help="One-line retest result")
     retest_run.add_argument("--raw-output", required=True, help="Path to non-empty retest output")
     retest_run.add_argument("--operator", default="kali-claw", help="Operator identifier")
+
+    tool = commands.add_parser("tool", help="Run and record one real tool")
+    tool_commands = tool.add_subparsers(dest="tool_command", required=True)
+    tool_run = tool_commands.add_parser("run", help="Execute one argv command as evidence")
+    tool_run.add_argument("--project", default=".", help="Project directory")
+    tool_run.add_argument("--stage", required=True, choices=list(STAGE_REQUIREMENTS))
+    tool_run.add_argument("--skill", required=True, help="Skill that selected the tool")
+    tool_run.add_argument("--tool", required=True, help="Executable name, e.g. nmap")
+    tool_run.add_argument("--tool-version", required=True, help="Tool version")
+    tool_run.add_argument("--target", required=True, help="Authorized target")
+    tool_run.add_argument("--command", required=True, help="Command as an argv string; no shell is used")
+    tool_run.add_argument("--timeout", type=int, default=300, help="Timeout in seconds")
+    tool_run.add_argument("--result-summary", help="Optional one-line result summary")
+    tool_run.add_argument("--operator", default="kali-claw", help="Operator identifier")
+    tool_run.add_argument(
+        "--human-approval",
+        help="Approval reference; required for exploitation and post-exploitation",
+    )
 
     return parser
 
@@ -346,7 +365,32 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Result: {result.result_path}")
                 print(f"Stage complete: {'yes' if result.stage_complete else 'no'}")
                 return 0
-    except (CLIError, ProjectError, StageRunError, RetestError, ValueError) as exc:
+
+        if args.top_command == "tool":
+            if args.tool_command == "run":
+                result = run_tool(
+                    project_path=args.project,
+                    stage=args.stage,
+                    skill=args.skill,
+                    tool=args.tool,
+                    tool_version=args.tool_version,
+                    target=args.target,
+                    command=args.command,
+                    timeout_seconds=args.timeout,
+                    human_approval=args.human_approval,
+                    operator=args.operator,
+                    result_summary=args.result_summary,
+                )
+                print(f"Stage: {result.stage}")
+                print(f"Tool: {result.tool} {result.tool_version}")
+                print(f"Command: {result.command}")
+                print(f"Status: {result.status}")
+                print(f"Exit code: {result.exit_code if result.exit_code is not None else 'timeout'}")
+                print(f"Evidence: {result.evidence_id}")
+                print(f"Raw output: {result.raw_output_path}")
+                print(f"Current project stage: {result.project_status.current_stage or 'complete'}")
+                return 0 if result.status == "success" else 2
+    except (CLIError, ProjectError, StageRunError, RetestError, ToolRunError, ValueError) as exc:
         print(f"error: {exc}")
         return 2
 

@@ -48,7 +48,7 @@
 
 **周期：1～2 周**
 
-**状态**：Increment 1 / Increment 2 / Increment 3 已完成。
+**状态**：Increment 1 / Increment 2 / Increment 3 / Increment 4 已完成。
 
 目标：
 
@@ -102,6 +102,15 @@ Increment 3 已交付：
 - `retest run`
 - evidence-bound retest index
 - 报告复测结果段落
+
+Increment 4 已交付：
+
+- 真实工具执行 wrapper
+- `tool run`
+- 无 shell argv 执行
+- 工具名 / 可执行文件一致性校验
+- 授权、阶段、scope、高风险审批校验
+- stdout / stderr / exit code / SHA-256 evidence 归档
 
 ## Phase 3：PTES 全流程深化
 

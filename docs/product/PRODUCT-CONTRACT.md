@@ -125,6 +125,7 @@ kali-claw run post-exploitation
 kali-claw report generate
 kali-claw retest run
 kali-claw scope check
+kali-claw tool run
 ```
 
 ## 3. 流程状态机
