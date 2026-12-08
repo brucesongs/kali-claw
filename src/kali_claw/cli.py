@@ -13,8 +13,14 @@ from .project import ProjectError, init_project, load_project
 from .report import generate_report
 from .retest import RETEST_VERDICTS, RetestError, run_retest
 from .schemas import STAGE_REQUIREMENTS, TARGET_TYPES
+from .skills import (
+    SkillSelectionError,
+    build_stage_prompt,
+    select_skill,
+    skill_catalog_rows,
+)
 from .scope import is_target_in_scope
-from .stage_runner import DEFAULT_STAGE_SKILLS, StageRunError, run_stage
+from .stage_runner import StageRunError, run_stage
 from .state import ProjectStatusSnapshot, refresh_status
 from .tools import ToolRunError, run_tool
 
@@ -113,6 +119,45 @@ def build_parser() -> argparse.ArgumentParser:
     stage_commands = stage.add_subparsers(dest="stage_command", required=True)
     stage_commands.add_parser("list", help="List stages and required artifacts")
 
+    skill = commands.add_parser("skill", help="Inspect target-aware skill selection")
+    skill_commands = skill.add_subparsers(dest="skill_command", required=True)
+
+    skill_list = skill_commands.add_parser("list", help="List recommended skills")
+    skill_list.add_argument("--project", default=".", help="Project directory")
+    skill_list.add_argument(
+        "--target-type",
+        choices=sorted(TARGET_TYPES),
+        help="Override the project target type",
+    )
+    skill_list.add_argument(
+        "--stage",
+        choices=list(STAGE_REQUIREMENTS),
+        help="Show only one workflow stage",
+    )
+
+    skill_recommend = skill_commands.add_parser(
+        "recommend", help="Show the recommended skill for one stage"
+    )
+    skill_recommend.add_argument("--project", default=".", help="Project directory")
+    skill_recommend.add_argument(
+        "--target-type",
+        choices=sorted(TARGET_TYPES),
+        help="Override the project target type",
+    )
+    skill_recommend.add_argument("--stage", required=True, choices=list(STAGE_REQUIREMENTS))
+
+    skill_prompt = skill_commands.add_parser(
+        "prompt", help="Generate a structured stage prompt"
+    )
+    skill_prompt.add_argument("--project", default=".", help="Project directory")
+    skill_prompt.add_argument("--stage", required=True, choices=list(STAGE_REQUIREMENTS))
+    skill_prompt.add_argument("--skill", default=None, help="Override the recommended skill")
+    skill_prompt.add_argument("--target", default=None, help="Authorized target")
+    skill_prompt.add_argument(
+        "--human-approval",
+        help="Approval reference; required before high-risk execution",
+    )
+
     scope = commands.add_parser("scope", help="Inspect authorization scope")
     scope_commands = scope.add_subparsers(dest="scope_command", required=True)
     scope_check = scope_commands.add_parser("check", help="Check whether a target is in scope")
@@ -131,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--skill",
         default=None,
-        help=f"Skill to invoke (default: stage-specific, e.g. {DEFAULT_STAGE_SKILLS['recon']})",
+        help="Skill to invoke (default: target-type and stage aware)",
     )
     run.add_argument("--target", default=None, help="Authorized target for this stage")
     run.add_argument("--timeout", type=int, default=1800, help="Agent timeout in seconds")
@@ -287,6 +332,61 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                         print(f"  - {artifact}")
                 return 0
 
+        if args.top_command == "skill":
+            if args.skill_command == "list":
+                if args.target_type:
+                    target_type = args.target_type
+                else:
+                    project = load_project(args.project)
+                    target_type = str(project["target"]["type"])
+                rows = skill_catalog_rows(target_type=target_type, stage=args.stage)
+                print(f"Target type: {target_type}")
+                for row in rows:
+                    print(
+                        f"{row.stage}: {row.skill} | approval="
+                        f"{'required' if row.human_approval_required else 'not-required'}"
+                    )
+                    print(f"  Reason: {row.reason}")
+                    if row.primary_artifact:
+                        print(f"  Primary artifact: {row.primary_artifact}")
+                return 0
+
+            if args.skill_command == "recommend":
+                if args.target_type:
+                    target_type = args.target_type
+                else:
+                    project = load_project(args.project)
+                    target_type = str(project["target"]["type"])
+                row = skill_catalog_rows(target_type=target_type, stage=args.stage)[0]
+                print(f"Stage: {row.stage}")
+                print(f"Target type: {row.target_type}")
+                print(f"Skill: {row.skill}")
+                print(f"Reason: {row.reason}")
+                print(f"Primary artifact: {row.primary_artifact}")
+                print(
+                    f"Human approval: {'required' if row.human_approval_required else 'not-required'}"
+                )
+                return 0
+
+            if args.skill_command == "prompt":
+                project = load_project(args.project)
+                selected_target = args.target or str(project["target"]["assets"][0])
+                if not is_target_in_scope(selected_target, project["target"]["assets"]):
+                    raise CLIError(f"target is outside the authorized scope: {selected_target}")
+                recommendation = select_skill(
+                    project=project, stage=args.stage, requested_skill=args.skill
+                )
+                prompt = build_stage_prompt(
+                    project=project,
+                    stage=args.stage,
+                    skill=recommendation.skill,
+                    target=selected_target,
+                    human_approval=args.human_approval,
+                    recommendation=recommendation,
+                )
+                print(prompt)
+                return 0
+
         if args.top_command == "scope":
             if args.scope_command == "check":
                 project = load_project(args.project)
@@ -390,7 +490,15 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Raw output: {result.raw_output_path}")
                 print(f"Current project stage: {result.project_status.current_stage or 'complete'}")
                 return 0 if result.status == "success" else 2
-    except (CLIError, ProjectError, StageRunError, RetestError, ToolRunError, ValueError) as exc:
+    except (
+        CLIError,
+        ProjectError,
+        SkillSelectionError,
+        StageRunError,
+        RetestError,
+        ToolRunError,
+        ValueError,
+    ) as exc:
         print(f"error: {exc}")
         return 2
 

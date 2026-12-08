@@ -6,34 +6,20 @@ import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from . import __version__
 from .agents import get_agent_adapter
 from .agents.base import AgentRequest
 from .evidence import EvidenceStore
 from .project import load_project
-from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS
+from .schemas import HIGH_RISK_STAGES
+from .skills import SkillRecommendation, build_stage_prompt, select_skill
 from .scope import is_target_in_scope
 from .state import ProjectStatusSnapshot, artifacts_for_stage, authorization_state, build_status, refresh_status
 
 
 class StageRunError(ValueError):
     """Raised when a stage run violates workflow or safety rules."""
-
-
-DEFAULT_STAGE_SKILLS = {
-    "project-scope": "engagement-manager",
-    "recon": "recon-osint",
-    "asset-mapping": "osint",
-    "threat-model": "insecure-design",
-    "vuln-analysis": "vulnerability-assessment",
-    "vuln-verification": "verification-loop",
-    "exploitation": "exploit-development",
-    "post-exploitation": "post-exploitation",
-    "evidence-reporting": "pentest-reporting",
-    "remediation-retest": "verification-loop",
-}
 
 
 @dataclass(frozen=True)
@@ -57,36 +43,6 @@ def _safe_artifact_path(project_path: Path, relative_path: str) -> Path:
     if project_root not in path.parents:
         raise StageRunError(f"agent artifact path escapes project directory: {relative_path}")
     return path
-
-
-def _stage_prompt(
-    project: dict[str, Any],
-    stage: str,
-    skill: str,
-    target: str,
-    human_approval: str | None,
-) -> str:
-    required = "\n".join(f"- {item}" for item in STAGE_REQUIREMENTS[stage])
-    approval = human_approval or "not-required"
-    return f"""You are executing one authorized stage of a PTES + DJCP aligned penetration test.
-
-Stage: {stage}
-Skill: {skill}
-Target: {target}
-Project: {project['project_id']}
-Client: {project['client']}
-Human approval: {approval}
-
-Required artifacts:
-{required}
-
-Rules:
-1. Stay inside the authorized scope.
-2. Do not perform destructive or persistent actions.
-3. Write only project-relative artifacts.
-4. Preserve enough information for evidence review.
-5. If the task cannot be completed, explain the failure and do not fabricate results.
-"""
 
 
 def run_stage(
@@ -118,7 +74,10 @@ def run_stage(
     if stage in HIGH_RISK_STAGES and (human_approval is None or not human_approval.strip()):
         raise StageRunError(f"human approval is required for {stage}")
 
-    selected_skill = skill or DEFAULT_STAGE_SKILLS[stage]
+    recommendation: SkillRecommendation = select_skill(
+        project=project, stage=stage, requested_skill=skill
+    )
+    selected_skill = recommendation.skill
     selected_target = target or str(project["target"]["assets"][0])
     if not is_target_in_scope(selected_target, project["target"]["assets"]):
         raise StageRunError(f"target is outside the authorized scope: {selected_target}")
@@ -127,7 +86,14 @@ def run_stage(
         stage=stage,
         skill=selected_skill,
         project_path=path,
-        prompt=_stage_prompt(project, stage, selected_skill, selected_target, human_approval),
+        prompt=build_stage_prompt(
+            project=project,
+            stage=stage,
+            skill=selected_skill,
+            target=selected_target,
+            human_approval=human_approval,
+            recommendation=recommendation,
+        ),
         target=selected_target,
         timeout_seconds=timeout_seconds,
         approval_required=stage in HIGH_RISK_STAGES,

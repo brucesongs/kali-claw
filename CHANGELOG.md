@@ -47,6 +47,15 @@ All notable changes to kali-claw are documented in this file.
 - 工具失败和超时也会保留 evidence，避免环境失败被丢弃。
 - 单元测试扩展到 58 个，全部通过。
 
+### Workbench MVP Increment 5
+
+- 新增目标类型感知的 skill catalog：8 类 target type × 10 个阶段。
+- 新增 `skill list`、`skill recommend` 和 `skill prompt` CLI。
+- `run <stage>` 默认根据 project target type 和 stage 自动选择 skill；显式 `--skill` 保留 operator override。
+- 阶段 prompt 改为结构化模板，显式包含 objective、required artifacts、evidence contract、safety boundaries 和 output requirements。
+- `skill prompt` 会先执行授权范围校验，拒绝越权 target。
+- 单元测试扩展到 69 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

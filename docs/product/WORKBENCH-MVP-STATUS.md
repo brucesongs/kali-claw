@@ -1,6 +1,6 @@
 # 全流程工作台 MVP 实施状态
 
-> 更新日期：2026-12-08
+> 更新日期：2026-12-09
 
 ## 1. 当前增量
 
@@ -53,6 +53,17 @@
 6. 原始 stdout / stderr / exit code 归档
 7. 工具运行自动写入 evidence center
 
+**MVP Increment 5**：
+
+1. 目标类型感知的 skill 自动选择
+2. 8 类 target type × 10 个阶段的确定性 skill catalog
+3. `skill list`
+4. `skill recommend`
+5. `skill prompt`
+6. 结构化阶段 prompt：Context / Objective / Required Artifacts / Evidence Contract / Safety Boundaries / Output Requirements
+7. `run <stage>` 默认使用目标类型和阶段自动选择的 skill
+8. 显式 `--skill` 保留 operator override，并标记为非 catalog 来源
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -67,6 +78,8 @@
 | Scope | 精确主机 / URL host / wildcard / CIDR / exclusion |
 | 复测 | evidence-bound retest index + finding 状态更新 |
 | 工具执行 | subprocess argv + timeout + 原始输出哈希 |
+| Skill 选择 | target type + stage 的确定性 catalog，支持 operator override |
+| 阶段 prompt | 结构化模板，显式包含证据契约和安全边界 |
 
 ## 3. 当前命令
 
@@ -107,6 +120,30 @@ PYTHONPATH=src python3 -m kali_claw project status \
 
 ```bash
 PYTHONPATH=src python3 -m kali_claw stage list
+```
+
+查看目标类型对应的推荐 skill：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw skill list \
+  --project projects/example-web-test
+```
+
+查看单个阶段推荐：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw skill recommend \
+  --project projects/example-web-test \
+  --stage asset-mapping
+```
+
+生成结构化阶段 prompt：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw skill prompt \
+  --project projects/example-web-test \
+  --stage asset-mapping \
+  --target example.com
 ```
 
 添加证据：
@@ -256,6 +293,9 @@ project/
 6. `exploitation` / `post-exploitation` 必须提供人工审批引用。
 7. Agent 返回 artifact 路径必须是项目内相对路径。
 8. 每次 agent 运行都会生成一条 evidence record。
+9. 未显式指定 `--skill` 时，根据 project target type 和当前 stage 自动选择。
+10. 显式指定 `--skill` 时，保留 operator override，并在 evidence 中记录该 skill。
+11. Agent prompt 必须包含 objective、required artifacts、evidence contract 和 safety boundaries。
 
 Agent Adapter：
 
@@ -347,8 +387,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-58 tests
-58 passed
+69 tests
+69 passed
 ```
 
 打包冒烟：
@@ -383,12 +423,19 @@ Increment 4 冒烟验证：
 - 越权 target 拒绝
 - 高风险阶段缺少人工审批拒绝
 
+Increment 5 冒烟验证：
+
+- web 与 cloud 项目在 `asset-mapping` 分别选择不同 skill
+- 8 类 target type × 10 个阶段均有非空推荐
+- `skill prompt` 生成结构化模板
+- 越权 target 的 `skill prompt` 被拒绝
+- Stage Runner 的 evidence record 记录自动选择的 skill
+
 ## 14. 下一增量
 
 下一增量实现：
 
-1. Skill 自动选择与 stage-specific prompt 模板
-2. ClaudeCodeAgent 沙箱与网络边界
-3. CyberGym 模块接入 finding registry
-4. 报告导出 PDF/DOCX
-5. 等保对象 / 控制项 / 证据映射
+1. ClaudeCodeAgent 沙箱与网络边界
+2. CyberGym 模块接入 finding registry
+3. 报告导出 PDF/DOCX
+4. 等保对象 / 控制项 / 证据映射
