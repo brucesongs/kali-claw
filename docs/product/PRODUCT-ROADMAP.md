@@ -48,7 +48,7 @@
 
 **周期：1～2 周**
 
-**状态**：Increment 1 / Increment 2 / Increment 3 / Increment 4 已完成。
+**状态**：Increment 1 ～ Increment 6 已完成。
 
 目标：
 
@@ -111,6 +111,22 @@ Increment 4 已交付：
 - 工具名 / 可执行文件一致性校验
 - 授权、阶段、scope、高风险审批校验
 - stdout / stderr / exit code / SHA-256 evidence 归档
+
+Increment 5 已交付：
+
+- 目标类型感知的 skill catalog（8 类 target type × 10 个阶段）
+- `skill list` / `skill recommend` / `skill prompt`
+- 结构化阶段 prompt 与 operator override 标记
+
+Increment 6 已交付：
+
+- 外部 agent 执行边界：环境 allowlist、工具面、文件系统、网络四层
+- macOS seatbelt profile：项目目录 + 一次性 scratch 可写，凭据目录拒读
+- `api-only` 网络边界：拒绝全部出网，只允许回环到本地 allowlist 代理
+- 项目树审计：运行前后快照 diff，写入 evidence
+- 失败闭环：沙箱 / auth / 代理 / scratch 不可用时拒绝执行
+- `policy show` 与 `run` 的边界参数
+- `scripts/verify_agent_boundary.py` 真实边界验证脚本
 
 ## Phase 3：PTES 全流程深化
 

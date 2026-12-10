@@ -56,6 +56,22 @@ All notable changes to kali-claw are documented in this file.
 - `skill prompt` 会先执行授权范围校验，拒绝越权 target。
 - 单元测试扩展到 69 个，全部通过。
 
+### Workbench MVP Increment 6
+
+- 新增外部 agent 执行边界 `src/kali_claw/sandbox.py`：环境、工具面、文件系统、网络四层，默认 fail closed。
+- 移除 `bypassPermissions`；改为 `--permission-mode default` + `--tools` + `--allowedTools` + `--disallowedTools`。
+- 关闭项目内不可信配置：`--bare`、`--strict-mcp-config`、`--setting-sources user`、`--disable-slash-commands`、`--no-session-persistence`。
+- 新增 macOS seatbelt profile：拒绝全部写入，仅允许项目目录、一次性 scratch 目录和 `/dev`；凭据目录拒读。
+- 新增网络三档 `deny` / `api-only` / `open`；`api-only` 只允许回环到本地 allowlist 代理。
+- 新增 `EgressProxy`：仅支持 CONNECT，非 allowlist host 返回 403 并记录到 evidence。
+- 新增项目树审计 `src/kali_claw/audit.py`：运行前后快照 diff，记录新增 / 变更 / 删除路径。
+- 阶段 prompt 改为 stdin 投递，client 与 target 不再出现在进程命令行。
+- 边界策略、代理统计、审计结果写入 evidence 原始输出；auth 变量值入库前脱敏。
+- 新增失败闭环：沙箱、auth、代理、scratch 不可用时拒绝执行并记录 failure class。
+- 新增 `policy show` CLI 与 `run --network / --sandbox / --allow-api-host / --allow-write-path / --max-budget-usd`。
+- 新增 `scripts/verify_agent_boundary.py`：用假 agent 在真实边界内验证 11 项越权行为。
+- 单元测试扩展到 113 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

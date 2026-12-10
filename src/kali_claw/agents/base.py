@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
 
+from ..sandbox import SandboxPolicy
+
 
 @dataclass(frozen=True)
 class AgentRequest:
@@ -29,12 +31,16 @@ class AgentResult:
     summary: str
     artifacts: Mapping[str, str] = field(default_factory=dict)
     failure_class: str | None = None
+    boundary: str | None = None
 
 
 class AgentAdapter(ABC):
     """A deterministic interface around a human, model, or test agent."""
 
     name: str = "agent"
+
+    def __init__(self, policy: SandboxPolicy | None = None) -> None:
+        self.policy = policy
 
     @abstractmethod
     def run(self, request: AgentRequest) -> AgentResult:

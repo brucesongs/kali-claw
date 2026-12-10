@@ -1,6 +1,6 @@
 # 全流程工作台 MVP 实施状态
 
-> 更新日期：2026-12-09
+> 更新日期：2026-12-10
 
 ## 1. 当前增量
 
@@ -64,6 +64,24 @@
 7. `run <stage>` 默认使用目标类型和阶段自动选择的 skill
 8. 显式 `--skill` 保留 operator override，并标记为非 catalog 来源
 
+**MVP Increment 6**：
+
+1. 外部 agent 执行边界 `src/kali_claw/sandbox.py`：环境 allowlist、工具面、文件系统、网络四层
+2. 环境隔离：子进程只继承 allowlist 变量与显式 auth 变量，丢弃其余全部环境变量
+3. 工具面收敛：不再使用 `bypassPermissions`；`--permission-mode default` + `--tools` + `--allowedTools` + `--disallowedTools`
+4. 关闭不可信项目配置：`--bare`、`--strict-mcp-config`、`--setting-sources user`、`--disable-slash-commands`、`--no-session-persistence`
+5. 文件系统边界：macOS seatbelt profile 拒绝全部写入，仅允许项目目录、一次性 scratch 目录和 `/dev`
+6. 凭据目录拒读：`~/.ssh`、`~/.aws`、`~/.gnupg`、`~/.kube`、`~/.config/gcloud`、`~/.docker`、`~/.netrc`、`~/Library/Keychains`
+7. 网络边界：`deny` / `api-only` / `open` 三档；`api-only` 只允许回环出网到本地 allowlist 代理
+8. 出网代理 `EgressProxy`：仅支持 CONNECT，按 host allowlist 放行，拒绝记录写入 evidence
+9. 一次性 scratch 目录：`TMPDIR` 指向本次运行的专属目录，运行结束即删除
+10. 项目树审计 `src/kali_claw/audit.py`：运行前后快照 diff，记录新增 / 变更 / 删除路径
+11. 阶段 prompt 改为 stdin 投递，client 与 target 不再出现在进程命令行
+12. 边界策略、代理统计、审计结果写入 evidence 原始输出；auth 变量值在入库前脱敏
+13. 失败闭环：沙箱不可用、auth 不可用、代理不可用、scratch 不可用时拒绝执行并记录 failure class
+14. `policy show` CLI 与 `run --network / --sandbox / --allow-api-host / --allow-write-path / --max-budget-usd`
+15. `scripts/verify_agent_boundary.py`：用假 agent 在真实边界内验证 11 项越权行为
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -73,6 +91,8 @@
 | 证据 | JSON index + 原始输出文件 + SHA-256 |
 | 后续 agent | Adapter，不在本层内建自研大模型 Agent |
 | Agent 执行 | 可插拔 Adapter：manual / stub / claude-code |
+| Agent 边界 | 环境 allowlist + 工具 allowlist + macOS seatbelt + loopback allowlist 代理 |
+| Agent 审计 | 运行前后项目树快照 diff + 边界策略写入 evidence |
 | Finding | JSON registry + evidence ID 强绑定 |
 | 报告 | Markdown 多文件 + final-report |
 | Scope | 精确主机 / URL host / wildcard / CIDR / exclusion |
@@ -237,6 +257,40 @@ PYTHONPATH=src python3 -m kali_claw tool run \
 
 `tool run` 不使用 shell。命令会按 argv 解析，管道、重定向和命令替换不会隐式执行。
 
+查看外部 agent 边界策略：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw policy show
+PYTHONPATH=src python3 -m kali_claw policy show --network deny --sandbox off
+```
+
+在边界内执行外部 agent：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw run recon \
+  --project projects/example-web-test \
+  --agent claude-code \
+  --network api-only \
+  --sandbox required \
+  --max-budget-usd 5
+```
+
+边界相关参数：
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `--network` | `api-only` | `deny` / `api-only` / `open` |
+| `--sandbox` | `required` | `required` 时沙箱不可用即拒绝执行；`off` 需显式选择 |
+| `--allow-api-host` | 空 | `api-only` 下追加可达 host |
+| `--allow-write-path` | 空 | 追加可写目录，会记录进 evidence |
+| `--max-budget-usd` | `5.0` | 单次外部 agent 运行的花费上限 |
+
+验证边界：
+
+```bash
+python3 scripts/verify_agent_boundary.py
+```
+
 ## 4. 已实现的产物
 
 `project init` 会创建：
@@ -296,6 +350,10 @@ project/
 9. 未显式指定 `--skill` 时，根据 project target type 和当前 stage 自动选择。
 10. 显式指定 `--skill` 时，保留 operator override，并在 evidence 中记录该 skill。
 11. Agent prompt 必须包含 objective、required artifacts、evidence contract 和 safety boundaries。
+12. `claude-code` 必须在边界内执行；边界不可用时拒绝运行，除非显式 `--sandbox off`。
+13. `claude-code` 的 evidence command 必须记录 `boundary:<sandbox_mode>/network-<mode>`。
+14. 外部 agent 的原始输出必须包含边界策略、代理统计和项目树审计三段。
+15. 外部 agent 的 auth 变量值在写入 evidence 前必须脱敏。
 
 Agent Adapter：
 
@@ -303,7 +361,48 @@ Agent Adapter：
 |---|---|
 | `manual` | 默认；生成人工任务卡，不执行工具 |
 | `stub` | 生成显式标记的测试 artifact，用于流水线开发 |
-| `claude-code` | 显式 opt-in；调用外部 Claude Code，不内建自研 Agent |
+| `claude-code` | 显式 opt-in；调用外部 Claude Code，不内建自研 Agent；默认在 seatbelt + `api-only` 边界内执行 |
+
+## 7.1 外部 Agent 边界规则
+
+环境：
+
+1. 子进程环境 = `env_allowlist` ∪ 显式 auth 变量 ∪ 边界固定变量。
+2. 未列入 allowlist 的环境变量一律丢弃，包括云凭据、GitHub token、SSH agent socket。
+3. 固定注入 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`。
+4. `TMPDIR` / `TMP` / `TEMP` 指向本次运行的 scratch 目录。
+5. auth 变量值不写入 evidence，只记录变量名。
+
+工具面：
+
+1. 禁止 `bypassPermissions` 与 `--dangerously-skip-permissions`。
+2. `--permission-mode default`，配合 `--allowedTools` 显式放行。
+3. `--tools` 限定内建工具集合，默认 `Bash,Edit,Read,Write,Glob,Grep`。
+4. Bash 只放行 `<cli_prefix> <subcommand> *` 形式的 workbench 调用。
+5. `--disallowedTools` 额外拒绝 WebFetch / WebSearch / curl / wget / nc / ssh / sudo 等。
+6. `--strict-mcp-config`、`--setting-sources user`、`--disable-slash-commands` 关闭项目内不可信配置。
+
+文件系统：
+
+1. profile 先 `(deny file-write*)`，再逐条 allow 项目目录、scratch 目录和 `/dev`。
+2. 系统临时目录不可写；agent 只拿到一个一次性 scratch 目录。
+3. profile 路径必须是 canonical path，`/tmp` 这类别名不会匹配 `/private/tmp`。
+4. 凭据目录使用 `(deny file-read* (subpath ...))` 拒读。
+5. `--allow-write-path` 是显式 escape hatch，会记录在 evidence 策略里。
+
+网络：
+
+1. `deny`：拒绝全部出网，包括回环。
+2. `api-only`（默认）：拒绝全部出网，只允许回环到本地代理端口。
+3. `open`：不做网络限制，仅用于显式调试。
+4. 代理只支持 CONNECT；非 allowlist host 返回 403 并记录。
+5. `ANTHROPIC_BASE_URL` 的 host 会自动加入 allowlist。
+
+审计：
+
+1. 运行前后各做一次项目树快照，diff 出新增 / 变更 / 删除路径。
+2. 符号链接只记录目标，不跟随。
+3. 审计结果与边界策略一起写入 evidence 原始输出并计算 SHA-256。
 
 ## 8. Tool Runner 规则
 
@@ -387,8 +486,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-69 tests
-69 passed
+113 tests
+113 passed
 ```
 
 打包冒烟：
@@ -431,11 +530,37 @@ Increment 5 冒烟验证：
 - 越权 target 的 `skill prompt` 被拒绝
 - Stage Runner 的 evidence record 记录自动选择的 skill
 
+Increment 6 验证：
+
+- 单元测试覆盖策略校验、环境 allowlist、seatbelt profile、argv 构造、脱敏、代理放行 / 拒绝、项目树审计和四类失败闭环
+- 需要绑定回环端口的代理测试在禁止 bind 的环境里自动 skip
+- `scripts/verify_agent_boundary.py` 用假 agent 在真实 seatbelt 边界内验证 11 项：
+  - 项目内写入允许
+  - 项目外写入拒绝
+  - 凭据目录读取拒绝
+  - 普通文件读取允许
+  - 直连外网拒绝
+  - 直连非代理回环端口拒绝
+  - 代理放行 allowlist host
+  - 代理拒绝非 allowlist host
+  - 子进程环境不含云凭据与 token
+  - auth 值在 evidence 中脱敏
+  - 越权文件未被创建
+- 沙箱不可用时脚本返回 2，不伪造通过
+
+已知限制：
+
+- 边界依赖 macOS seatbelt；其他平台默认 fail closed
+- 在已存在的沙箱内（如嵌套沙箱）seatbelt 无法再套一层，此时拒绝执行
+- 代理只支持 CONNECT，明文 HTTP 请求会被拒绝
+- 未对真实 Claude Code CLI 做端到端调用验证，参数以本机 `claude --help` 为准
+- 读限制只覆盖常见凭据目录，不是完整文件系统白名单
+
 ## 14. 下一增量
 
 下一增量实现：
 
-1. ClaudeCodeAgent 沙箱与网络边界
+1. 用真实 Claude Code CLI 做一次受控端到端验证，固定参数兼容性
 2. CyberGym 模块接入 finding registry
 3. 报告导出 PDF/DOCX
 4. 等保对象 / 控制项 / 证据映射

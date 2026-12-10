@@ -9,9 +9,10 @@ from pathlib import Path
 
 from . import __version__
 from .agents import get_agent_adapter
-from .agents.base import AgentRequest
+from .agents.base import AgentRequest, AgentResult
 from .evidence import EvidenceStore
 from .project import load_project
+from .sandbox import SandboxPolicy
 from .schemas import HIGH_RISK_STAGES
 from .skills import SkillRecommendation, build_stage_prompt, select_skill
 from .scope import is_target_in_scope
@@ -32,7 +33,15 @@ class StageRunResult:
     artifacts_written: list[str]
     stage_complete: bool
     failure_class: str | None
+    boundary: str | None
     project_status: ProjectStatusSnapshot
+
+
+def _agent_command(result: AgentResult, stage: str, skill: str) -> str:
+    command = f"agent:{result.agent} stage:{stage} skill:{skill}"
+    if result.boundary:
+        command += f" boundary:{result.boundary}"
+    return command
 
 
 def _safe_artifact_path(project_path: Path, relative_path: str) -> Path:
@@ -54,6 +63,7 @@ def run_stage(
     target: str | None,
     timeout_seconds: int = 1800,
     human_approval: str | None = None,
+    policy: SandboxPolicy | None = None,
 ) -> StageRunResult:
     path = Path(project_path).expanduser()
     project = load_project(path)
@@ -81,7 +91,7 @@ def run_stage(
     selected_target = target or str(project["target"]["assets"][0])
     if not is_target_in_scope(selected_target, project["target"]["assets"]):
         raise StageRunError(f"target is outside the authorized scope: {selected_target}")
-    adapter = get_agent_adapter(agent_name)
+    adapter = get_agent_adapter(agent_name)(policy)
     request = AgentRequest(
         stage=stage,
         skill=selected_skill,
@@ -99,7 +109,7 @@ def run_stage(
         approval_required=stage in HIGH_RISK_STAGES,
         human_approval=human_approval,
     )
-    result = adapter().run(request)
+    result = adapter.run(request)
 
     raw_file = tempfile.NamedTemporaryFile(
         mode="w",
@@ -118,7 +128,7 @@ def run_stage(
             tool=result.agent,
             tool_version=__version__,
             target=selected_target,
-            command=f"agent:{result.agent} stage:{stage} skill:{selected_skill}",
+            command=_agent_command(result, stage, selected_skill),
             raw_output_file=raw_file.name,
             result_summary=result.summary,
             judgement="informational" if result.status != "failure" else "failure",
@@ -147,5 +157,6 @@ def run_stage(
         artifacts_written=artifacts_written,
         stage_complete=stage_complete,
         failure_class=result.failure_class,
+        boundary=result.boundary,
         project_status=after,
     )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from typing import Sequence
 
 from . import __version__
@@ -12,6 +13,7 @@ from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
 from .project import ProjectError, init_project, load_project
 from .report import generate_report
 from .retest import RETEST_VERDICTS, RetestError, run_retest
+from .sandbox import NETWORK_MODES, SANDBOX_MODES, build_policy, describe_policy, sandbox_available
 from .schemas import STAGE_REQUIREMENTS, TARGET_TYPES
 from .skills import (
     SkillSelectionError,
@@ -183,6 +185,70 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--human-approval",
         help="Approval reference; required for exploitation and post-exploitation",
+    )
+    run.add_argument(
+        "--network",
+        choices=list(NETWORK_MODES),
+        default="api-only",
+        help="Network boundary for external agents (default: api-only)",
+    )
+    run.add_argument(
+        "--sandbox",
+        choices=list(SANDBOX_MODES),
+        default="required",
+        help="OS sandbox mode for external agents (default: required)",
+    )
+    run.add_argument(
+        "--allow-api-host",
+        action="append",
+        default=[],
+        help="Additional host reachable in api-only mode; repeat as needed",
+    )
+    run.add_argument(
+        "--allow-write-path",
+        action="append",
+        default=[],
+        help="Additional writable path for the agent sandbox; repeat as needed",
+    )
+    run.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=5.0,
+        help="Spend cap for one external agent run (default: 5.0)",
+    )
+
+    policy = commands.add_parser("policy", help="Inspect the external agent boundary")
+    policy_commands = policy.add_subparsers(dest="policy_command", required=True)
+    policy_show = policy_commands.add_parser("show", help="Show the effective agent boundary policy")
+    policy_show.add_argument(
+        "--network",
+        choices=list(NETWORK_MODES),
+        default="api-only",
+        help="Network boundary (default: api-only)",
+    )
+    policy_show.add_argument(
+        "--sandbox",
+        choices=list(SANDBOX_MODES),
+        default="required",
+        help="OS sandbox mode (default: required)",
+    )
+    policy_show.add_argument(
+        "--allow-api-host",
+        action="append",
+        default=[],
+        help="Additional host reachable in api-only mode; repeat as needed",
+    )
+    policy_show.add_argument(
+        "--allow-write-path",
+        action="append",
+        default=[],
+        help="Additional writable path for the agent sandbox; repeat as needed",
+    )
+    policy_show.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=5.0,
+        help="Spend cap for one external agent run (default: 5.0)",
     )
 
     finding = commands.add_parser("finding", help="Manage evidence-bound findings")
@@ -396,6 +462,15 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 return 0 if matched else 1
 
         if args.top_command == "run":
+            policy = None
+            if args.agent == "claude-code":
+                policy = build_policy(
+                    network=args.network,
+                    sandbox=args.sandbox,
+                    api_hosts=tuple(args.allow_api_host),
+                    extra_write_paths=tuple(args.allow_write_path),
+                    max_budget_usd=args.max_budget_usd,
+                )
             result = run_stage(
                 project_path=args.project,
                 stage=args.stage,
@@ -404,6 +479,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 target=args.target,
                 timeout_seconds=args.timeout,
                 human_approval=args.human_approval,
+                policy=policy,
             )
             print(f"Stage: {result.stage}")
             print(f"Agent: {result.agent}")
@@ -411,6 +487,8 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
             print(f"Status: {result.status}")
             print(f"Evidence: {result.evidence_id}")
             print(f"Stage complete: {'yes' if result.stage_complete else 'no'}")
+            if result.boundary:
+                print(f"Boundary: {result.boundary}")
             if result.artifacts_written:
                 print("Artifacts written:")
                 for artifact in result.artifacts_written:
@@ -419,6 +497,28 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Failure class: {result.failure_class}")
             print(f"Current project stage: {result.project_status.current_stage or 'complete'}")
             return 0 if result.status != "failure" else 2
+
+        if args.top_command == "policy":
+            if args.policy_command == "show":
+                policy = build_policy(
+                    network=args.network,
+                    sandbox=args.sandbox,
+                    api_hosts=tuple(args.allow_api_host),
+                    extra_write_paths=tuple(args.allow_write_path),
+                    max_budget_usd=args.max_budget_usd,
+                )
+                available, detail = sandbox_available()
+                if policy.sandbox == "off":
+                    mode = "disabled-by-operator"
+                elif available:
+                    mode = "seatbelt"
+                else:
+                    mode = "unavailable"
+                document = describe_policy(policy, sandbox_mode=mode)
+                document["sandbox_available"] = available
+                document["sandbox_detail"] = detail
+                print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
+                return 0 if (available or policy.sandbox == "off") else 1
 
         if args.top_command == "finding":
             if args.finding_command == "add":
