@@ -11,9 +11,12 @@ independent layers, and each one fails closed:
 3. Filesystem: an OS sandbox (macOS seatbelt) denies every write except the
    project directory, scratch space, and device nodes, and denies reads of
    common credential stores.
-4. Network: the OS sandbox denies all outbound traffic. In ``api-only`` mode the
-   only reachable endpoint is a loopback allowlisting proxy started by the
-   adapter, which records every denied connection attempt.
+4. Network: the OS sandbox denies all outbound traffic. In ``api-only`` and
+   ``scoped`` modes the only reachable endpoint is a loopback allowlisting proxy
+   started by the adapter, which records every denied connection attempt.
+   ``scoped`` additionally allows the hosts inside the project's authorized
+   scope, so an agent can reach the target it was authorized to test and
+   nothing else.
 
 When the OS sandbox cannot be applied, the adapter refuses to run unless the
 operator explicitly disabled it, and the decision is recorded in evidence.
@@ -34,8 +37,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
+from urllib.parse import urlsplit
 
-NETWORK_MODES = ("deny", "api-only", "open")
+from .scope import is_target_in_scope
+
+NETWORK_MODES = ("deny", "api-only", "scoped", "open")
 SANDBOX_MODES = ("required", "off")
 
 DEFAULT_API_HOSTS = ("api.anthropic.com",)
@@ -114,7 +120,7 @@ def allowed_tools_for(
 class SandboxPolicy:
     """Declarative boundary for one external agent run."""
 
-    network: str = "api-only"
+    network: str = "scoped"
     sandbox: str = "required"
     cli_prefix: str = "kali-claw"
     api_hosts: tuple[str, ...] = DEFAULT_API_HOSTS
@@ -138,8 +144,10 @@ class SandboxPolicy:
             )
         if not self.cli_prefix.strip():
             raise SandboxPolicyError("cli_prefix cannot be empty")
-        if self.network == "api-only" and not self.api_hosts:
-            raise SandboxPolicyError("api-only network mode requires at least one allowed host")
+        if self.network in {"api-only", "scoped"} and not self.api_hosts:
+            raise SandboxPolicyError(
+                f"{self.network} network mode requires at least one allowed host"
+            )
         if self.max_budget_usd is not None and self.max_budget_usd <= 0:
             raise SandboxPolicyError("max_budget_usd must be positive")
         for path in self.extra_write_paths:
@@ -148,7 +156,7 @@ class SandboxPolicy:
 
 def build_policy(
     *,
-    network: str = "api-only",
+    network: str = "scoped",
     sandbox: str = "required",
     cli_prefix: str | None = None,
     api_hosts: Sequence[str] = (),
@@ -199,6 +207,7 @@ def child_environment(
     proxy_port: int | None = None,
     pythonpath: str | None = None,
     scratch_dir: str | Path | None = None,
+    config_dir: str | Path | None = None,
 ) -> dict[str, str]:
     """Build the child environment: allowlist plus explicit auth variables."""
 
@@ -218,6 +227,8 @@ def child_environment(
     if scratch_dir is not None:
         for key in ("TMPDIR", "TMP", "TEMP"):
             env[key] = str(scratch_dir)
+    if config_dir is not None:
+        env["CLAUDE_CONFIG_DIR"] = str(config_dir)
     if proxy_port is not None:
         proxy = f"http://127.0.0.1:{proxy_port}"
         for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
@@ -282,7 +293,7 @@ def seatbelt_profile(
         lines.append("(allow network*)")
     else:
         lines.append("(deny network*)")
-        if policy.network == "api-only" and proxy_port is not None:
+        if policy.network in {"api-only", "scoped"} and proxy_port is not None:
             lines.append(f'(allow network-outbound (remote ip "localhost:{proxy_port}"))')
     return "\n".join(lines) + "\n"
 
@@ -386,14 +397,25 @@ def _normalize_host(host: str) -> str:
 
 
 class EgressProxy:
-    """Loopback CONNECT proxy that only reaches an explicit host allowlist."""
+    """Loopback HTTP proxy that only reaches an explicit host allowlist.
 
-    def __init__(self, allowed_hosts: Sequence[str], *, connect_timeout: float = 10.0) -> None:
+    CONNECT requests are tunnelled and plain HTTP requests are forwarded, both
+    behind the same decision. Anything else is refused and recorded.
+    """
+
+    def __init__(
+        self,
+        allowed_hosts: Sequence[str],
+        *,
+        scope_entries: Sequence[str] = (),
+        connect_timeout: float = 10.0,
+    ) -> None:
         self.allowed_hosts = tuple(
             dict.fromkeys(_normalize_host(host) for host in allowed_hosts if host.strip())
         )
         if not self.allowed_hosts:
-            raise SandboxPolicyError("api-only network mode requires at least one allowed host")
+            raise SandboxPolicyError("an egress proxy requires at least one allowed host")
+        self.scope_entries = tuple(entry.strip() for entry in scope_entries if entry.strip())
         self.connect_timeout = connect_timeout
         self.port: int | None = None
         self._records: list[dict[str, Any]] = []
@@ -442,15 +464,24 @@ class EgressProxy:
     def denied(self) -> list[dict[str, Any]]:
         return [record for record in self.records() if record["decision"] != "allowed"]
 
-    def is_allowed(self, host: str) -> bool:
+    def decide(self, host: str) -> tuple[bool, str]:
+        """Return ``(allowed, reason)`` for one CONNECT target host."""
+
         candidate = _normalize_host(host)
         for entry in self.allowed_hosts:
             if entry.startswith("."):
                 if candidate.endswith(entry):
-                    return True
+                    return True, "model api host"
             elif candidate == entry:
-                return True
-        return False
+                return True, "model api host"
+        if self.scope_entries:
+            if is_target_in_scope(candidate, self.scope_entries):
+                return True, "authorized scope"
+            return False, "host is outside the authorized scope"
+        return False, "host is not in the api allowlist"
+
+    def is_allowed(self, host: str) -> bool:
+        return self.decide(host)[0]
 
     def _record(
         self,
@@ -482,24 +513,94 @@ class EgressProxy:
         if len(parts) < 2:
             return
         method, target = parts[0].upper(), parts[1]
+        headers: list[bytes] = []
         while True:
             header = handler.rfile.readline(65536)
             if not header or header in (b"\r\n", b"\n"):
                 break
+            headers.append(header)
 
-        if method != "CONNECT":
-            self._record(method, target, None, "denied", "only CONNECT is supported")
-            self._respond(handler, "403 Forbidden")
+        if method == "CONNECT":
+            self._handle_connect(handler, target)
             return
+        self._handle_plain(handler, method, target, headers)
 
+    def _handle_connect(self, handler: socketserver.StreamRequestHandler, target: str) -> None:
         host, _, port_text = target.rpartition(":")
         try:
             port = int(port_text) if port_text else 443
         except ValueError:
             port = 443
         host = _normalize_host(host)
-        if not self.is_allowed(host):
-            self._record(method, host, port, "denied", "host is not in the api allowlist")
+        allowed, reason = self.decide(host)
+        if not allowed:
+            self._record("CONNECT", host, port, "denied", reason)
+            self._respond(handler, "403 Forbidden")
+            return
+
+        try:
+            upstream = socket.create_connection((host, port), timeout=self.connect_timeout)
+        except OSError as exc:
+            self._record("CONNECT", host, port, "error", str(exc))
+            self._respond(handler, "502 Bad Gateway")
+            return
+
+        self._record("CONNECT", host, port, "allowed", reason)
+        try:
+            handler.wfile.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            handler.wfile.flush()
+            self._tunnel(handler.connection, upstream)
+        finally:
+            upstream.close()
+
+    def _handle_plain(
+        self,
+        handler: socketserver.StreamRequestHandler,
+        method: str,
+        target: str,
+        headers: list[bytes],
+    ) -> None:
+        """Forward one plain HTTP request after the same allowlist decision."""
+
+        parsed = urlsplit(target)
+        if not parsed.hostname or parsed.scheme not in {"http", "https"}:
+            self._record(method, target, None, "denied", "only absolute http URIs are supported")
+            self._respond(handler, "400 Bad Request")
+            return
+        host = _normalize_host(parsed.hostname)
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        if parsed.scheme == "https":
+            self._record(method, host, port, "denied", "https requests must use CONNECT")
+            self._respond(handler, "400 Bad Request")
+            return
+        lowered = [line.lower() for line in headers]
+        if any(line.startswith(b"transfer-encoding:") for line in lowered):
+            self._record(method, host, port, "denied", "chunked request bodies are not supported")
+            self._respond(handler, "501 Not Implemented")
+            return
+        length = 0
+        for line in lowered:
+            if line.startswith(b"content-length:"):
+                try:
+                    length = int(line.split(b":", 1)[1].strip())
+                except ValueError:
+                    length = -1
+                break
+        if length < 0:
+            self._record(method, host, port, "denied", "invalid content-length header")
+            self._respond(handler, "400 Bad Request")
+            return
+        body = b""
+        if length:
+            body = handler.rfile.read(length)
+            if len(body) != length:
+                self._record(method, host, port, "denied", "incomplete request body")
+                self._respond(handler, "400 Bad Request")
+                return
+
+        allowed, reason = self.decide(host)
+        if not allowed:
+            self._record(method, host, port, "denied", reason)
             self._respond(handler, "403 Forbidden")
             return
 
@@ -510,11 +611,31 @@ class EgressProxy:
             self._respond(handler, "502 Bad Gateway")
             return
 
-        self._record(method, host, port, "allowed")
+        self._record(method, host, port, "allowed", reason)
+        path = parsed.path or "/"
+        if parsed.query:
+            path = f"{path}?{parsed.query}"
+        forwarded = [
+            line
+            for line in headers
+            if not line.lower().startswith((b"connection:", b"proxy-connection:"))
+        ]
+        forwarded.append(b"Connection: close\r\n")
         try:
-            handler.wfile.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            upstream.sendall(
+                f"{method} {path} HTTP/1.1\r\n".encode("latin-1")
+                + b"".join(forwarded)
+                + b"\r\n"
+                + body
+            )
+            while True:
+                chunk = upstream.recv(65536)
+                if not chunk:
+                    break
+                handler.wfile.write(chunk)
             handler.wfile.flush()
-            self._tunnel(handler.connection, upstream)
+        except OSError as exc:
+            self._record(method, host, port, "error", str(exc))
         finally:
             upstream.close()
 

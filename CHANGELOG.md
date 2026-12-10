@@ -72,6 +72,22 @@ All notable changes to kali-claw are documented in this file.
 - 新增 `scripts/verify_agent_boundary.py`：用假 agent 在真实边界内验证 11 项越权行为。
 - 单元测试扩展到 113 个，全部通过。
 
+### Workbench MVP Increment 7
+
+- 新增 `scoped` 网络模式并设为默认：可达目标 = 模型 API host + 项目授权范围。
+- 授权范围复用 `scope.py`：精确 host、URL host、`*.` wildcard、CIDR、`!` 排除，排除优先。
+- 代理决策返回原因并写入 evidence；host 名不解析成 IP，CIDR 只匹配 IP 字面量。
+- 代理新增明文 HTTP 转发；https 绝对 URI、chunked body、非法 `content-length` 一律拒绝并记录。
+- 移除 `--bare`：实测它把内建工具集限制为 `Bash,Edit,Read`，agent 无法创建阶段产物。
+- 新增 `CLAUDE_CONFIG_DIR` 指向 scratch 子目录，CLI 配置写入不再需要 `$HOME`。
+- 状态判定改为解析 `stream-json` 的 `result` 事件：CLI 在 API 失败时仍可能退出 0。
+- 新增 failure class：`no-result-event`、`api-error`、`rate-limit`、`auth-failure`、`scope-unavailable`。
+- 超时不再丢弃证据：保留部分 stdout / stderr、代理统计和项目树审计。
+- 新增 `policy show --project`，输出 scope 派生的出网 allowlist。
+- `scripts/verify_agent_boundary.py` 升级为真实项目 + `run <stage>` 端到端，16 项全部通过。
+- 真实 Claude Code 2.1.140 兼容性验证：参数全部被接受，`--tools` 生效，配置写入落在 scratch。
+- 单元测试扩展到 128 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

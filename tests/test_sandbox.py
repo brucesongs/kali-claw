@@ -37,9 +37,9 @@ LOOPBACK_AVAILABLE = _loopback_bind_allowed()
 
 
 class PolicyTests(unittest.TestCase):
-    def test_default_policy_is_api_only_and_requires_sandbox(self):
+    def test_default_policy_is_scoped_and_requires_sandbox(self):
         policy = build_policy(cli_prefix="kali-claw")
-        self.assertEqual(policy.network, "api-only")
+        self.assertEqual(policy.network, "scoped")
         self.assertEqual(policy.sandbox, "required")
         self.assertEqual(policy.api_hosts, DEFAULT_API_HOSTS)
         self.assertIn("Bash(kali-claw tool run *)", policy.allowed_tools)
@@ -59,6 +59,8 @@ class PolicyTests(unittest.TestCase):
     def test_api_only_requires_a_host(self):
         with self.assertRaises(SandboxPolicyError):
             SandboxPolicy(network="api-only", api_hosts=())
+        with self.assertRaises(SandboxPolicyError):
+            SandboxPolicy(network="scoped", api_hosts=())
 
     def test_extra_write_path_rejects_profile_metacharacters(self):
         with self.assertRaises(SandboxPolicyError):
@@ -165,6 +167,12 @@ class SeatbeltProfileTests(unittest.TestCase):
         self.assertIn("(deny network*)", profile)
         self.assertIn('(allow network-outbound (remote ip "localhost:40404"))', profile)
 
+    def test_scoped_profile_allows_only_the_proxy_port(self):
+        policy = build_policy(network="scoped", cli_prefix="kali-claw")
+        profile = self._profile(policy, proxy_port=40404)
+        self.assertIn("(deny network*)", profile)
+        self.assertIn('(allow network-outbound (remote ip "localhost:40404"))', profile)
+
     def test_open_network_profile_allows_network(self):
         policy = build_policy(network="open", cli_prefix="kali-claw")
         profile = self._profile(policy)
@@ -220,27 +228,29 @@ class EgressProxyTests(unittest.TestCase):
         self.upstream = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.upstream.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.upstream.bind(("127.0.0.1", 0))
-        self.upstream.listen(1)
+        self.upstream.listen(4)
         self.upstream_port = self.upstream.getsockname()[1]
-        self.echo_thread = threading.Thread(target=self._echo_once, daemon=True)
-        self.echo_thread.start()
 
     def tearDown(self):
         self.proxy.stop()
         self.upstream.close()
 
-    def _echo_once(self):
-        try:
-            connection, _ = self.upstream.accept()
-        except OSError:
-            return
-        with connection:
+    def _serve_once(self, respond):
+        def serve() -> None:
             try:
-                data = connection.recv(4096)
-                if data:
-                    connection.sendall(b"echo:" + data)
+                connection, _ = self.upstream.accept()
             except OSError:
                 return
+            with connection:
+                try:
+                    data = connection.recv(65536)
+                    respond(connection, data)
+                except OSError:
+                    return
+
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        return thread
 
     def _request(self, line: str) -> bytes:
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as client:
@@ -260,6 +270,7 @@ class EgressProxyTests(unittest.TestCase):
             return b"".join(chunks)
 
     def test_allowed_host_is_tunneled(self):
+        self._serve_once(lambda connection, data: connection.sendall(b"echo:" + data))
         response = self._request(f"CONNECT 127.0.0.1:{self.upstream_port} HTTP/1.1")
         self.assertIn(b"200 Connection Established", response)
         records = self.proxy.records()
@@ -275,16 +286,112 @@ class EgressProxyTests(unittest.TestCase):
         self.assertEqual(denied[0]["host"], "evil.example")
         self.assertEqual(denied[0]["decision"], "denied")
 
-    def test_non_connect_methods_are_rejected(self):
-        response = self._request("GET http://api.anthropic.com/v1 HTTP/1.1")
+    def test_plain_http_to_a_denied_host_is_rejected(self):
+        response = self._request("GET http://evil.example/v1 HTTP/1.1")
         self.assertIn(b"403 Forbidden", response)
-        self.assertEqual(self.proxy.denied()[0]["detail"], "only CONNECT is supported")
+        denied = self.proxy.denied()[0]
+        self.assertEqual(denied["host"], "evil.example")
+        self.assertEqual(denied["port"], 80)
+        self.assertEqual(denied["detail"], "host is not in the api allowlist")
+
+    def test_https_absolute_uri_without_connect_is_rejected(self):
+        response = self._request("POST https://api.anthropic.com/v1/messages HTTP/1.1")
+        self.assertIn(b"400 Bad Request", response)
+        self.assertEqual(self.proxy.denied()[0]["detail"], "https requests must use CONNECT")
+
+    def test_chunked_request_bodies_are_refused(self):
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as client:
+            client.sendall(
+                b"POST http://127.0.0.1/v1 HTTP/1.1\r\n"
+                b"Host: 127.0.0.1\r\n"
+                b"Transfer-Encoding: chunked\r\n\r\n"
+            )
+            client.settimeout(5)
+            response = client.recv(4096)
+        self.assertIn(b"501 Not Implemented", response)
+        self.assertEqual(
+            self.proxy.denied()[0]["detail"], "chunked request bodies are not supported"
+        )
+
+    def test_plain_http_to_an_allowed_host_is_forwarded(self):
+        received: list[bytes] = []
+
+        def respond(connection, data: bytes) -> None:
+            received.append(data)
+            connection.sendall(
+                b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+            )
+
+        server = self._serve_once(respond)
+        body = b'{"ping":true}'
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as client:
+            client.sendall(
+                f"POST http://127.0.0.1:{self.upstream_port}/v1/messages HTTP/1.1\r\n"
+                "Host: 127.0.0.1\r\n"
+                f"Content-Length: {len(body)}\r\n"
+                "Connection: keep-alive\r\n\r\n".encode("latin-1")
+                + body
+            )
+            client.settimeout(5)
+            chunks = []
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+        server.join(timeout=5)
+        response = b"".join(chunks)
+        self.assertIn(b"HTTP/1.1 200 OK", response)
+        self.assertTrue(received)
+        self.assertIn(b"POST /v1/messages HTTP/1.1", received[0])
+        self.assertIn(b"Connection: close", received[0])
+        self.assertNotIn(b"keep-alive", received[0].lower())
+        self.assertIn(body, received[0])
+        allowed = [record for record in self.proxy.records() if record["decision"] == "allowed"]
+        self.assertEqual(allowed[0]["method"], "POST")
+        self.assertEqual(allowed[0]["port"], self.upstream_port)
 
     def test_suffix_entries_match_subdomains_only(self):
         self.assertTrue(self.proxy.is_allowed("api.anthropic.com"))
         self.assertTrue(self.proxy.is_allowed("API.ANTHROPIC.COM."))
         self.assertFalse(self.proxy.is_allowed("anthropic.com.evil.test"))
         self.assertFalse(self.proxy.is_allowed("anthropic.com"))
+
+
+class EgressScopeTests(unittest.TestCase):
+    def test_scope_entries_extend_the_allowlist(self):
+        proxy = EgressProxy(
+            ["api.anthropic.com"],
+            scope_entries=[
+                "example.com",
+                "*.example.com",
+                "10.0.0.0/24",
+                "!admin.example.com",
+            ],
+        )
+        self.assertEqual(proxy.decide("api.anthropic.com"), (True, "model api host"))
+        self.assertEqual(proxy.decide("example.com"), (True, "authorized scope"))
+        self.assertEqual(proxy.decide("www.example.com"), (True, "authorized scope"))
+        self.assertEqual(proxy.decide("10.0.0.5"), (True, "authorized scope"))
+        self.assertEqual(proxy.decide("admin.example.com")[0], False)
+        self.assertEqual(proxy.decide("10.0.1.5")[0], False)
+        self.assertEqual(proxy.decide("evil.test")[0], False)
+        self.assertIn("outside the authorized scope", proxy.decide("evil.test")[1])
+
+    def test_without_scope_entries_only_api_hosts_are_allowed(self):
+        proxy = EgressProxy(["api.anthropic.com"])
+        self.assertEqual(
+            proxy.decide("example.com"), (False, "host is not in the api allowlist")
+        )
+
+    def test_hostnames_are_not_resolved_for_cidr_entries(self):
+        proxy = EgressProxy(["api.anthropic.com"], scope_entries=["10.0.0.0/24"])
+        self.assertFalse(proxy.is_allowed("internal.example"))
+
+    def test_excluded_host_is_denied_even_when_it_matches_an_include(self):
+        proxy = EgressProxy(["api.anthropic.com"], scope_entries=["*.example.com", "!api.example.com"])
+        self.assertFalse(proxy.is_allowed("api.example.com"))
+        self.assertTrue(proxy.is_allowed("www.example.com"))
 
 
 class PolicyCommandTests(unittest.TestCase):
@@ -296,7 +403,8 @@ class PolicyCommandTests(unittest.TestCase):
         printed = "".join(call.args[0] for call in stdout.write.call_args_list)
         document = json.loads(printed)
         self.assertEqual(document["sandbox_mode"], "disabled-by-operator")
-        self.assertEqual(document["network"], "api-only")
+        self.assertEqual(document["network"], "scoped")
+        self.assertIsNone(document["scope_entries"])
 
     def test_policy_show_fails_when_sandbox_is_required_but_unavailable(self):
         with mock.patch("kali_claw.cli.sandbox_available", return_value=(False, "nested sandbox")):

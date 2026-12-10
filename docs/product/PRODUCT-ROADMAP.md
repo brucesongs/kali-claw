@@ -48,7 +48,7 @@
 
 **周期：1～2 周**
 
-**状态**：Increment 1 ～ Increment 6 已完成。
+**状态**：Increment 1 ～ Increment 7 已完成。
 
 目标：
 
@@ -127,6 +127,17 @@ Increment 6 已交付：
 - 失败闭环：沙箱 / auth / 代理 / scratch 不可用时拒绝执行
 - `policy show` 与 `run` 的边界参数
 - `scripts/verify_agent_boundary.py` 真实边界验证脚本
+
+Increment 7 已交付：
+
+- `scoped` 网络模式（默认）：出网 = 模型 API host + 项目授权范围
+- 授权范围复用 `scope.py` 语义，排除规则优先，CIDR 只匹配 IP 字面量
+- 代理支持明文 HTTP 转发，每次决策记录原因
+- 移除 `--bare`，恢复 `Write` / `Glob` / `Grep` 工具，agent 才能产出阶段产物
+- `CLAUDE_CONFIG_DIR` 指向 scratch，CLI 不再需要写 `$HOME`
+- 状态判定改为解析 `stream-json` 的 `result` 事件，区分 `rate-limit` / `auth-failure` / `api-error` / `no-result-event`
+- 超时保留部分输出、代理统计和项目树审计
+- 真实 Claude Code 2.1.140 参数兼容性验证
 
 ## Phase 3：PTES 全流程深化
 

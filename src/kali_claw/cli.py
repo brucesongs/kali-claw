@@ -189,8 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--network",
         choices=list(NETWORK_MODES),
-        default="api-only",
-        help="Network boundary for external agents (default: api-only)",
+        default="scoped",
+        help="Network boundary for external agents (default: scoped)",
     )
     run.add_argument(
         "--sandbox",
@@ -221,10 +221,15 @@ def build_parser() -> argparse.ArgumentParser:
     policy_commands = policy.add_subparsers(dest="policy_command", required=True)
     policy_show = policy_commands.add_parser("show", help="Show the effective agent boundary policy")
     policy_show.add_argument(
+        "--project",
+        default=None,
+        help="Project directory used to show the scope-derived egress allowlist",
+    )
+    policy_show.add_argument(
         "--network",
         choices=list(NETWORK_MODES),
-        default="api-only",
-        help="Network boundary (default: api-only)",
+        default="scoped",
+        help="Network boundary (default: scoped)",
     )
     policy_show.add_argument(
         "--sandbox",
@@ -517,6 +522,13 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 document = describe_policy(policy, sandbox_mode=mode)
                 document["sandbox_available"] = available
                 document["sandbox_detail"] = detail
+                if args.project:
+                    project = load_project(args.project)
+                    document["scope_entries"] = [
+                        str(item) for item in project["target"]["assets"]
+                    ]
+                else:
+                    document["scope_entries"] = None
                 print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
                 return 0 if (available or policy.sandbox == "off") else 1
 

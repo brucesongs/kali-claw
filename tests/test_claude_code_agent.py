@@ -4,11 +4,12 @@ import shutil
 import socket
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
 from kali_claw.agents.base import AgentRequest
-from kali_claw.agents.claude_code import ClaudeCodeAgent
+from kali_claw.agents.claude_code import ClaudeCodeAgent, classify_result, parse_result_event
 from kali_claw.project import init_project
 from kali_claw.sandbox import build_policy
 from kali_claw.stage_runner import run_stage
@@ -18,8 +19,16 @@ cat > .agent-stdin.txt
 env | sort > .agent-env.txt
 mkdir -p recon
 printf 'recon report\\n' > recon/recon-report.md
+[ -d "$CLAUDE_CONFIG_DIR" ] && echo CONFIG-DIR-OK || echo CONFIG-DIR-MISSING
 echo "leaked-key=$ANTHROPIC_API_KEY"
-echo '{"type":"result","subtype":"success"}'
+echo '{"type":"result","subtype":"success","is_error":false,"num_turns":1,"total_cost_usd":0}'
+exit 0
+"""
+
+FAKE_CLAUDE_ERROR = """#!/bin/sh
+cat > /dev/null
+echo '{"type":"system","subtype":"init"}'
+echo '{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"num_turns":1,"total_cost_usd":0}'
 exit 0
 """
 
@@ -38,6 +47,41 @@ def _loopback_bind_allowed() -> bool:
 LOOPBACK_AVAILABLE = _loopback_bind_allowed()
 
 
+class ResultEventTests(unittest.TestCase):
+    def test_result_event_is_parsed_from_the_stream(self):
+        stdout = '{"type":"system"}\n{"type":"result","subtype":"success","is_error":false}\n'
+        event = parse_result_event(stdout)
+        self.assertIsNotNone(event)
+        self.assertEqual(event["type"], "result")
+
+    def test_missing_result_event_is_reported(self):
+        self.assertIsNone(parse_result_event('{"type":"system"}\nnot json\n'))
+
+    def test_exit_code_and_result_event_decide_the_status(self):
+        self.assertEqual(classify_result(0, {"type": "result", "is_error": False}), ("success", None))
+        self.assertEqual(
+            classify_result(1, {"type": "result", "is_error": False}),
+            ("failure", "environment-failure"),
+        )
+        self.assertEqual(
+            classify_result(1, {"type": "result", "is_error": True, "api_error_status": 429}),
+            ("failure", "rate-limit"),
+        )
+        self.assertEqual(classify_result(0, None), ("failure", "no-result-event"))
+        self.assertEqual(
+            classify_result(0, {"type": "result", "is_error": True, "api_error_status": 429}),
+            ("failure", "rate-limit"),
+        )
+        self.assertEqual(
+            classify_result(0, {"type": "result", "is_error": True, "api_error_status": 401}),
+            ("failure", "auth-failure"),
+        )
+        self.assertEqual(
+            classify_result(0, {"type": "result", "is_error": True}),
+            ("failure", "api-error"),
+        )
+
+
 class ClaudeCodeArgvTests(unittest.TestCase):
     def test_argv_never_bypasses_permissions(self):
         policy = build_policy(cli_prefix="kali-claw")
@@ -46,7 +90,9 @@ class ClaudeCodeArgvTests(unittest.TestCase):
         self.assertNotIn("--dangerously-skip-permissions", argv)
         self.assertNotIn("--allow-dangerously-skip-permissions", argv)
         self.assertEqual(argv[argv.index("--permission-mode") + 1], "default")
-        self.assertIn("--bare", argv)
+        # --bare caps the built-in tool set to Bash/Edit/Read, so it cannot create
+        # stage artifacts; the boundary relies on the sandbox instead.
+        self.assertNotIn("--bare", argv)
         self.assertIn("--strict-mcp-config", argv)
         self.assertIn("--no-session-persistence", argv)
         self.assertIn("--disable-slash-commands", argv)
@@ -143,16 +189,62 @@ class ClaudeCodeBoundaryTests(unittest.TestCase):
         self.assertIn("-- kali-claw agent boundary --", result.raw_output)
         self.assertIn("-- project audit --", result.raw_output)
         self.assertIn("recon/recon-report.md", result.raw_output)
+        self.assertIn("CONFIG-DIR-OK", result.raw_output)
         self.assertNotIn(SECRET, result.raw_output)
         self.assertIn("***REDACTED***", result.raw_output)
 
         captured_env = (self.project / ".agent-env.txt").read_text(encoding="utf-8")
         self.assertIn("ANTHROPIC_API_KEY", captured_env)
+        self.assertIn("CLAUDE_CONFIG_DIR=", captured_env)
         self.assertNotIn("AWS_SECRET_ACCESS_KEY", captured_env)
         self.assertNotIn("GITHUB_TOKEN", captured_env)
 
         captured_stdin = (self.project / ".agent-stdin.txt").read_text(encoding="utf-8")
         self.assertEqual(captured_stdin, self.request.prompt)
+
+    def test_api_error_result_is_a_failure_even_with_exit_code_zero(self):
+        error_agent = self.root / "fake-claude-error"
+        error_agent.write_text(FAKE_CLAUDE_ERROR, encoding="utf-8")
+        error_agent.chmod(0o755)
+        real_which = shutil.which
+
+        def fake_which(name, *args, **kwargs):
+            if name == "claude":
+                return str(error_agent)
+            return real_which(name, *args, **kwargs)
+
+        policy = build_policy(sandbox="off", network="deny", cli_prefix="kali-claw")
+        with mock.patch("kali_claw.agents.claude_code.shutil.which", side_effect=fake_which):
+            result = ClaudeCodeAgent(policy).run(self.request)
+        self.assertEqual(result.status, "failure")
+        self.assertEqual(result.failure_class, "rate-limit")
+
+    def test_timeout_preserves_partial_output_as_evidence(self):
+        slow_agent = self.root / "fake-claude-slow"
+        slow_agent.write_text(
+            "#!/bin/sh\n"
+            "cat > /dev/null\n"
+            "echo '{\"type\":\"system\",\"subtype\":\"init\"}'\n"
+            "sleep 5\n",
+            encoding="utf-8",
+        )
+        slow_agent.chmod(0o755)
+        real_which = shutil.which
+
+        def fake_which(name, *args, **kwargs):
+            if name == "claude":
+                return str(slow_agent)
+            return real_which(name, *args, **kwargs)
+
+        policy = build_policy(sandbox="off", network="deny", cli_prefix="kali-claw")
+        request = replace(self.request, timeout_seconds=1)
+        with mock.patch("kali_claw.agents.claude_code.shutil.which", side_effect=fake_which):
+            result = ClaudeCodeAgent(policy).run(request)
+        self.assertEqual(result.status, "failure")
+        self.assertEqual(result.failure_class, "timeout")
+        self.assertIn("timed out", result.raw_output)
+        self.assertIn('"subtype":"init"', result.raw_output)
+        self.assertIn("-- project audit --", result.raw_output)
 
     @unittest.skipUnless(LOOPBACK_AVAILABLE, "loopback bind is not permitted in this environment")
     def test_api_only_run_starts_a_proxy_and_points_the_child_at_it(self):
@@ -175,6 +267,13 @@ class ClaudeCodeBoundaryTests(unittest.TestCase):
         self.assertEqual(result.status, "failure")
         self.assertEqual(result.failure_class, "proxy-unavailable")
         self.assertIn("Refusing to run", result.raw_output)
+
+    def test_scoped_mode_without_a_project_fails_closed(self):
+        policy = build_policy(sandbox="off", network="scoped", cli_prefix="kali-claw")
+        result = ClaudeCodeAgent(policy).run(self.request)
+        self.assertEqual(result.status, "failure")
+        self.assertEqual(result.failure_class, "scope-unavailable")
+        self.assertIn("authorized scope", result.raw_output)
 
     def test_policy_header_is_machine_readable(self):
         policy = build_policy(sandbox="off", network="deny", cli_prefix="kali-claw")
@@ -271,6 +370,34 @@ class StageRunnerBoundaryTests(unittest.TestCase):
         raw_output = (self.project / record["raw_output_path"]).read_text(encoding="utf-8")
         self.assertNotIn(SECRET, raw_output)
         self.assertIn("recon/recon-report.md", raw_output)
+
+    @unittest.skipUnless(LOOPBACK_AVAILABLE, "loopback bind is not permitted in this environment")
+    def test_scoped_mode_uses_the_project_scope(self):
+        policy = build_policy(sandbox="off", network="scoped", cli_prefix="kali-claw")
+        result = run_stage(
+            project_path=self.project,
+            stage="recon",
+            agent_name="claude-code",
+            skill=None,
+            target=None,
+            timeout_seconds=30,
+            human_approval=None,
+            policy=policy,
+        )
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.boundary, "disabled-by-operator/network-scoped")
+
+        index = json.loads((self.project / "evidence" / "evidence-index.json").read_text(encoding="utf-8"))
+        record = index["records"][-1]
+        raw_output = (self.project / record["raw_output_path"]).read_text(encoding="utf-8")
+        self.assertIn("-- egress proxy --", raw_output)
+        header = json.loads(
+            raw_output.split("-- kali-claw agent boundary --", 1)[1]
+            .split("-- egress proxy --", 1)[0]
+            .strip()
+        )
+        self.assertEqual(header["scope_entries"], ["example.com"])
+        self.assertEqual(header["policy"]["network"], "scoped")
 
 
 if __name__ == "__main__":

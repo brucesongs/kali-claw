@@ -11,6 +11,7 @@ from dataclasses import replace
 from urllib.parse import urlparse
 
 from ..audit import diff_snapshots, render_change_report, snapshot_tree
+from ..project import ProjectError, load_project
 from ..sandbox import (
     AUTH_REQUIRED_ANY,
     EgressProxy,
@@ -29,6 +30,50 @@ from ..sandbox import (
 from .base import AgentAdapter, AgentRequest, AgentResult
 
 DENIED_RECORD_LIMIT = 50
+API_ERROR_CLASSES = {
+    401: "auth-failure",
+    403: "auth-failure",
+    429: "rate-limit",
+}
+
+
+def _as_text(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return str(value)
+
+
+def parse_result_event(stdout: str) -> dict[str, object] | None:
+    """Return the last ``stream-json`` result event, or ``None`` when absent."""
+
+    for line in reversed(stdout.splitlines()):
+        candidate = line.strip()
+        if not candidate.startswith("{"):
+            continue
+        try:
+            event = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "result":
+            return event
+    return None
+
+
+def classify_result(returncode: int, result_event: dict[str, object] | None) -> tuple[str, str | None]:
+    """Map exit code and result event to ``(status, failure_class)``."""
+
+    if result_event is not None and bool(result_event.get("is_error")):
+        status_code = result_event.get("api_error_status")
+        if isinstance(status_code, int):
+            return "failure", API_ERROR_CLASSES.get(status_code, "api-error")
+        return "failure", "api-error"
+    if returncode != 0:
+        return "failure", "environment-failure"
+    if result_event is None:
+        return "failure", "no-result-event"
+    return "success", None
 
 
 class ClaudeCodeAgent(AgentAdapter):
@@ -66,7 +111,6 @@ class ClaudeCodeAgent(AgentAdapter):
         argv = [
             executable,
             "--print",
-            "--bare",
             "--permission-mode",
             "default",
             "--tools",
@@ -133,10 +177,23 @@ class ClaudeCodeAgent(AgentAdapter):
             )
         secrets = [parent_env.get(key, "") for key in policy.auth_env]
 
+        scope_entries: tuple[str, ...] = ()
+        if policy.network == "scoped":
+            try:
+                project = load_project(request.project_path)
+            except (ProjectError, ValueError) as exc:
+                return self._failure(
+                    f"scoped network mode needs a readable project scope: {exc}\n"
+                    "Refusing to run an external agent without an authorized scope.\n",
+                    "scope-unavailable",
+                    summary="Authorized scope unavailable for the external agent",
+                )
+            scope_entries = tuple(str(item) for item in project["target"]["assets"])
+
         proxy: EgressProxy | None = None
         proxy_port: int | None = None
-        if policy.network == "api-only":
-            proxy = EgressProxy(policy.api_hosts)
+        if policy.network in {"api-only", "scoped"}:
+            proxy = EgressProxy(policy.api_hosts, scope_entries=scope_entries)
             try:
                 proxy_port = proxy.start()
             except OSError as exc:
@@ -158,6 +215,8 @@ class ClaudeCodeAgent(AgentAdapter):
                 "scratch-unavailable",
                 summary="Agent scratch directory unavailable",
             )
+        config_dir = os.path.join(scratch, "claude-config")
+        os.makedirs(config_dir, exist_ok=True)
 
         env = child_environment(
             policy,
@@ -165,6 +224,7 @@ class ClaudeCodeAgent(AgentAdapter):
             proxy_port=proxy_port,
             pythonpath=cli_pythonpath(),
             scratch_dir=scratch,
+            config_dir=config_dir,
         )
         argv = self._build_argv(executable, policy)
         before = snapshot_tree(request.project_path)
@@ -187,6 +247,10 @@ class ClaudeCodeAgent(AgentAdapter):
                 summary="OS sandbox unavailable for the external agent",
             )
 
+        stdout = ""
+        stderr = ""
+        returncode = 0
+        timed_out = False
         try:
             completed = subprocess.run(
                 command,
@@ -198,16 +262,13 @@ class ClaudeCodeAgent(AgentAdapter):
                 timeout=request.timeout_seconds,
                 check=False,
             )
-        except subprocess.TimeoutExpired:
-            if proxy is not None:
-                proxy.stop()
-            shutil.rmtree(scratch, ignore_errors=True)
-            return self._failure(
-                f"Claude Code timed out after {request.timeout_seconds}s.\n",
-                "timeout",
-                summary="Claude Code stage timeout",
-                boundary=f"{sandbox_mode}/network-{policy.network}",
-            )
+            stdout = completed.stdout or ""
+            stderr = completed.stderr or ""
+            returncode = completed.returncode
+        except subprocess.TimeoutExpired as exc:
+            timed_out = True
+            stdout = _as_text(exc.stdout)
+            stderr = _as_text(exc.stderr)
         finally:
             if proxy is not None:
                 proxy.stop()
@@ -221,6 +282,7 @@ class ClaudeCodeAgent(AgentAdapter):
                     "agent": self.name,
                     "prompt_delivery": "stdin",
                     "scratch_dir": scratch,
+                    "scope_entries": list(scope_entries),
                     "timeout_seconds": request.timeout_seconds,
                     "policy": describe_policy(
                         policy, proxy_port=proxy_port, sandbox_mode=sandbox_mode
@@ -234,33 +296,56 @@ class ClaudeCodeAgent(AgentAdapter):
         if proxy is not None:
             records = proxy.records()
             allowed = [record for record in records if record["decision"] == "allowed"]
-            denied = [record for record in records if record["decision"] != "allowed"]
+            denied = [record for record in records if record["decision"] == "denied"]
+            errored = [record for record in records if record["decision"] == "error"]
             sections.append(
                 "-- egress proxy --\n"
-                f"allowed={len(allowed)} denied={len(denied)} "
+                f"allowed={len(allowed)} denied={len(denied)} errors={len(errored)} "
                 f"hosts={','.join(policy.api_hosts)}"
             )
-            for record in denied[:DENIED_RECORD_LIMIT]:
+            for record in [*denied, *errored][:DENIED_RECORD_LIMIT]:
                 sections.append(
                     f"  {record['decision']}: {record['method']} "
                     f"{record['host']}:{record['port']} ({record['detail']})"
                 )
-        sections.append("-- claude stdout --\n" + (completed.stdout or "<empty>"))
-        sections.append("-- claude stderr --\n" + (completed.stderr or "<empty>"))
+        if timed_out:
+            sections.append(
+                f"-- claude timed out after {request.timeout_seconds}s; partial output follows --"
+            )
+        sections.append("-- claude stdout --\n" + (stdout or "<empty>"))
+        sections.append("-- claude stderr --\n" + (stderr or "<empty>"))
         sections.append("-- project audit --\n" + render_change_report(change))
         raw_output = redact_secrets("\n".join(sections) + "\n", secrets)
 
-        status = "success" if completed.returncode == 0 else "failure"
+        if timed_out:
+            return AgentResult(
+                agent=self.name,
+                status="failure",
+                raw_output=raw_output,
+                summary=(
+                    f"Claude Code stage run timed out after {request.timeout_seconds}s "
+                    f"(boundary={sandbox_mode}, network={policy.network}, "
+                    f"files_changed={change.total})"
+                ),
+                failure_class="timeout",
+                boundary=f"{sandbox_mode}/network-{policy.network}",
+            )
+
+        result_event = parse_result_event(stdout)
+        status, failure_class = classify_result(returncode, result_event)
+        turns = result_event.get("num_turns") if result_event else None
+        cost = result_event.get("total_cost_usd") if result_event else None
         summary = (
             f"Claude Code stage run {'completed' if status == 'success' else 'failed'} "
-            f"with exit code {completed.returncode} "
-            f"(boundary={sandbox_mode}, network={policy.network}, files_changed={change.total})"
+            f"with exit code {returncode} "
+            f"(boundary={sandbox_mode}, network={policy.network}, files_changed={change.total}, "
+            f"turns={turns}, cost_usd={cost})"
         )
         return AgentResult(
             agent=self.name,
             status=status,
             raw_output=raw_output,
             summary=summary,
-            failure_class=None if status == "success" else "environment-failure",
+            failure_class=failure_class,
             boundary=f"{sandbox_mode}/network-{policy.network}",
         )

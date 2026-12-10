@@ -1,6 +1,6 @@
 # 全流程工作台 MVP 实施状态
 
-> 更新日期：2026-12-10
+> 更新日期：2026-12-11
 
 ## 1. 当前增量
 
@@ -81,6 +81,21 @@
 13. 失败闭环：沙箱不可用、auth 不可用、代理不可用、scratch 不可用时拒绝执行并记录 failure class
 14. `policy show` CLI 与 `run --network / --sandbox / --allow-api-host / --allow-write-path / --max-budget-usd`
 15. `scripts/verify_agent_boundary.py`：用假 agent 在真实边界内验证 11 项越权行为
+
+**MVP Increment 7**：
+
+1. 新增 `scoped` 网络模式并设为默认：出网 = 模型 API host + 项目授权范围内的 host
+2. 授权范围复用 `scope.py` 的匹配语义：精确 host、URL host、`*.` wildcard、CIDR、`!` 排除
+3. 代理决策返回 `(allowed, reason)`，evidence 记录放行 / 拒绝原因
+4. 代理支持明文 HTTP 转发（CONNECT 隧道之外的 POST / GET），同一套 allowlist 判定
+5. 代理拒绝项细化：https 绝对 URI 必须走 CONNECT、chunked body 不支持、content-length 非法
+6. 移除 `--bare`：实测 `--bare` 会把内建工具集限制为 `Bash,Edit,Read`，agent 无法创建阶段产物
+7. 新增 `CLAUDE_CONFIG_DIR` 指向 scratch 子目录：CLI 配置写入不再需要 `$HOME`
+8. 状态判定改为解析 `stream-json` 的 `result` 事件：CLI 在 API 失败时仍然退出 0
+9. 新增 failure class：`no-result-event`、`api-error`、`rate-limit`、`auth-failure`、`scope-unavailable`
+10. 超时不再丢弃证据：保留部分 stdout / stderr、代理统计和项目树审计
+11. `policy show --project` 输出 scope 派生的出网 allowlist
+12. 真实 Claude Code CLI 兼容性验证：Claude Code 2.1.140 参数全部被接受
 
 ## 2. 技术选型
 
@@ -261,6 +276,7 @@ PYTHONPATH=src python3 -m kali_claw tool run \
 
 ```bash
 PYTHONPATH=src python3 -m kali_claw policy show
+PYTHONPATH=src python3 -m kali_claw policy show --project projects/example-web-test
 PYTHONPATH=src python3 -m kali_claw policy show --network deny --sandbox off
 ```
 
@@ -270,7 +286,7 @@ PYTHONPATH=src python3 -m kali_claw policy show --network deny --sandbox off
 PYTHONPATH=src python3 -m kali_claw run recon \
   --project projects/example-web-test \
   --agent claude-code \
-  --network api-only \
+  --network scoped \
   --sandbox required \
   --max-budget-usd 5
 ```
@@ -279,11 +295,13 @@ PYTHONPATH=src python3 -m kali_claw run recon \
 
 | 参数 | 默认 | 说明 |
 |---|---|---|
-| `--network` | `api-only` | `deny` / `api-only` / `open` |
+| `--network` | `scoped` | `deny` / `api-only` / `scoped` / `open` |
 | `--sandbox` | `required` | `required` 时沙箱不可用即拒绝执行；`off` 需显式选择 |
-| `--allow-api-host` | 空 | `api-only` 下追加可达 host |
+| `--allow-api-host` | 空 | 追加模型 API host |
 | `--allow-write-path` | 空 | 追加可写目录，会记录进 evidence |
 | `--max-budget-usd` | `5.0` | 单次外部 agent 运行的花费上限 |
+
+`scoped` 模式下可达目标 = 模型 API host + 项目授权范围；范围之外的 host 一律拒绝并记录。
 
 验证边界：
 
@@ -371,7 +389,8 @@ Agent Adapter：
 2. 未列入 allowlist 的环境变量一律丢弃，包括云凭据、GitHub token、SSH agent socket。
 3. 固定注入 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`。
 4. `TMPDIR` / `TMP` / `TEMP` 指向本次运行的 scratch 目录。
-5. auth 变量值不写入 evidence，只记录变量名。
+5. `CLAUDE_CONFIG_DIR` 指向 scratch 下的 `claude-config`，CLI 不需要写 `$HOME`。
+6. auth 变量值不写入 evidence，只记录变量名。
 
 工具面：
 
@@ -381,6 +400,7 @@ Agent Adapter：
 4. Bash 只放行 `<cli_prefix> <subcommand> *` 形式的 workbench 调用。
 5. `--disallowedTools` 额外拒绝 WebFetch / WebSearch / curl / wget / nc / ssh / sudo 等。
 6. `--strict-mcp-config`、`--setting-sources user`、`--disable-slash-commands` 关闭项目内不可信配置。
+7. 不使用 `--bare`：实测它会把内建工具集限制为 `Bash,Edit,Read`，agent 无法创建阶段产物。
 
 文件系统：
 
@@ -393,16 +413,32 @@ Agent Adapter：
 网络：
 
 1. `deny`：拒绝全部出网，包括回环。
-2. `api-only`（默认）：拒绝全部出网，只允许回环到本地代理端口。
-3. `open`：不做网络限制，仅用于显式调试。
-4. 代理只支持 CONNECT；非 allowlist host 返回 403 并记录。
-5. `ANTHROPIC_BASE_URL` 的 host 会自动加入 allowlist。
+2. `api-only`：拒绝全部出网，只允许回环到本地代理；代理只放行模型 API host。
+3. `scoped`（默认）：在 `api-only` 基础上，额外放行项目授权范围内的 host。
+4. `open`：不做网络限制，仅用于显式调试。
+5. 授权范围复用 `scope.py`：精确 host、URL host、`*.` wildcard、CIDR、`!` 排除；排除优先。
+6. host 名不会被解析成 IP 去匹配 CIDR，未显式列出的 host 一律拒绝。
+7. 模型 API host 不受授权范围排除规则影响，否则 agent 无法认证。
+8. 代理支持 CONNECT 隧道和明文 HTTP 转发；https 绝对 URI 必须走 CONNECT。
+9. chunked request body、非法 `content-length`、不完整 body 一律拒绝并记录。
+10. `ANTHROPIC_BASE_URL` 的 host 会自动加入模型 API allowlist。
+11. 每次决策都记录 `(method, host, port, decision, reason)`，写入 evidence。
 
 审计：
 
 1. 运行前后各做一次项目树快照，diff 出新增 / 变更 / 删除路径。
 2. 符号链接只记录目标，不跟随。
 3. 审计结果与边界策略一起写入 evidence 原始输出并计算 SHA-256。
+4. 超时同样保留部分 stdout / stderr、代理统计和审计结果。
+
+状态判定：
+
+1. 不以退出码作为唯一依据：Claude Code 在 API 失败时仍然可能退出 0。
+2. 解析 `stream-json` 最后一个 `result` 事件。
+3. `is_error: true` 时按 `api_error_status` 映射：401 / 403 → `auth-failure`，429 → `rate-limit`，其余 → `api-error`。
+4. 缺少 `result` 事件 → `no-result-event`。
+5. 退出码非 0 且没有 API 错误事件 → `environment-failure`。
+6. 超时 → `timeout`，并保留已产生的输出。
 
 ## 8. Tool Runner 规则
 
@@ -486,8 +522,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-113 tests
-113 passed
+128 tests
+128 passed
 ```
 
 打包冒烟：
@@ -548,19 +584,35 @@ Increment 6 验证：
   - 越权文件未被创建
 - 沙箱不可用时脚本返回 2，不伪造通过
 
+Increment 7 验证：
+
+- 单元测试扩展到 128 个，覆盖 scope 派生放行、排除优先、CIDR 只匹配 IP 字面量、明文 HTTP 转发、https 绝对 URI 拒绝、chunked 拒绝、`result` 事件解析、超时保留部分输出
+- `scripts/verify_agent_boundary.py` 升级为真实项目 + `run <stage>` 端到端，16 项全部通过：
+  - 新增：阶段产物可写、in-scope 出网放行、out-of-scope 出网拒绝、evidence command 记录 `boundary:seatbelt/network-scoped`、项目树审计列出新产物、agent 配置目录落在 scratch、阶段运行记录为 success
+- 真实 Claude Code CLI（2.1.140）兼容性验证：
+  - 适配器使用的全部参数被接受，无 unknown option
+  - `--tools` 生效：init 事件显示 `Bash,Edit,Glob,Grep,Read,Write`
+  - `permissionMode: default`、`slash_commands: []`、`mcp_servers: []`、`plugins: []`
+  - `memory_paths` 落在 scratch 的 `claude-config` 下
+  - 明文 HTTP 请求经过本地代理并被记录（`error: POST 127.0.0.1:<port> ([Errno 61] Connection refused)`）
+  - 上游不可达时 CLI 重试 10 次，运行以 `timeout` 结束且部分输出完整保留
+- 未验证：真实模型成功响应。当前网关账号返回 429（每周 / 每月上限），且没有搭假模型 API。
+
 已知限制：
 
 - 边界依赖 macOS seatbelt；其他平台默认 fail closed
 - 在已存在的沙箱内（如嵌套沙箱）seatbelt 无法再套一层，此时拒绝执行
-- 代理只支持 CONNECT，明文 HTTP 请求会被拒绝
-- 未对真实 Claude Code CLI 做端到端调用验证，参数以本机 `claude --help` 为准
+- 去掉 `--bare` 后，CLI 会读取项目内 `CLAUDE.md` 与用户设置里的 hooks；动作仍被沙箱约束，但提示注入面变大
+- host 名不解析成 IP，CIDR 只匹配 IP 字面量；需要按域名放行时必须显式列出
+- 未验证真实模型成功响应（网关限流 + 没有假模型 API）
 - 读限制只覆盖常见凭据目录，不是完整文件系统白名单
 
 ## 14. 下一增量
 
 下一增量实现：
 
-1. 用真实 Claude Code CLI 做一次受控端到端验证，固定参数兼容性
-2. CyberGym 模块接入 finding registry
-3. 报告导出 PDF/DOCX
-4. 等保对象 / 控制项 / 证据映射
+1. 用假模型 API 跑通一次真实 CLI 的完整阶段（含工具调用与产物写入）
+2. 阶段产物改为经 workbench 提交，agent 不直接写文件
+3. CyberGym 模块接入 finding registry
+4. 报告导出 PDF/DOCX
+5. 等保对象 / 控制项 / 证据映射
