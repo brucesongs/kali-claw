@@ -88,6 +88,16 @@ All notable changes to kali-claw are documented in this file.
 - 真实 Claude Code 2.1.140 兼容性验证：参数全部被接受，`--tools` 生效，配置写入落在 scratch。
 - 单元测试扩展到 128 个，全部通过。
 
+### Workbench MVP Increment 8
+
+- 新增 `artifact submit` artifact broker，外部 Agent 只能提交当前阶段的必需产物。
+- 提交路径必须是 `STAGE_REQUIREMENTS[stage]` 中的产物；已存在文件不可覆盖。
+- 高风险阶段提交必须携带人工审批引用。
+- 默认内置工具移除 `Edit` / `Write`，新增 `Bash(<cli-prefix> artifact submit *)`。
+- Stage Runner 拒绝 `claude-code` 直接返回 artifacts，防止绕过 broker。
+- Stage prompt 明确要求使用 `kali-claw artifact submit` 提交产物。
+- 单元测试扩展到 138 个，全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

@@ -97,7 +97,7 @@ class ClaudeCodeArgvTests(unittest.TestCase):
         self.assertIn("--no-session-persistence", argv)
         self.assertIn("--disable-slash-commands", argv)
         self.assertEqual(argv[argv.index("--setting-sources") + 1], "user")
-        self.assertEqual(argv[argv.index("--tools") + 1], "Bash,Edit,Read,Write,Glob,Grep")
+        self.assertEqual(argv[argv.index("--tools") + 1], "Bash,Read,Glob,Grep")
         self.assertEqual(argv[argv.index("--max-budget-usd") + 1], "5.0")
 
     def test_allowed_and_denied_tool_lists_are_explicit(self):
@@ -105,8 +105,11 @@ class ClaudeCodeArgvTests(unittest.TestCase):
         argv = ClaudeCodeAgent._build_argv("/usr/bin/claude", policy)
         allowed = argv[argv.index("--allowedTools") + 1].split(",")
         denied = argv[argv.index("--disallowedTools") + 1].split(",")
+        self.assertIn("Bash(kali-claw artifact submit *)", allowed)
         self.assertIn("Bash(kali-claw tool run *)", allowed)
         self.assertIn("Read", allowed)
+        self.assertNotIn("Edit", allowed)
+        self.assertNotIn("Write", allowed)
         self.assertNotIn("Bash", allowed)
         self.assertIn("WebFetch", denied)
         self.assertIn("Bash(curl *)", denied)

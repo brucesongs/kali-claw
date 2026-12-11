@@ -45,6 +45,7 @@ PYTHONPATH=src python3 -m kali_claw retest run --project projects/example-web-te
 PYTHONPATH=src python3 -m kali_claw tool run --project projects/example-web-test --stage recon --skill recon-osint --tool nmap --tool-version 7.94 --target example.com --command "nmap -sV example.com"
 PYTHONPATH=src python3 -m kali_claw skill recommend --project projects/example-web-test --stage asset-mapping
 PYTHONPATH=src python3 -m kali_claw skill prompt --project projects/example-web-test --stage asset-mapping --target example.com
+PYTHONPATH=src python3 -m kali_claw artifact submit --project projects/example-web-test --stage recon --destination recon/recon-report.md --content "# Recon Report"
 ```
 
 The sixth increment adds an execution boundary for the external agent adapter: an allowlisted child environment, an explicit tool surface, a macOS seatbelt profile that only allows writes inside the project, and a network mode that reaches the model API through a loopback allowlist proxy. Every run records the policy, the proxy decisions, and a before/after project tree audit in evidence. The seventh increment makes the default `scoped` mode derive its egress allowlist from the project's authorized scope, so an agent can reach the target it was authorized to test and nothing else:

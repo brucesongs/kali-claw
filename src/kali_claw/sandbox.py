@@ -63,7 +63,7 @@ DEFAULT_DENIED_READ_PATHS = (
     ".netrc",
     "Library/Keychains",
 )
-DEFAULT_BUILTIN_TOOLS = ("Bash", "Edit", "Read", "Write", "Glob", "Grep")
+DEFAULT_BUILTIN_TOOLS = ("Bash", "Read", "Glob", "Grep")
 DEFAULT_DENIED_TOOLS = (
     "WebFetch",
     "WebSearch",
@@ -83,6 +83,7 @@ DEFAULT_DENIED_TOOLS = (
     "Bash(git push *)",
 )
 WORKBENCH_SUBCOMMANDS = (
+    "artifact submit",
     "tool run",
     "evidence add",
     "finding add",

@@ -285,6 +285,7 @@ def build_stage_prompt(
 ## Output Requirements
 
 - Complete every required artifact listed above.
+- Submit each required artifact with `kali-claw artifact submit`; do not use direct file-write tools.
 - Include methodology, assumptions, limitations, and next actions.
 - Do not replace missing evidence with speculation.
 - Do not claim that no vulnerabilities exist when coverage is incomplete.

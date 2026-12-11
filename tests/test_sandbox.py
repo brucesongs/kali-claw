@@ -68,8 +68,11 @@ class PolicyTests(unittest.TestCase):
 
     def test_allowed_tools_follow_the_cli_prefix(self):
         tools = allowed_tools_for("/usr/bin/python3 -m kali_claw")
+        self.assertIn("Bash(/usr/bin/python3 -m kali_claw artifact submit *)", tools)
         self.assertIn("Bash(/usr/bin/python3 -m kali_claw tool run *)", tools)
         self.assertNotIn("Bash(kali-claw tool run *)", tools)
+        self.assertNotIn("Edit", tools)
+        self.assertNotIn("Write", tools)
 
     def test_describe_policy_is_json_serializable(self):
         document = describe_policy(build_policy(cli_prefix="kali-claw"), sandbox_mode="seatbelt")

@@ -110,6 +110,10 @@ def run_stage(
         human_approval=human_approval,
     )
     result = adapter.run(request)
+    if agent_name == "claude-code" and result.artifacts:
+        raise StageRunError(
+            "external claude-code agent cannot return direct artifacts; use `artifact submit`"
+        )
 
     raw_file = tempfile.NamedTemporaryFile(
         mode="w",

@@ -1,6 +1,6 @@
 # 全流程工作台 MVP 实施状态
 
-> 更新日期：2026-12-11
+> 更新日期：2026-12-12
 
 ## 1. 当前增量
 
@@ -97,6 +97,18 @@
 11. `policy show --project` 输出 scope 派生的出网 allowlist
 12. 真实 Claude Code CLI 兼容性验证：Claude Code 2.1.140 参数全部被接受
 
+**MVP Increment 8**：
+
+1. 新增 artifact broker：`artifact submit`
+2. 外部 Agent 只能提交当前阶段的必需产物
+3. 目标路径必须属于 `STAGE_REQUIREMENTS[stage]`
+4. 已存在产物不可覆盖，避免 Agent 篡改既有证据
+5. `exploitation` / `post-exploitation` 提交必须携带人工审批引用
+6. 默认内置工具移除 `Edit` / `Write`
+7. `allowedTools` 新增 `Bash(<cli-prefix> artifact submit *)`
+8. Stage Runner 拒绝 `claude-code` 直接返回 artifacts
+9. Stage prompt 明确要求通过 `kali-claw artifact submit` 提交产物
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -115,6 +127,7 @@
 | 工具执行 | subprocess argv + timeout + 原始输出哈希 |
 | Skill 选择 | target type + stage 的确定性 catalog，支持 operator override |
 | 阶段 prompt | 结构化模板，显式包含证据契约和安全边界 |
+| Artifact 提交 | 当前阶段 + 必需产物路径 + 一次性写入 + 高风险审批 |
 
 ## 3. 当前命令
 
@@ -170,6 +183,16 @@ PYTHONPATH=src python3 -m kali_claw skill list \
 PYTHONPATH=src python3 -m kali_claw skill recommend \
   --project projects/example-web-test \
   --stage asset-mapping
+```
+
+提交阶段产物：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw artifact submit \
+  --project projects/example-web-test \
+  --stage recon \
+  --destination recon/recon-report.md \
+  --content "# Recon Report"
 ```
 
 生成结构化阶段 prompt：
@@ -372,6 +395,8 @@ project/
 13. `claude-code` 的 evidence command 必须记录 `boundary:<sandbox_mode>/network-<mode>`。
 14. 外部 agent 的原始输出必须包含边界策略、代理统计和项目树审计三段。
 15. 外部 agent 的 auth 变量值在写入 evidence 前必须脱敏。
+16. 外部 `claude-code` agent 不能直接返回 artifacts；必须通过 `artifact submit` 提交。
+17. `artifact submit` 只允许当前阶段的必需产物，且不能覆盖已有文件。
 
 Agent Adapter：
 
@@ -396,11 +421,12 @@ Agent Adapter：
 
 1. 禁止 `bypassPermissions` 与 `--dangerously-skip-permissions`。
 2. `--permission-mode default`，配合 `--allowedTools` 显式放行。
-3. `--tools` 限定内建工具集合，默认 `Bash,Edit,Read,Write,Glob,Grep`。
+3. `--tools` 限定内建工具集合，默认 `Bash,Read,Glob,Grep`；`Edit` / `Write` 不再默认放行。
 4. Bash 只放行 `<cli_prefix> <subcommand> *` 形式的 workbench 调用。
 5. `--disallowedTools` 额外拒绝 WebFetch / WebSearch / curl / wget / nc / ssh / sudo 等。
 6. `--strict-mcp-config`、`--setting-sources user`、`--disable-slash-commands` 关闭项目内不可信配置。
 7. 不使用 `--bare`：实测它会把内建工具集限制为 `Bash,Edit,Read`，agent 无法创建阶段产物。
+8. `Bash(<cli-prefix> artifact submit *)` 是外部 Agent 提交产物的唯一默认通道。
 
 文件系统：
 
@@ -522,15 +548,15 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-128 tests
-128 passed
+138 tests
+138 passed
 ```
 
 打包冒烟：
 
 - `pyproject.toml` 定义 `kali-claw` console script
-- wheel 构建通过
-- 独立 venv 安装后 `kali-claw --version` 与 `kali-claw stage list` 通过
+- 历史版本 wheel 构建与独立 venv 安装通过
+- 2026-12-12 会话网络受限，无法在线解析 setuptools；本次未重复打包冒烟
 
 端到端 Stub 冒烟：
 
@@ -598,6 +624,15 @@ Increment 7 验证：
   - 上游不可达时 CLI 重试 10 次，运行以 `timeout` 结束且部分输出完整保留
 - 未验证：真实模型成功响应。当前网关账号返回 429（每周 / 每月上限），且没有搭假模型 API。
 
+Increment 8 验证：
+
+- 单元测试扩展到 138 个，全部通过
+- `artifact submit` 只接受当前阶段必需产物
+- 产物已存在时拒绝覆盖
+- 高风险阶段缺少人工审批时拒绝提交
+- `content` 与 `content-file` 互斥
+- `claude-code` 直接返回 artifacts 时 Stage Runner 拒绝执行
+
 已知限制：
 
 - 边界依赖 macOS seatbelt；其他平台默认 fail closed
@@ -612,7 +647,7 @@ Increment 7 验证：
 下一增量实现：
 
 1. 用假模型 API 跑通一次真实 CLI 的完整阶段（含工具调用与产物写入）
-2. 阶段产物改为经 workbench 提交，agent 不直接写文件
+2. artifact submit 与 evidence record 绑定
 3. CyberGym 模块接入 finding registry
 4. 报告导出 PDF/DOCX
 5. 等保对象 / 控制项 / 证据映射

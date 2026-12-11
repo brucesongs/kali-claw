@@ -78,6 +78,7 @@ class SkillSelectionTests(unittest.TestCase):
         self.assertIn("assets/attack-surface.md", prompt)
         self.assertIn("Evidence Contract", prompt)
         self.assertIn("Safety Boundaries", prompt)
+        self.assertIn("kali-claw artifact submit", prompt)
         self.assertIn("Do not claim that no vulnerabilities exist", prompt)
 
 

@@ -8,6 +8,7 @@ from typing import Sequence
 
 from . import __version__
 from .agents import AGENT_ADAPTERS
+from .artifacts import ArtifactError, submit_artifact
 from .evidence import EvidenceStore
 from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
 from .project import ProjectError, init_project, load_project
@@ -120,6 +121,22 @@ def build_parser() -> argparse.ArgumentParser:
     stage = commands.add_parser("stage", help="Inspect workflow stages")
     stage_commands = stage.add_subparsers(dest="stage_command", required=True)
     stage_commands.add_parser("list", help="List stages and required artifacts")
+
+    artifact = commands.add_parser("artifact", help="Submit controlled stage artifacts")
+    artifact_commands = artifact.add_subparsers(dest="artifact_command", required=True)
+    artifact_submit = artifact_commands.add_parser(
+        "submit", help="Submit one required artifact through the workbench boundary"
+    )
+    artifact_submit.add_argument("--project", default=".", help="Project directory")
+    artifact_submit.add_argument("--stage", required=True, choices=list(STAGE_REQUIREMENTS))
+    artifact_submit.add_argument("--destination", required=True, help="Required artifact path")
+    content_group = artifact_submit.add_mutually_exclusive_group(required=True)
+    content_group.add_argument("--content", help="Artifact content")
+    content_group.add_argument("--content-file", help="Path to a non-empty artifact file")
+    artifact_submit.add_argument(
+        "--human-approval",
+        help="Approval reference; required for exploitation and post-exploitation",
+    )
 
     skill = commands.add_parser("skill", help="Inspect target-aware skill selection")
     skill_commands = skill.add_subparsers(dest="skill_command", required=True)
@@ -403,6 +420,23 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                         print(f"  - {artifact}")
                 return 0
 
+        if args.top_command == "artifact":
+            if args.artifact_command == "submit":
+                submitted = submit_artifact(
+                    project_path=args.project,
+                    stage=args.stage,
+                    destination=args.destination,
+                    content=args.content,
+                    content_file=args.content_file,
+                    human_approval=args.human_approval,
+                )
+                print(f"Submitted artifact: {submitted.destination}")
+                print(f"Stage: {submitted.stage}")
+                print(f"Size: {submitted.size_bytes} bytes")
+                print(f"SHA-256: {submitted.sha256}")
+                refresh_status(args.project)
+                return 0
+
         if args.top_command == "skill":
             if args.skill_command == "list":
                 if args.target_type:
@@ -604,6 +638,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 return 0 if result.status == "success" else 2
     except (
         CLIError,
+        ArtifactError,
         ProjectError,
         SkillSelectionError,
         StageRunError,
