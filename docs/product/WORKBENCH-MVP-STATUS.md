@@ -1,6 +1,25 @@
-# 全流程工作台 MVP 实施状态
+# 全流程工作台 v0.5.0-alpha 实施状态
 
 > 更新日期：2026-12-12
+
+## 0. v0.5.0-alpha 发布状态
+
+当前版本：`v0.5.0-alpha` / Python package version `0.5.0a1`。
+
+已收口：
+
+1. MVP Increment 1～8 的代码已进入本发布基线。
+2. 发布文档已补齐：[QUICKSTART-v0.5.0](../QUICKSTART-v0.5.0.md)、[RELEASE-v0.5.0-alpha](../releases/RELEASE-v0.5.0-alpha.md)、[ALPHA-SPRINT-PLAN](ALPHA-SPRINT-PLAN.md)。
+3. 单元测试：`Ran 138 tests / OK (skipped=9)`；9 个跳过项不计为通过。
+4. Stub 端到端冒烟：10 阶段完成、8 条 evidence、1 个 finding、1 次复测、报告重新生成、项目状态 `complete`。
+5. 版本元数据已同步到 `VERSION`、`pyproject.toml` 与 `src/kali_claw/__init__.py`。
+
+未收口：
+
+1. 本 alpha 不构建 wheel，仅支持源码运行。
+2. Fake model API、one-command delivery script、artifact-evidence binding 三个并行任务包尚未合入本分支，不能宣称完成。
+3. 真实模型成功响应未验证。
+4. 嵌套沙箱环境下 `scripts/verify_agent_boundary.py` 返回 2；该结果表示未验证，不能计为通过。
 
 ## 1. 当前增量
 
@@ -574,12 +593,14 @@ report/
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-结果：
+结果（2026-12-12 发布验证）：
 
 ```text
-149 tests
-149 passed
+Ran 159 tests
+OK (skipped=9)
 ```
+
+说明：9 个测试因当前执行环境禁止绑定回环端口而 skipped；发布文档不把它们计为 passed。
 
 打包冒烟：
 
@@ -587,7 +608,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 - 历史版本 wheel 构建与独立 venv 安装通过
 - 2026-12-12 会话网络受限，无法在线解析 setuptools；本次未重复打包冒烟
 
-端到端 Stub 冒烟：
+端到端 Stub 冒烟（2026-12-12 发布验证）：
 
 - 按顺序执行 `recon` 到 `post-exploitation`
 - 生成 7 条 stage evidence record
@@ -597,6 +618,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 - 新增 1 条 `remediation-retest` evidence
 - 重新生成包含复测结果的 draft report
 - 项目状态推进到 `complete`
+- evidence 总数为 8：7 条阶段运行 + 1 条复测运行
+- final report 大小为 3,312 bytes；内容为 stub 占位符，不代表安全结论
 
 Increment 3 冒烟还验证：
 
@@ -655,7 +678,7 @@ Increment 7 验证：
 
 Increment 8 验证：
 
-- 单元测试扩展到 138 个，全部通过
+- 单元测试扩展到 138 个，结果为 `OK (skipped=9)`
 - `artifact submit` 只接受当前阶段必需产物
 - 产物已存在时拒绝覆盖
 - 高风险阶段缺少人工审批时拒绝提交
@@ -700,11 +723,10 @@ Increment 9 / v0.5.0 Alpha Sprint 验证：
 
 ## 14. 下一增量
 
-下一增量实现：
+v0.5.0-alpha 后的下一增量按 [ALPHA-SPRINT-PLAN](ALPHA-SPRINT-PLAN.md) 执行：
 
-1. 用 fake model 验证多阶段连续推进
-2. 用真实外部 Agent 通过 artifact broker 完成 end-to-end 阶段验证
-3. 把 verify_delivery.py 纳入发布门禁
-3. CyberGym 模块接入 finding registry
-4. 报告导出 PDF/DOCX
-5. 等保对象 / 控制项 / 证据映射
+1. 用 fake model 验证多阶段连续推进，不只覆盖 `recon`。
+2. 在普通 macOS shell 重新运行 16 项边界验证，替换嵌套沙箱中的 `SKIP` 结果。
+3. 把 `verify_delivery.py` 纳入 release gate，并保持非零失败语义。
+4. 完成 wheel 打包、独立 venv 安装与 GitHub / PyPI 分发评估。
+5. 以上完成后，再进入 CyberGym 模块接入 finding registry、报告导出 PDF/DOCX、等保对象 / 控制项 / 证据映射。
