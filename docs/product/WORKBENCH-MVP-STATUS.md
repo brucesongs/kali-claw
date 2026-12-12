@@ -1,6 +1,6 @@
 # 全流程工作台 v0.5.0-alpha 实施状态
 
-> 更新日期：2026-12-12
+> 更新日期：2026-12-13
 
 ## 0. v0.5.0-alpha 发布状态
 
@@ -14,12 +14,19 @@
 4. Stub 端到端冒烟：10 阶段完成、8 条 evidence、1 个 finding、1 次复测、报告重新生成、项目状态 `complete`。
 5. 版本元数据已同步到 `VERSION`、`pyproject.toml` 与 `src/kali_claw/__init__.py`。
 
-未收口：
+已完成的发布验证：
 
-1. 本 alpha 不构建 wheel，仅支持源码运行。
-2. Fake model API、one-command delivery script、artifact-evidence binding 三个并行任务包尚未合入本分支，不能宣称完成。
-3. 真实模型成功响应未验证。
-4. 嵌套沙箱环境下 `scripts/verify_agent_boundary.py` 返回 2；该结果表示未验证，不能计为通过。
+1. Fake model API、one-command delivery script、artifact-evidence binding 已合入本分支。
+2. `verify_delivery.py`：21/21 通过。
+3. `verify_fake_model_e2e.py`：集成后的 `main` 上 11/11 通过。
+4. `verify_agent_boundary.py`：普通 macOS shell 中 16/16 通过。
+5. 本地 wheel 已构建、独立 venv 安装验证，并上传 GitHub Release。
+
+仍未收口：
+
+1. 未发布到 PyPI。
+2. Fake model 尚未覆盖 `recon` 之外的连续多阶段。
+3. 真实外部模型服务响应未验证；当前验证的是本地 fake model + 真实 Claude Code CLI。
 
 ## 1. 当前增量
 
@@ -687,7 +694,10 @@ Increment 8 验证：
 
 Increment 9 / v0.5.0 Alpha Sprint 验证：
 
-- 单元测试扩展到 149 个，全部通过
+- 集成后单元测试为 159 个，结果 `OK (skipped=13)`
+- `verify_delivery.py` 为 21/21 通过
+- 集成后的 fake model + Claude Code CLI 路径为 11/11 通过
+- 集成后的 macOS 边界验证为 16/16 通过
 - fake model 响应包含明确的 `Bash` tool call
 - 未携带 dummy credential 时 API 返回 401
 - 非 loopback bind 地址在 CLI 与 server 两层均被拒绝
@@ -726,7 +736,6 @@ Increment 9 / v0.5.0 Alpha Sprint 验证：
 v0.5.0-alpha 后的下一增量按 [ALPHA-SPRINT-PLAN](ALPHA-SPRINT-PLAN.md) 执行：
 
 1. 用 fake model 验证多阶段连续推进，不只覆盖 `recon`。
-2. 在普通 macOS shell 重新运行 16 项边界验证，替换嵌套沙箱中的 `SKIP` 结果。
-3. 把 `verify_delivery.py` 纳入 release gate，并保持非零失败语义。
-4. 完成 wheel 打包、独立 venv 安装与 GitHub / PyPI 分发评估。
-5. 以上完成后，再进入 CyberGym 模块接入 finding registry、报告导出 PDF/DOCX、等保对象 / 控制项 / 证据映射。
+2. 把 `verify_delivery.py` 纳入 release gate，并保持非零失败语义。
+3. 评估 PyPI 发布与 GitHub Release 分发的后续节奏。
+4. 进入 CyberGym 模块接入 finding registry、报告导出 PDF/DOCX、等保对象 / 控制项 / 证据映射。

@@ -26,10 +26,10 @@ All notable changes to kali-claw are documented in this file.
 
 - 单元测试：`Ran 159 tests / OK (skipped=13)`；13 个跳过项未被计入通过。
 - `verify_delivery.py`：21/21 端到端验收检查通过。
-- fake model CLI 任务包：11/11 真实 Claude Code CLI 检查通过。
+- fake model CLI：集成后的 `main` 上 11/11 真实 Claude Code CLI 检查通过。
 - Stub 端到端：10 个阶段完成、8 条 evidence、1 个 evidence-bound finding、1 次复测、报告重新生成、项目状态 `complete`。
-- 边界脚本：在普通 macOS shell 预期 16 项 `PASS`；在嵌套沙箱中返回 2 并明确 `SKIP`，不伪造成通过。
-- 真实 Claude Code 2.1.140 参数兼容性已验证；真实模型成功响应未验证。
+- 边界脚本：集成后的 `main` 上 16/16 通过；在嵌套沙箱中返回 2 并明确 `SKIP`，不伪造成通过。
+- Claude Code 2.1.140 通过本地 fake model 完成真实 CLI 阶段闭环；真实外部模型服务响应未验证。
 
 ### 文档
 

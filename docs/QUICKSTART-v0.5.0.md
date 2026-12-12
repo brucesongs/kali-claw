@@ -275,14 +275,16 @@ Expected:
 - 16 checks printed as `PASS`
 - One stage evidence record with `boundary:seatbelt/network-scoped`
 
+Observed on the integrated release branch: 16/16 checks passed in a normal macOS shell.
+
 Inside a nested sandbox, the script may return exit code 2 with `SKIP: OS sandbox unavailable`. That result means the boundary was not verified; rerun it outside the nested sandbox.
 
 ## 9. Limitations
 
-1. The alpha wheel was built locally and installed in a clean venv, but it was not published.
+1. The alpha wheel was built locally, installed in a clean venv, and uploaded to the GitHub Release; it was not published to PyPI.
 2. `stub` output is deterministic placeholder data and contains no security conclusion.
 3. The external-agent sandbox relies on macOS seatbelt. Other platforms fail closed.
-4. A real model response through the Claude Code adapter is not verified in this release.
+4. The fake-model CLI path is verified, but a real external model-provider response is not verified in this release.
 5. DNS names are not resolved to IP addresses; CIDR entries match IP literals only.
 6. The credential read restriction covers common credential directories, not a complete filesystem allowlist.
 7. Reports are drafts and do not constitute a formal DJCP assessment conclusion.

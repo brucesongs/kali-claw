@@ -132,13 +132,13 @@ After applying the three reflections, the documentation was corrected again:
 | Stub end-to-end | Quickstart stage sequence | 10 stages complete, 8 evidence records, 1 finding, report ready |
 | Artifact broker | Quickstart §5 | Required artifact accepted with size and SHA-256 |
 | Tool runner | Quickstart §6 | `python3` exited 0 and produced `EV-0001` |
-| Boundary script | `python3 scripts/verify_agent_boundary.py` | Exit 2 / `SKIP` in nested sandbox; not counted as pass |
+| Boundary script | `python3 scripts/verify_agent_boundary.py` | 16/16 passed in a normal macOS shell |
+| Fake-model CLI path | `python3 scripts/verify_fake_model_e2e.py` | 11/11 passed on the integrated release branch |
 | Document links | Local Markdown link check | No missing local links |
 
 ## 7. Post-alpha sequence
 
-1. Rerun the fake-model CLI path on the integrated release branch.
+1. Extend the fake-model path beyond `recon` to multiple consecutive stages.
 2. Run the delivery command on a clean checkout.
-3. Repeat the macOS boundary verification outside a nested sandbox.
-4. Publish the verified wheel after source-run acceptance is stable.
-5. Keep CyberGym as the vulnerability verification module; do not restore it as the primary product narrative.
+3. Evaluate PyPI publication after alpha feedback.
+4. Keep CyberGym as the vulnerability verification module; do not restore it as the primary product narrative.

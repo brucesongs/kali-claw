@@ -105,11 +105,11 @@ The boundary verifier contains 16 checks and is expected to exit 0 on a normal m
 python3 scripts/verify_agent_boundary.py
 ```
 
-It was not rerun successfully in the nested documentation worktree because `sandbox-exec` cannot be nested; the observed result was exit code 2 with `SKIP: OS sandbox unavailable`. This is not counted as a pass. Historical Increment 7 verification on the development host reported all 16 checks as passing.
+It was rerun on the integrated release branch in a normal macOS shell and all 16 checks passed. Inside a nested sandbox it returns exit code 2 with `SKIP: OS sandbox unavailable`; that result is not counted as a pass.
 
 ### Fake model and real CLI path
 
-The local fake model API is merged. It binds only to loopback, serves `/v1/messages` and `/healthz`, and returns a deterministic `artifact submit` tool call. The P1 task package verified Claude Code CLI 2.1.140 through `ANTHROPIC_BASE_URL` with 11/11 checks, including seatbelt, scoped egress, artifact submission, and stage advancement. The fake model is test infrastructure, not a production model.
+The local fake model API is merged. It binds only to loopback, serves `/v1/messages` and `/healthz`, and returns a deterministic `artifact submit` tool call. The integrated release branch verified Claude Code CLI 2.1.140 through `ANTHROPIC_BASE_URL` with 11/11 checks, including seatbelt, scoped egress, artifact submission, and stage advancement. The fake model is test infrastructure, not a production model.
 
 ## 5. Security boundaries
 
@@ -123,9 +123,9 @@ The local fake model API is merged. It binds only to loopback, serves `/v1/messa
 
 ## 6. Limitations
 
-1. A local wheel was built and install-verified, but it is not published to PyPI or GitHub Releases.
+1. A local wheel was built, install-verified, and uploaded to the GitHub Release, but it is not published to PyPI.
 2. The external-agent filesystem/network sandbox is macOS-only; other platforms fail closed.
-3. The alpha does not verify a successful real model response.
+3. The fake-model CLI path is verified, but the alpha does not verify a real external model-provider response.
 4. DNS names are not resolved to IP addresses; CIDR entries match IP literals only.
 5. Credential-directory read denial covers common locations, not a complete filesystem allowlist.
 6. Stub artifacts are placeholders and carry no security meaning.
@@ -135,10 +135,9 @@ The local fake model API is merged. It binds only to loopback, serves `/v1/messa
 
 ## 7. Known follow-up
 
-1. Rerun the 16-check boundary verifier in a normal macOS shell.
-2. Rerun the fake-model CLI path on the integrated release branch.
-3. Keep `verify_delivery.py` as the source-run release gate.
-4. Publish the verified wheel after source-run acceptance is stable.
+1. Extend the fake-model path beyond `recon` to multiple consecutive stages.
+2. Keep `verify_delivery.py` as the source-run release gate.
+3. Evaluate PyPI publication after alpha feedback.
 
 ## 8. Upgrade notes
 
