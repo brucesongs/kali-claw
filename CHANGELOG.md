@@ -98,6 +98,14 @@ All notable changes to kali-claw are documented in this file.
 - Stage prompt 明确要求使用 `kali-claw artifact submit` 提交产物。
 - 单元测试扩展到 138 个，全部通过。
 
+### Workbench MVP Increment 9
+
+- 新增本地 fake model API：`kali-claw fake-model serve`，仅绑定 loopback，实现 `/v1/messages` 和 `/healthz`。
+- fake model 根据 stage prompt 返回明确的 `Bash` tool call，并只调用 artifact broker 提交必需产物。
+- 新增真实 Claude Code CLI 端到端验证脚本，覆盖 `ANTHROPIC_BASE_URL`、seatbelt、scoped network、工具调用、artifact 提交和状态推进。
+- 新增 Claude Code / Bun 专用临时目录隔离，避免 Bash 工具在 scratch 之外写 shell snapshot。
+- 单元测试扩展到 149 个，全部通过；真实 CLI 端到端 11 项检查全部通过。
+
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 
 ### 威胁情报 / 工具漂移 / 技能深化 / 实战验证四线闭环

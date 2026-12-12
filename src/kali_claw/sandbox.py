@@ -226,7 +226,14 @@ def child_environment(
     if pythonpath:
         env["PYTHONPATH"] = pythonpath
     if scratch_dir is not None:
-        for key in ("TMPDIR", "TMP", "TEMP"):
+        for key in (
+            "TMPDIR",
+            "TMP",
+            "TEMP",
+            "CLAUDE_CODE_TMPDIR",
+            "CLAUDE_TMPDIR",
+            "BUN_TMPDIR",
+        ):
             env[key] = str(scratch_dir)
     if config_dir is not None:
         env["CLAUDE_CONFIG_DIR"] = str(config_dir)
