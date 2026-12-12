@@ -434,6 +434,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Stage: {submitted.stage}")
                 print(f"Size: {submitted.size_bytes} bytes")
                 print(f"SHA-256: {submitted.sha256}")
+                print(f"Evidence: {submitted.evidence_id}")
                 refresh_status(args.project)
                 return 0
 
@@ -592,6 +593,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Executive summary: {generated.executive_summary}")
                 print(f"Findings summary: {generated.findings_summary}")
                 print(f"Evidence index: {generated.evidence_index}")
+                print(f"Artifact trail: {generated.artifact_trail}")
                 print(f"Remediation plan: {generated.remediation_plan}")
                 return 0
 

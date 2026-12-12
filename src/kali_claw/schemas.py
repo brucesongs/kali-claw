@@ -225,6 +225,22 @@ def validate_evidence_document(document: Mapping[str, Any]) -> None:
     if raw_path.startswith("/") or ".." in _path_parts(raw_path):
         raise ValueError("raw_output_path must be a project-relative path")
 
+    artifact = document.get("artifact")
+    if artifact is not None:
+        if not isinstance(artifact, Mapping):
+            raise ValueError("artifact binding must be an object")
+        artifact_path = ensure_non_empty_string(artifact.get("path"), "artifact.path")
+        if artifact_path.startswith("/") or ".." in _path_parts(artifact_path):
+            raise ValueError("artifact.path must be a project-relative path")
+        if not SHA256_PATTERN.fullmatch(str(artifact.get("sha256"))):
+            raise ValueError("artifact.sha256 must be sha256:<64 lowercase hex>")
+        if artifact["sha256"] != document["hash"]:
+            raise ValueError("artifact.sha256 must match the evidence hash")
+        if not isinstance(artifact.get("size_bytes"), int) or artifact["size_bytes"] <= 0:
+            raise ValueError("artifact.size_bytes must be a positive integer")
+        if str(document.get("source", "")) == "artifact-submit" and artifact_path != raw_path:
+            raise ValueError("artifact-submit evidence must use the artifact as raw_output_path")
+
     human_approval = document["human_approval"]
     if human_approval is not None and not isinstance(human_approval, str):
         raise ValueError("human_approval must be a string or null")

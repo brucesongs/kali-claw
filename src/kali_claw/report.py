@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .project import load_project, write_text
+from .schemas import validate_evidence_document
 from .state import build_status
 
 
@@ -22,6 +24,7 @@ class GeneratedReport:
     executive_summary: Path
     findings_summary: Path
     evidence_index: Path
+    artifact_trail: Path
     remediation_plan: Path
     retest_results: Path
 
@@ -110,6 +113,38 @@ def _finding_section(finding: dict[str, Any], evidence: dict[str, dict[str, Any]
 """
 
 
+def _artifact_path(record: dict[str, Any]) -> str | None:
+    artifact = record.get("artifact")
+    if isinstance(artifact, dict) and isinstance(artifact.get("path"), str):
+        return artifact["path"]
+    path = record.get("artifact_path")
+    return path if isinstance(path, str) else None
+
+
+def _artifact_hash(record: dict[str, Any]) -> str:
+    artifact = record.get("artifact")
+    if isinstance(artifact, dict) and isinstance(artifact.get("sha256"), str):
+        return artifact["sha256"]
+    return str(record.get("hash", "unknown"))
+
+
+def _artifact_size(record: dict[str, Any]) -> int | str:
+    artifact = record.get("artifact")
+    if isinstance(artifact, dict) and isinstance(artifact.get("size_bytes"), int):
+        return artifact["size_bytes"]
+    return "—"
+
+
+def _project_link(report_dir: Path, project_path: Path, relative_path: str | None) -> str:
+    if not relative_path:
+        return "—"
+    if relative_path.startswith("/") or ".." in relative_path.split("/"):
+        return f"`UNSAFE PATH: {relative_path}`"
+    target = project_path / relative_path
+    href = os.path.relpath(target, report_dir)
+    return f"[`{relative_path}`]({href})"
+
+
 def generate_report(project_path: str | Path) -> GeneratedReport:
     path = Path(project_path).expanduser()
     project = load_project(path)
@@ -123,6 +158,13 @@ def generate_report(project_path: str | Path) -> GeneratedReport:
     records = evidence_document.get("records", [])
     if not isinstance(records, list):
         raise ReportError("evidence index records must be an array")
+    for record in records:
+        if not isinstance(record, dict):
+            raise ReportError("every evidence index record must be an object")
+        try:
+            validate_evidence_document(record)
+        except ValueError as exc:
+            raise ReportError(f"invalid evidence record: {exc}") from exc
     evidence = {str(record.get("evidence_id")): record for record in records if isinstance(record, dict)}
 
     finding_document = _load_json(path / "vulnerabilities" / "finding-registry.json")
@@ -183,9 +225,17 @@ This report summarizes the current authorized assessment state. It does not clai
 
     evidence_index = f"""# Evidence Index
 
-| ID | Stage | Tool | Target | Summary | SHA-256 |
-|---|---|---|---|---|---|
-{chr(10).join(f"| {record.get('evidence_id')} | {record.get('stage')} | {record.get('tool')} | `{record.get('target')}` | {record.get('result_summary')} | `{record.get('hash')}` |" for record in records if isinstance(record, dict))}
+| ID | Stage | Tool | Target | Summary | Artifact | Approval | SHA-256 |
+|---|---|---|---|---|---|---|---|
+{chr(10).join(f"| {record.get('evidence_id')} | {record.get('stage')} | {record.get('tool')} | `{record.get('target')}` | {record.get('result_summary')} | {_project_link(report_dir, path, _artifact_path(record))} | {record.get('human_approval') or '—'} | `{record.get('hash')}` |" for record in records if isinstance(record, dict))}
+"""
+
+    artifact_records = [record for record in records if isinstance(record, dict) and _artifact_path(record)]
+    artifact_trail = f"""# Artifact Trail
+
+| Stage | Artifact | Size (bytes) | Artifact SHA-256 | Evidence ID | Raw Output |
+|---|---|---:|---|---|---|
+{chr(10).join(f"| {record.get('stage')} | {_project_link(report_dir, path, _artifact_path(record))} | {_artifact_size(record)} | `{_artifact_hash(record)}` | {record.get('evidence_id')} | {_project_link(report_dir, path, str(record.get('raw_output_path')))} |" for record in artifact_records) if artifact_records else '| — | No brokered artifacts recorded | — | — | — | — |'}
 """
 
     remediation = f"""# Remediation Plan
@@ -227,6 +277,10 @@ This report summarizes the current authorized assessment state. It does not clai
 
 {chr(10).join(f'- [{path.name}]({path.relative_to(report_dir).as_posix()})' for path in section_paths) if section_paths else '- No findings recorded.'}
 
+## Artifact Trail
+
+{_body(artifact_trail)}
+
 ## Evidence Index
 
 {_body(evidence_index)}
@@ -251,6 +305,7 @@ This report summarizes the current authorized assessment state. It does not clai
     methodology_path = report_dir / "scope-and-methodology.md"
     findings_summary_path = report_dir / "findings-summary.md"
     evidence_index_path = report_dir / "evidence-index.md"
+    artifact_trail_path = report_dir / "artifact-trail.md"
     remediation_path = report_dir / "remediation-plan.md"
     retest_results_path = report_dir / "retest-results.md"
     final_path = report_dir / "final-report.md"
@@ -258,6 +313,7 @@ This report summarizes the current authorized assessment state. It does not clai
     write_text(methodology_path, methodology)
     write_text(findings_summary_path, findings_summary)
     write_text(evidence_index_path, evidence_index)
+    write_text(artifact_trail_path, artifact_trail)
     write_text(remediation_path, remediation)
     write_text(retest_results_path, retest_content)
     write_text(final_path, final)
@@ -268,6 +324,7 @@ This report summarizes the current authorized assessment state. It does not clai
         executive_summary=executive_path,
         findings_summary=findings_summary_path,
         evidence_index=evidence_index_path,
+        artifact_trail=artifact_trail_path,
         remediation_plan=remediation_path,
         retest_results=retest_results_path,
     )

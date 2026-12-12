@@ -109,6 +109,18 @@
 8. Stage Runner 拒绝 `claude-code` 直接返回 artifacts
 9. Stage prompt 明确要求通过 `kali-claw artifact submit` 提交产物
 
+**MVP Increment 9 / v0.5.0-alpha P2**：
+
+1. `artifact submit` 成功后自动追加一条 evidence record
+2. evidence record 记录 `source=artifact-submit`、artifact path、SHA-256 和字节数
+3. artifact 原文件即 evidence raw output，hash 与 artifact hash 一致
+4. 报告新增 `Artifact Trail`，可从 artifact 追溯 evidence ID、raw output 与 hash
+5. 报告的 evidence index 增加 artifact 链接与人工审批引用
+6. evidence index 使用原子替换写入，并校验 schema version、project ID 和 record 结构
+7. artifact 写入使用一次性 hard-link 创建，避免并发时覆盖既有产物
+8. evidence 绑定失败时按 hash 回滚本次未提交产物，避免留下不可重试的半成品
+9. 同一 artifact path 只允许绑定一次 evidence，保持 append-only 语义
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -127,7 +139,7 @@
 | 工具执行 | subprocess argv + timeout + 原始输出哈希 |
 | Skill 选择 | target type + stage 的确定性 catalog，支持 operator override |
 | 阶段 prompt | 结构化模板，显式包含证据契约和安全边界 |
-| Artifact 提交 | 当前阶段 + 必需产物路径 + 一次性写入 + 高风险审批 |
+| Artifact 提交 | 当前阶段 + 必需产物路径 + 一次性写入 + 高风险审批 + evidence 绑定 |
 
 ## 3. 当前命令
 
@@ -633,6 +645,21 @@ Increment 8 验证：
 - `content` 与 `content-file` 互斥
 - `claude-code` 直接返回 artifacts 时 Stage Runner 拒绝执行
 
+Increment 9 / P2 验证：
+
+- 单元测试扩展到 146 个，全部通过；`ruff check src tests` 通过
+- `artifact submit` 返回 evidence ID，index 中 artifact hash / evidence hash / 实际文件 hash 三者一致
+- evidence 绑定失败时产物回滚，且不留下 pending 临时文件
+- 高风险 artifact 与对应 evidence record 均保留人工审批引用
+- 报告生成 `artifact-trail.md`，final report 可追溯 artifact、evidence ID 和 hash
+- 非法 artifact path、hash 不匹配、重复绑定均被拒绝
+
+三次反思后的优化：
+
+1. **Correctness**：绑定前重新读取 artifact 计算 hash 与大小，不信任调用方传入值；报告生成前逐条校验 evidence schema，避免畸形 index 进入交付物。
+2. **Product value**：CLI 输出 evidence ID；报告增加 Artifact Trail、artifact 链接和审批引用，让“产物—证据—报告”形成可审查链路。
+3. **Security / operational**：一次性 hard-link 创建防并发覆盖；index 原子替换降低半写入风险；同一 artifact path 禁止重复绑定；失败时按 hash 精确回滚。
+
 已知限制：
 
 - 边界依赖 macOS seatbelt；其他平台默认 fail closed
@@ -647,7 +674,7 @@ Increment 8 验证：
 下一增量实现：
 
 1. 用假模型 API 跑通一次真实 CLI 的完整阶段（含工具调用与产物写入）
-2. artifact submit 与 evidence record 绑定
+2. 用真实外部 Agent 通过 artifact broker 完成 end-to-end 阶段验证
 3. CyberGym 模块接入 finding registry
 4. 报告导出 PDF/DOCX
 5. 等保对象 / 控制项 / 证据映射
