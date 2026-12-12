@@ -122,6 +122,9 @@ class ChildEnvironmentTests(unittest.TestCase):
         self.assertEqual(env["TMPDIR"], "/private/tmp/kali-claw-agent-xyz")
         self.assertEqual(env["TMP"], "/private/tmp/kali-claw-agent-xyz")
         self.assertEqual(env["TEMP"], "/private/tmp/kali-claw-agent-xyz")
+        self.assertEqual(env["CLAUDE_CODE_TMPDIR"], "/private/tmp/kali-claw-agent-xyz")
+        self.assertEqual(env["CLAUDE_TMPDIR"], "/private/tmp/kali-claw-agent-xyz")
+        self.assertEqual(env["BUN_TMPDIR"], "/private/tmp/kali-claw-agent-xyz")
 
 
 class SeatbeltProfileTests(unittest.TestCase):

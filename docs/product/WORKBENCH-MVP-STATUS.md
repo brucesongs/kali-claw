@@ -109,6 +109,16 @@
 8. Stage Runner 拒绝 `claude-code` 直接返回 artifacts
 9. Stage prompt 明确要求通过 `kali-claw artifact submit` 提交产物
 
+**MVP Increment 9**：
+
+1. 新增本地 fake model API：`kali-claw fake-model serve`
+2. 仅允许 loopback bind，提供 `/v1/messages` 与 `/healthz`
+3. 根据阶段 prompt 返回明确的 `Bash` tool call
+4. tool call 只调用 `<cli-prefix> artifact submit`，不直接写文件
+5. 新增真实 Claude Code CLI 端到端验证脚本
+6. 验证 `ANTHROPIC_BASE_URL`、seatbelt、scoped network、artifact broker 与状态推进
+7. 修正 Claude Code / Bun 专用临时目录，全部指向一次性 scratch
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -128,6 +138,7 @@
 | Skill 选择 | target type + stage 的确定性 catalog，支持 operator override |
 | 阶段 prompt | 结构化模板，显式包含证据契约和安全边界 |
 | Artifact 提交 | 当前阶段 + 必需产物路径 + 一次性写入 + 高风险审批 |
+| 本地 fake model | loopback HTTP API + 确定性 tool call + 真实 CLI 集成验证 |
 
 ## 3. 当前命令
 
@@ -136,6 +147,14 @@
 ```bash
 PYTHONPATH=src python3 -m kali_claw --help
 ```
+
+启动本地 fake model API（仅测试用）：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw fake-model serve --port 8765
+```
+
+另一个终端可用返回的 `base_url` 设置 `ANTHROPIC_BASE_URL`，并用 dummy key 调用真实 Claude Code CLI。
 
 初始化项目：
 
@@ -548,8 +567,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果：
 
 ```text
-138 tests
-138 passed
+149 tests
+149 passed
 ```
 
 打包冒烟：
@@ -633,21 +652,34 @@ Increment 8 验证：
 - `content` 与 `content-file` 互斥
 - `claude-code` 直接返回 artifacts 时 Stage Runner 拒绝执行
 
+Increment 9 验证：
+
+- 单元测试扩展到 149 个，全部通过
+- fake model 响应包含明确的 `Bash` tool call
+- 未携带 dummy credential 时 API 返回 401
+- 非 loopback bind 地址在 CLI 与 server 两层均被拒绝
+- 请求记录不包含 prompt 或 credential
+- 真实 Claude Code CLI 2.1.140 通过 `ANTHROPIC_BASE_URL` 调用本地 API
+- `recon` 的两份必需产物均通过 artifact broker 提交
+- Stage Runner 将项目状态推进到 `asset-mapping`
+- 运行边界保持 `seatbelt/network-scoped`
+- fake credential 在 evidence 中脱敏
+
 已知限制：
 
 - 边界依赖 macOS seatbelt；其他平台默认 fail closed
 - 在已存在的沙箱内（如嵌套沙箱）seatbelt 无法再套一层，此时拒绝执行
 - 去掉 `--bare` 后，CLI 会读取项目内 `CLAUDE.md` 与用户设置里的 hooks；动作仍被沙箱约束，但提示注入面变大
 - host 名不解析成 IP，CIDR 只匹配 IP 字面量；需要按域名放行时必须显式列出
-- 未验证真实模型成功响应（网关限流 + 没有假模型 API）
+- fake model 只实现非流式 `/v1/messages` 响应，不代表真实模型质量，也不作为生产推理服务
 - 读限制只覆盖常见凭据目录，不是完整文件系统白名单
 
 ## 14. 下一增量
 
 下一增量实现：
 
-1. 用假模型 API 跑通一次真实 CLI 的完整阶段（含工具调用与产物写入）
-2. artifact submit 与 evidence record 绑定
+1. artifact submit 与 evidence record 绑定
+2. 用 fake model 验证多阶段连续推进
 3. CyberGym 模块接入 finding registry
 4. 报告导出 PDF/DOCX
 5. 等保对象 / 控制项 / 证据映射
