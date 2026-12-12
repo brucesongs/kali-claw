@@ -1,8 +1,9 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from kali_claw.evidence import EvidenceError, EvidenceStore
+from kali_claw.evidence import EvidenceError, EvidenceStore, file_sha256
 from kali_claw.project import init_project
 
 
@@ -129,3 +130,52 @@ class EvidenceStoreTests(unittest.TestCase):
                 result_summary="Out-of-scope host",
                 judgement="failure",
             )
+
+    def test_artifact_binding_requires_matching_hash(self):
+        artifact = self.project / "recon" / "recon-report.md"
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text("# Recon\n", encoding="utf-8")
+        store = EvidenceStore(self.project)
+        with self.assertRaises(EvidenceError):
+            store.add_artifact_record(
+                stage="recon",
+                artifact_path="recon/recon-report.md",
+                sha256="sha256:" + "0" * 64,
+                size_bytes=artifact.stat().st_size,
+            )
+        self.assertFalse((self.project / "evidence" / "evidence-index.json").exists())
+
+    def test_artifact_binding_rejects_unexpected_path(self):
+        artifact = self.project / "recon" / "unexpected.md"
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text("unexpected\n", encoding="utf-8")
+        store = EvidenceStore(self.project)
+        with self.assertRaises(EvidenceError):
+            store.add_artifact_record(
+                stage="recon",
+                artifact_path="recon/unexpected.md",
+                sha256=file_sha256(artifact),
+                size_bytes=artifact.stat().st_size,
+            )
+
+    def test_artifact_binding_is_append_only_per_path(self):
+        artifact = self.project / "recon" / "recon-report.md"
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text("# Recon\n", encoding="utf-8")
+        store = EvidenceStore(self.project)
+        first = store.add_artifact_record(
+            stage="recon",
+            artifact_path="recon/recon-report.md",
+            sha256=file_sha256(artifact),
+            size_bytes=artifact.stat().st_size,
+        )
+        with self.assertRaises(EvidenceError):
+            store.add_artifact_record(
+                stage="recon",
+                artifact_path="recon/recon-report.md",
+                sha256=file_sha256(artifact),
+                size_bytes=artifact.stat().st_size,
+            )
+        index = json.loads(store.index_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(index["records"]), 1)
+        self.assertEqual(index["records"][0]["evidence_id"], first["evidence_id"])

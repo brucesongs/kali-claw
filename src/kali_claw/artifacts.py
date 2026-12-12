@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from .evidence import EvidenceStore, file_sha256
 from .project import load_project
 from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS
 from .state import authorization_state, build_status
@@ -23,6 +26,7 @@ class ArtifactSubmitResult:
     destination: str
     size_bytes: int
     sha256: str
+    evidence_id: str
 
 
 def _validate_destination(project_path: Path, stage: str, destination: str) -> Path:
@@ -33,6 +37,43 @@ def _validate_destination(project_path: Path, stage: str, destination: str) -> P
     if destination.startswith("/") or ".." in destination.split("/"):
         raise ArtifactError(f"artifact destination must be project-relative: {destination}")
     return project_path / destination
+
+
+def _write_artifact_once(target: Path, payload: bytes) -> None:
+    """Create an artifact without replacing a path that appeared after validation."""
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    file_descriptor, temporary_name = tempfile.mkstemp(
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".pending",
+    )
+    temporary_path = Path(temporary_name)
+    try:
+        with os.fdopen(file_descriptor, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.link(temporary_path, target)
+        except FileExistsError as exc:
+            raise ArtifactError(f"artifact already exists and cannot be replaced: {target}") from exc
+    finally:
+        try:
+            temporary_path.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _remove_uncommitted_artifact(target: Path, expected_hash: str) -> None:
+    """Roll back an artifact only when it is still the exact bytes this call wrote."""
+
+    try:
+        if target.is_file() and file_sha256(target) == expected_hash:
+            target.unlink()
+    except OSError:
+        # A failed rollback must not hide the original evidence-binding failure.
+        pass
 
 
 def submit_artifact(
@@ -81,12 +122,25 @@ def submit_artifact(
             raise ArtifactError("artifact content cannot be empty")
         payload = content.encode("utf-8")
 
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(payload)
     digest = hashlib.sha256(payload).hexdigest()
+    sha256 = f"sha256:{digest}"
+    _write_artifact_once(target, payload)
+    try:
+        record = EvidenceStore(path).add_artifact_record(
+            stage=stage,
+            artifact_path=destination,
+            sha256=sha256,
+            size_bytes=len(payload),
+            human_approval=human_approval,
+            expected_current_stage=status.current_stage,
+        )
+    except Exception as exc:
+        _remove_uncommitted_artifact(target, sha256)
+        raise ArtifactError(f"artifact evidence binding failed: {exc}") from exc
     return ArtifactSubmitResult(
         stage=stage,
         destination=destination,
         size_bytes=len(payload),
-        sha256=f"sha256:{digest}",
+        sha256=sha256,
+        evidence_id=str(record["evidence_id"]),
     )
