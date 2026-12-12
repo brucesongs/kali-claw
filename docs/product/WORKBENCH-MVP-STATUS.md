@@ -1,6 +1,25 @@
-# 全流程工作台 MVP 实施状态
+# 全流程工作台 v0.5.0-alpha 实施状态
 
 > 更新日期：2026-12-12
+
+## 0. v0.5.0-alpha 发布状态
+
+当前版本：`v0.5.0-alpha` / Python package version `0.5.0a1`。
+
+已收口：
+
+1. MVP Increment 1～8 的代码已进入本发布基线。
+2. 发布文档已补齐：[QUICKSTART-v0.5.0](../QUICKSTART-v0.5.0.md)、[RELEASE-v0.5.0-alpha](../releases/RELEASE-v0.5.0-alpha.md)、[ALPHA-SPRINT-PLAN](ALPHA-SPRINT-PLAN.md)。
+3. 单元测试：`Ran 159 tests / OK (skipped=13)`；13 个跳过项不计为通过。
+4. Stub 端到端冒烟：10 阶段完成、8 条 evidence、1 个 finding、1 次复测、报告重新生成、项目状态 `complete`。
+5. 版本元数据已同步到 `VERSION`、`pyproject.toml` 与 `src/kali_claw/__init__.py`。
+
+未收口：
+
+1. 本 alpha 不构建 wheel，仅支持源码运行。
+2. Fake model API、one-command delivery script、artifact-evidence binding 三个并行任务包尚未合入本分支，不能宣称完成。
+3. 真实模型成功响应未验证。
+4. 嵌套沙箱环境下 `scripts/verify_agent_boundary.py` 返回 2；该结果表示未验证，不能计为通过。
 
 ## 1. 当前增量
 
@@ -109,6 +128,26 @@
 8. Stage Runner 拒绝 `claude-code` 直接返回 artifacts
 9. Stage prompt 明确要求通过 `kali-claw artifact submit` 提交产物
 
+**MVP Increment 9 — v0.5.0 Alpha Sprint**：
+
+1. 新增本地 fake model API：`kali-claw fake-model serve`
+2. 仅允许 loopback bind，提供 `/v1/messages` 与 `/healthz`
+3. 根据阶段 prompt 返回明确的 `Bash` tool call
+4. tool call 只调用 `<cli-prefix> artifact submit`，不直接写文件
+5. 新增真实 Claude Code CLI 端到端验证脚本
+6. 验证 `ANTHROPIC_BASE_URL`、seatbelt、scoped network、artifact broker 与状态推进
+7. 修正 Claude Code / Bun 专用临时目录，全部指向一次性 scratch
+1. `artifact submit` 成功后自动追加一条 evidence record
+2. evidence record 记录 `source=artifact-submit`、artifact path、SHA-256 和字节数
+3. artifact 原文件即 evidence raw output，hash 与 artifact hash 一致
+4. 报告新增 `Artifact Trail`，可从 artifact 追溯 evidence ID、raw output 与 hash
+5. 报告的 evidence index 增加 artifact 链接与人工审批引用
+6. evidence index 使用原子替换写入，并校验 schema version、project ID 和 record 结构
+7. artifact 写入使用一次性 hard-link 创建，避免并发时覆盖既有产物
+8. evidence 绑定失败时按 hash 回滚本次未提交产物，避免留下不可重试的半成品
+9. 同一 artifact path 只允许绑定一次 evidence，保持 append-only 语义
+
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -127,7 +166,8 @@
 | 工具执行 | subprocess argv + timeout + 原始输出哈希 |
 | Skill 选择 | target type + stage 的确定性 catalog，支持 operator override |
 | 阶段 prompt | 结构化模板，显式包含证据契约和安全边界 |
-| Artifact 提交 | 当前阶段 + 必需产物路径 + 一次性写入 + 高风险审批 |
+| Artifact 提交 | 当前阶段 + 必需产物路径 + 一次性写入 + 高风险审批 + evidence 绑定 |
+| 本地 fake model | loopback HTTP API + 确定性 tool call + 真实 CLI 集成验证 |
 
 ## 3. 当前命令
 
@@ -136,6 +176,14 @@
 ```bash
 PYTHONPATH=src python3 -m kali_claw --help
 ```
+
+启动本地 fake model API（仅测试用）：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw fake-model serve --port 8765
+```
+
+另一个终端可用返回的 `base_url` 设置 `ANTHROPIC_BASE_URL`，并用 dummy key 调用真实 Claude Code CLI。
 
 初始化项目：
 
@@ -545,12 +593,14 @@ report/
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-结果：
+结果（2026-12-12 发布验证）：
 
 ```text
-138 tests
-138 passed
+Ran 159 tests
+OK (skipped=13)
 ```
+
+说明：9 个测试因当前执行环境禁止绑定回环端口而 skipped；发布文档不把它们计为 passed。
 
 打包冒烟：
 
@@ -558,7 +608,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 - 历史版本 wheel 构建与独立 venv 安装通过
 - 2026-12-12 会话网络受限，无法在线解析 setuptools；本次未重复打包冒烟
 
-端到端 Stub 冒烟：
+端到端 Stub 冒烟（2026-12-12 发布验证）：
 
 - 按顺序执行 `recon` 到 `post-exploitation`
 - 生成 7 条 stage evidence record
@@ -568,6 +618,8 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 - 新增 1 条 `remediation-retest` evidence
 - 重新生成包含复测结果的 draft report
 - 项目状态推进到 `complete`
+- evidence 总数为 8：7 条阶段运行 + 1 条复测运行
+- final report 大小为 3,312 bytes；内容为 stub 占位符，不代表安全结论
 
 Increment 3 冒烟还验证：
 
@@ -626,12 +678,39 @@ Increment 7 验证：
 
 Increment 8 验证：
 
-- 单元测试扩展到 138 个，全部通过
+- 单元测试扩展到 138 个，结果为 `OK (skipped=9)`
 - `artifact submit` 只接受当前阶段必需产物
 - 产物已存在时拒绝覆盖
 - 高风险阶段缺少人工审批时拒绝提交
 - `content` 与 `content-file` 互斥
 - `claude-code` 直接返回 artifacts 时 Stage Runner 拒绝执行
+
+Increment 9 / v0.5.0 Alpha Sprint 验证：
+
+- 单元测试扩展到 149 个，全部通过
+- fake model 响应包含明确的 `Bash` tool call
+- 未携带 dummy credential 时 API 返回 401
+- 非 loopback bind 地址在 CLI 与 server 两层均被拒绝
+- 请求记录不包含 prompt 或 credential
+- 真实 Claude Code CLI 2.1.140 通过 `ANTHROPIC_BASE_URL` 调用本地 API
+- `recon` 的两份必需产物均通过 artifact broker 提交
+- Stage Runner 将项目状态推进到 `asset-mapping`
+- 运行边界保持 `seatbelt/network-scoped`
+- fake credential 在 evidence 中脱敏
+
+- 单元测试扩展到 146 个，全部通过；`ruff check src tests` 通过
+- `artifact submit` 返回 evidence ID，index 中 artifact hash / evidence hash / 实际文件 hash 三者一致
+- evidence 绑定失败时产物回滚，且不留下 pending 临时文件
+- 高风险 artifact 与对应 evidence record 均保留人工审批引用
+- 报告生成 `artifact-trail.md`，final report 可追溯 artifact、evidence ID 和 hash
+- 非法 artifact path、hash 不匹配、重复绑定均被拒绝
+
+三次反思后的优化：
+
+1. **Correctness**：绑定前重新读取 artifact 计算 hash 与大小，不信任调用方传入值；报告生成前逐条校验 evidence schema，避免畸形 index 进入交付物。
+2. **Product value**：CLI 输出 evidence ID；报告增加 Artifact Trail、artifact 链接和审批引用，让“产物—证据—报告”形成可审查链路。
+3. **Security / operational**：一次性 hard-link 创建防并发覆盖；index 原子替换降低半写入风险；同一 artifact path 禁止重复绑定；失败时按 hash 精确回滚。
+
 
 已知限制：
 
@@ -639,15 +718,15 @@ Increment 8 验证：
 - 在已存在的沙箱内（如嵌套沙箱）seatbelt 无法再套一层，此时拒绝执行
 - 去掉 `--bare` 后，CLI 会读取项目内 `CLAUDE.md` 与用户设置里的 hooks；动作仍被沙箱约束，但提示注入面变大
 - host 名不解析成 IP，CIDR 只匹配 IP 字面量；需要按域名放行时必须显式列出
-- 未验证真实模型成功响应（网关限流 + 没有假模型 API）
+- fake model 只实现非流式 `/v1/messages` 响应，不代表真实模型质量，也不作为生产推理服务
 - 读限制只覆盖常见凭据目录，不是完整文件系统白名单
 
 ## 14. 下一增量
 
-下一增量实现：
+v0.5.0-alpha 后的下一增量按 [ALPHA-SPRINT-PLAN](ALPHA-SPRINT-PLAN.md) 执行：
 
-1. 用假模型 API 跑通一次真实 CLI 的完整阶段（含工具调用与产物写入）
-2. artifact submit 与 evidence record 绑定
-3. CyberGym 模块接入 finding registry
-4. 报告导出 PDF/DOCX
-5. 等保对象 / 控制项 / 证据映射
+1. 用 fake model 验证多阶段连续推进，不只覆盖 `recon`。
+2. 在普通 macOS shell 重新运行 16 项边界验证，替换嵌套沙箱中的 `SKIP` 结果。
+3. 把 `verify_delivery.py` 纳入 release gate，并保持非零失败语义。
+4. 完成 wheel 打包、独立 venv 安装与 GitHub / PyPI 分发评估。
+5. 以上完成后，再进入 CyberGym 模块接入 finding registry、报告导出 PDF/DOCX、等保对象 / 控制项 / 证据映射。

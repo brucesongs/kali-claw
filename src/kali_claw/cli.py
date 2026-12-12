@@ -10,6 +10,7 @@ from . import __version__
 from .agents import AGENT_ADAPTERS
 from .artifacts import ArtifactError, submit_artifact
 from .evidence import EvidenceStore
+from .fake_model import DEFAULT_FAKE_MODEL_API_KEY, FakeModelServer
 from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
 from .project import ProjectError, init_project, load_project
 from .report import generate_report
@@ -325,6 +326,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Approval reference; required for exploitation and post-exploitation",
     )
 
+    fake_model = commands.add_parser(
+        "fake-model",
+        help="Run a deterministic local Anthropic-compatible test API",
+    )
+    fake_model_commands = fake_model.add_subparsers(dest="fake_model_command", required=True)
+    fake_model_serve = fake_model_commands.add_parser(
+        "serve", help="Serve the fake model API on a loopback address"
+    )
+    fake_model_serve.add_argument(
+        "--host", default="127.0.0.1", help="Loopback bind address (default: 127.0.0.1)"
+    )
+    fake_model_serve.add_argument("--port", type=int, default=8765, help="Bind port; 0 picks a port")
+    fake_model_serve.add_argument(
+        "--api-key",
+        default=DEFAULT_FAKE_MODEL_API_KEY,
+        help="Expected dummy credential for x-api-key or Authorization Bearer",
+    )
+    fake_model_serve.add_argument(
+        "--cli-command",
+        default=None,
+        help="Workbench command prefix used in generated artifact submit tool calls",
+    )
+    fake_model_serve.add_argument(
+        "--model-name", default="fake-model", help="Model name returned in fake API responses"
+    )
+
     return parser
 
 
@@ -434,6 +461,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Stage: {submitted.stage}")
                 print(f"Size: {submitted.size_bytes} bytes")
                 print(f"SHA-256: {submitted.sha256}")
+                print(f"Evidence: {submitted.evidence_id}")
                 refresh_status(args.project)
                 return 0
 
@@ -592,6 +620,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Executive summary: {generated.executive_summary}")
                 print(f"Findings summary: {generated.findings_summary}")
                 print(f"Evidence index: {generated.evidence_index}")
+                print(f"Artifact trail: {generated.artifact_trail}")
                 print(f"Remediation plan: {generated.remediation_plan}")
                 return 0
 
@@ -636,6 +665,42 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Raw output: {result.raw_output_path}")
                 print(f"Current project stage: {result.project_status.current_stage or 'complete'}")
                 return 0 if result.status == "success" else 2
+
+        if args.top_command == "fake-model":
+            if args.fake_model_command == "serve":
+                if args.host not in {"127.0.0.1", "localhost", "::1"}:
+                    raise CLIError("fake model API may only bind to a loopback host")
+                server = FakeModelServer(
+                    host=args.host,
+                    port=args.port,
+                    api_key=args.api_key,
+                    cli_prefix=args.cli_command,
+                    model_name=args.model_name,
+                )
+                try:
+                    base_url = server.start()
+                except OSError as exc:
+                    raise CLIError(f"fake model API could not bind: {exc}") from exc
+                print(
+                    json.dumps(
+                        {
+                            "base_url": base_url,
+                            "api_key_env": "ANTHROPIC_API_KEY",
+                            "model_name": args.model_name,
+                            "purpose": "local deterministic integration testing only",
+                        },
+                        ensure_ascii=False,
+                        sort_keys=True,
+                    ),
+                    flush=True,
+                )
+                try:
+                    server.wait()
+                except KeyboardInterrupt:
+                    pass
+                finally:
+                    server.stop()
+                return 0
     except (
         CLIError,
         ArtifactError,

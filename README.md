@@ -6,7 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.4.2** (2026-12-04) — **Cadence 第二周闭环：NVD 二扫 46 findings / 22 CVE 吸收 + codebase-onboarding 75.7→81.8 + CyberGym TEST0002 closed-book PASS + 周基线最低 78.2**。详见 [RELEASE-v0.4.2.md](docs/releases/RELEASE-v0.4.2.md)。
+> **Current Version**: **v0.5.0-alpha** (2026-12-12) — **全流程工作台 Alpha：10 阶段 artifact 状态机、append-only evidence、目标感知 skill 选择、外部 agent 边界、artifact broker、draft report 与 remediation retest**。详见 [RELEASE-v0.5.0-alpha.md](docs/releases/RELEASE-v0.5.0-alpha.md)。
+>
+> Alpha 说明：本版本已完成本地 wheel 构建与独立 venv 安装冒烟，但尚未发布到 PyPI / GitHub Release；`stub` 产物是流程验证占位符，不是安全结论。快速开始见 [QUICKSTART-v0.5.0.md](docs/QUICKSTART-v0.5.0.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -22,33 +24,20 @@
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
 
-### Workbench CLI MVP
+### Workbench CLI v0.5.0-alpha
 
-The first workbench increment is implemented as a dependency-free Python CLI:
+v0.5.0-alpha implements the workbench as a dependency-free Python CLI. It supports authorized project initialization, 10-stage artifact state, evidence, findings, reports, retests, controlled tool runs, target-aware skill selection, external-agent boundaries, and artifact submission:
 
 ```bash
 PYTHONPATH=src python3 -m kali_claw stage list
 PYTHONPATH=src python3 -m kali_claw project init --help
 PYTHONPATH=src python3 -m kali_claw project status --project projects/example-web-test
-```
-
-The CLI currently initializes authorized project workspaces, derives stage status from required artifacts, and records hashed raw evidence. Implementation status: [docs/product/WORKBENCH-MVP-STATUS.md](docs/product/WORKBENCH-MVP-STATUS.md).
-
-The second increment adds ordered stage execution, pluggable manual/stub/Claude Code adapters, evidence-bound findings, and draft report generation:
-
-```bash
 PYTHONPATH=src python3 -m kali_claw run recon --project projects/example-web-test
-PYTHONPATH=src python3 -m kali_claw finding add --project projects/example-web-test --title "Example finding" --risk high --asset example.com --skill web-sqli --evidence EV-0001
-PYTHONPATH=src python3 -m kali_claw report generate --project projects/example-web-test
-PYTHONPATH=src python3 -m kali_claw scope check --project projects/example-web-test --target https://www.example.com
-PYTHONPATH=src python3 -m kali_claw retest run --project projects/example-web-test --finding F-0001 --verdict remediated --result-summary "Patch verified" --raw-output retest.txt
-PYTHONPATH=src python3 -m kali_claw tool run --project projects/example-web-test --stage recon --skill recon-osint --tool nmap --tool-version 7.94 --target example.com --command "nmap -sV example.com"
-PYTHONPATH=src python3 -m kali_claw skill recommend --project projects/example-web-test --stage asset-mapping
-PYTHONPATH=src python3 -m kali_claw skill prompt --project projects/example-web-test --stage asset-mapping --target example.com
 PYTHONPATH=src python3 -m kali_claw artifact submit --project projects/example-web-test --stage recon --destination recon/recon-report.md --content "# Recon Report"
+PYTHONPATH=src python3 -m kali_claw report generate --project projects/example-web-test
 ```
 
-The sixth increment adds an execution boundary for the external agent adapter: an allowlisted child environment, an explicit tool surface, a macOS seatbelt profile that only allows writes inside the project, and a network mode that reaches the model API through a loopback allowlist proxy. Every run records the policy, the proxy decisions, and a before/after project tree audit in evidence. The seventh increment makes the default `scoped` mode derive its egress allowlist from the project's authorized scope, so an agent can reach the target it was authorized to test and nothing else:
+The external `claude-code` adapter is explicit opt-in. Its default boundary is `network scoped` plus `sandbox required`; egress is derived from model API hosts and the project's authorized scope. Every run records policy, proxy decisions, secret redaction, and a before/after project-tree audit:
 
 ```bash
 PYTHONPATH=src python3 -m kali_claw policy show
@@ -56,6 +45,14 @@ PYTHONPATH=src python3 -m kali_claw policy show --project projects/example-web-t
 PYTHONPATH=src python3 -m kali_claw run recon --project projects/example-web-test --agent claude-code --network scoped --sandbox required
 python3 scripts/verify_agent_boundary.py
 ```
+
+Acceptance and limitations:
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests
+```
+
+Observed release result: `Ran 159 tests / OK (skipped=13)`. `scripts/verify_delivery.py` reports `21/21 passed`; the fake-model CLI task package reported `11/11` checks in its verification worktree. The macOS boundary script must exit 0 with 16 `PASS` checks; inside a nested sandbox it correctly returns 2 and verifies nothing. See [QUICKSTART-v0.5.0.md](docs/QUICKSTART-v0.5.0.md), [WORKBENCH-MVP-STATUS.md](docs/product/WORKBENCH-MVP-STATUS.md), and [ALPHA-SPRINT-PLAN.md](docs/product/ALPHA-SPRINT-PLAN.md).
 
 - **139 Security Skill Domains** — From OSINT and web exploitation to cloud security + cloud-identity (Entra ID/Okta/Auth0), AI/LLM security (LLM red team + AI agent security + agentic pentest), exploit development, hardware/embedded systems, Bluetooth/RFID/NFC, SCADA/ICS, firmware reverse engineering, VoIP/SIP, database attacks, Active Directory/LDAP attacks, anti-forensics, username-based OSINT dossier generation (Maigret), dark-web intelligence, threat hunting + defensive deception (honeypots) + detection engineering, blockchain/Web3 security, payment security (PCI-DSS), Kubernetes red team, secret-management attack (SAST/secrets), IoT application-layer pentest, physical security testing (locks/badges/USB weapons), quantum/post-quantum/national crypto attacks, deep phishing infrastructure (AiTM/gateway bypass), 5G telecom attack (PFCP/GTP/IMSI catchers/O-RAN), automotive vehicle security (CAN/UDS/key fobs/EV charging), mobile app instrumentation (Frida/Objection/r2frida), cloud-native vulnerability research (CVE methodology/PoC reproduction/nuclei templates), macOS security (SIP/TCC/ESF/Keychain/Apple Silicon), UAV/drone security (MAVLink/PX4/GPS spoofing/DroneID), game anti-cheat bypass (EAC/BattlEye/Vanguard/BYOVD), mainframe security (z/OS/RACF/CICS/DB2/JES2), ICS fieldbus attack (Profibus/DNP3/IEC 61850/IEC 60870-5/EtherCAT/PROFINET), HF/VHF radio attack (ADS-B/AIS/ACARS/POCSAG/APRS), blockchain L2 attack (Lightning Network/Optimism/Arbitrum/zkSync/cross-chain bridges), embedded RTOS security (VxWorks/QNX/FreeRTOS/ThreadX/Zephyr), storage/SAN attack (iSCSI/FC/NFSv4/SMB3/S3/NetApp/Dell EMC/QNAP), hypervisor introspection (VMware ESXi/Hyper-V/KVM/Xen/LibVMI/DRAKVUF/VENOM), satellite/LEO security (Starlink/Iridium/Viasat KA-SAT/DVB-S2/VSAT), AD CS abuse (ESC1-ESC15/PetitPotam/Certifried/Certipy), CI/CD supply chain attack (Jenkins/GitLab CI/GitHub Actions/xz-utils/SolarWinds), PAM privilege attack (CyberArk/BeyondTrust/Delinea/ManageEngine), CSPM/CASB attack (Wiz/Prisma Cloud/Netskope/OPA/Kyverno policy bypass), SASE/SSE attack (Zscaler ZIA/ZPA, Netskope, Cloudflare One, Cisco Umbrella), **EU AI Act compliance red team** (Article 9 / Annex IV / Notified Body audit), and **AI agent supply chain attack** (Hugging Face / Pickle RCE / LangChain plugin backdoors / model weight steganography), each with structured payloads, test cases, and learning guides
 - **Defense Triple Coverage** — **All 139 SKILLs** include Defense Perspective (table format) + Detection Methods (with SIEM rules: Sigma/Splunk SPL/Sysmon/Falco) + Defense Evasion Techniques — **100% coverage**

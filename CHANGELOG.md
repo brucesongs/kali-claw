@@ -2,101 +2,73 @@
 
 All notable changes to kali-claw are documented in this file.
 
-## Unreleased — Product Direction v0.2 + Workbench MVP Increment 1
+## v0.5.0-alpha (2026-12-12) — 全流程工作台 Alpha 🧭
 
-### Product
+### 产品定位
 
-- **定位升级**：kali-claw 从“PoC 复现工作台”升级为 **面向渗透测试工程师的标准驱动全流程工作台**。
-- **标准框架**：国际流程采用 PTES，国内流程采用等级保护测评；CyberGym 保留为漏洞验证模块。
-- **SKILL 流程矩阵**：139/139 个 SKILL 完成产品阶段归属，PTES 7/7 阶段覆盖，等保测评 5/5 流程阶段覆盖。
+- kali-claw 定位为 **面向渗透测试工程师的标准驱动全流程工作台**：国际技术流程采用 PTES，国内流程保留等级保护测评辅助视角。
+- CyberGym / PoC 复现保留为后续漏洞验证模块，不再作为产品主线叙事。
+- 本版本是 **alpha**：已构建本地 wheel `kali_claw-0.5.0a1-py3-none-any.whl` 并完成独立 venv 安装冒烟，但未发布到 PyPI / GitHub Release。
 
-### Workbench MVP
+### 新增
 
-- 新增 Python CLI 骨架：`project init`、`project status`、`evidence add`、`stage list`。
-- 新增项目初始化：授权范围、时间窗口、禁止动作、应急联系人、标准项目目录和初始状态。
-- 新增 artifact 驱动状态机：10 个阶段、必需产物、授权阻断、高风险人工确认标记。
-- 新增 evidence schema 与 append-only evidence store：复制原始输出、计算 SHA-256、维护 evidence index、刷新项目状态。
-- 新增 18 个单元测试，覆盖项目初始化、状态机、授权哈希、证据追加、高风险审批和 CLI。
+- **项目与状态机**：`project init` / `project status` / `stage list`，10 个阶段由必需 artifact 推导状态。
+- **授权范围**：精确 host、URL host、wildcard、IPv4 / IPv6 CIDR、`!` 排除规则与 `scope check`。
+- **阶段执行**：`run <stage>`，默认 `manual`，显式 `stub`，显式 opt-in `claude-code`。
+- **目标感知 skill 选择**：8 类 target type × 10 个阶段，`skill list` / `skill recommend` / `skill prompt`。
+- **证据中心**：append-only evidence、原始输出、SHA-256、failure record、项目树审计。
+- **工具执行**：`tool run` 使用 argv，不经过 shell，强制授权、阶段、scope、timeout 与人工审批校验。
+- **Finding 与报告**：evidence-bound finding、draft report、remediation retest 与复测后报告更新。
+- **外部 agent 边界**：环境 allowlist、工具面收敛、macOS seatbelt、scope 派生出网代理、secret 脱敏、失败闭环。
+- **Artifact broker**：`artifact submit` 只允许当前阶段必需产物，禁止覆盖，高风险阶段要求人工审批引用。
 
-### Workbench MVP Increment 2
+### 验证
 
-- 新增 `run <stage>`：阶段顺序校验、授权范围校验、高风险人工审批和 agent evidence 记录。
-- 新增 Agent Adapter：默认 `manual`，显式 `stub`，显式 opt-in `claude-code`；不自研通用大模型 Agent。
-- 新增 Stage Runner：按 artifact 状态推进，拒绝越权 target 和项目外 artifact 路径。
-- 新增 Finding Registry：finding 必须绑定真实 evidence ID，asset 必须在授权范围内。
-- 新增报告生成器：生成 executive summary、scope/methodology、findings summary、technical findings、evidence index、remediation plan 和 final report。
-- 单元测试扩展到 32 个，全部通过。
+- 单元测试：`Ran 159 tests / OK (skipped=13)`；13 个跳过项未被计入通过。
+- `verify_delivery.py`：21/21 端到端验收检查通过。
+- fake model CLI 任务包：11/11 真实 Claude Code CLI 检查通过。
+- Stub 端到端：10 个阶段完成、8 条 evidence、1 个 evidence-bound finding、1 次复测、报告重新生成、项目状态 `complete`。
+- 边界脚本：在普通 macOS shell 预期 16 项 `PASS`；在嵌套沙箱中返回 2 并明确 `SKIP`，不伪造成通过。
+- 真实 Claude Code 2.1.140 参数兼容性已验证；真实模型成功响应未验证。
 
-### Workbench MVP Increment 3
+### 文档
 
-- 新增授权 scope matcher：精确主机、URL host、wildcard、IPv4/IPv6 CIDR 和 `!` 排除规则。
-- 新增 `scope check` CLI。
-- Stage Runner、EvidenceStore、FindingRegistry 统一使用同一个 scope matcher。
-- 新增 remediation retest runner：复测必须绑定真实 finding 和原始输出。
-- 新增 `retest run` CLI、`retest-index.json` 和 `retest-result.md`。
-- 复测 verdict 会更新 finding 状态并新增 `remediation-retest` evidence。
-- 报告新增 `retest-results.md` 和最终报告复测段落，复测后可重新生成报告。
-- 单元测试扩展到 49 个，全部通过。
+- 新增 [QUICKSTART-v0.5.0](docs/QUICKSTART-v0.5.0.md)。
+- 新增 [ALPHA-SPRINT-PLAN](docs/product/ALPHA-SPRINT-PLAN.md)。
+- 新增 [RELEASE-v0.5.0-alpha](docs/releases/RELEASE-v0.5.0-alpha.md)。
+- 更新 [README](README.md)、[WORKBENCH-MVP-STATUS](docs/product/WORKBENCH-MVP-STATUS.md) 与发布索引。
 
-### Workbench MVP Increment 4
+### 安全边界
 
-- 新增真实工具执行 wrapper 和 `tool run` CLI。
-- 命令按 argv 执行，不经过 shell；`bash -c` 等 shell wrapper 被拒绝。
-- 强制校验授权、阶段顺序、scope、timeout、高风险人工审批和工具名一致性。
-- stdout、stderr、exit code、command 自动写入原始输出并进入 evidence center。
-- 工具失败和超时也会保留 evidence，避免环境失败被丢弃。
-- 单元测试扩展到 58 个，全部通过。
+- 外部 agent 默认 `network scoped` + `sandbox required`。
+- `exploitation` / `post-exploitation` 必须携带人工审批引用。
+- `claude-code` 不能直接返回 artifacts，必须通过 `artifact submit`。
+- 沙箱、auth、代理或 scratch 不可用时 fail closed。
 
-### Workbench MVP Increment 5
+### 已知限制
 
-- 新增目标类型感知的 skill catalog：8 类 target type × 10 个阶段。
-- 新增 `skill list`、`skill recommend` 和 `skill prompt` CLI。
-- `run <stage>` 默认根据 project target type 和 stage 自动选择 skill；显式 `--skill` 保留 operator override。
-- 阶段 prompt 改为结构化模板，显式包含 objective、required artifacts、evidence contract、safety boundaries 和 output requirements。
-- `skill prompt` 会先执行授权范围校验，拒绝越权 target。
-- 单元测试扩展到 69 个，全部通过。
+- wheel 已本地构建并安装验证；未发布到 PyPI / GitHub Release。
+- 外部 agent 文件与网络沙箱依赖 macOS seatbelt，其他平台 fail closed。
+- 未完成真实模型端到端成功响应验证。
+- Stub artifacts 是流程占位符，不是安全结论。
+- DJCP 输出仅为辅助材料，不构成正式测评结论。
 
-### Workbench MVP Increment 6
+---
 
-- 新增外部 agent 执行边界 `src/kali_claw/sandbox.py`：环境、工具面、文件系统、网络四层，默认 fail closed。
-- 移除 `bypassPermissions`；改为 `--permission-mode default` + `--tools` + `--allowedTools` + `--disallowedTools`。
-- 关闭项目内不可信配置：`--bare`、`--strict-mcp-config`、`--setting-sources user`、`--disable-slash-commands`、`--no-session-persistence`。
-- 新增 macOS seatbelt profile：拒绝全部写入，仅允许项目目录、一次性 scratch 目录和 `/dev`；凭据目录拒读。
-- 新增网络三档 `deny` / `api-only` / `open`；`api-only` 只允许回环到本地 allowlist 代理。
-- 新增 `EgressProxy`：仅支持 CONNECT，非 allowlist host 返回 403 并记录到 evidence。
-- 新增项目树审计 `src/kali_claw/audit.py`：运行前后快照 diff，记录新增 / 变更 / 删除路径。
-- 阶段 prompt 改为 stdin 投递，client 与 target 不再出现在进程命令行。
-- 边界策略、代理统计、审计结果写入 evidence 原始输出；auth 变量值入库前脱敏。
-- 新增失败闭环：沙箱、auth、代理、scratch 不可用时拒绝执行并记录 failure class。
-- 新增 `policy show` CLI 与 `run --network / --sandbox / --allow-api-host / --allow-write-path / --max-budget-usd`。
-- 新增 `scripts/verify_agent_boundary.py`：用假 agent 在真实边界内验证 11 项越权行为。
-- 单元测试扩展到 113 个，全部通过。
+### Workbench MVP Increment 9 — v0.5.0 Alpha Sprint
 
-### Workbench MVP Increment 7
+- 新增本地 fake model API：`kali-claw fake-model serve`，仅绑定 loopback，实现 `/v1/messages` 和 `/healthz`。
+- fake model 根据 stage prompt 返回明确的 `Bash` tool call，并只调用 artifact broker 提交必需产物。
+- 新增真实 Claude Code CLI 端到端验证脚本，覆盖 `ANTHROPIC_BASE_URL`、seatbelt、scoped network、工具调用、artifact 提交和状态推进。
+- 新增 Claude Code / Bun 专用临时目录隔离，避免 Bash 工具在 scratch 之外写 shell snapshot。
+- 单元测试扩展到 149 个，全部通过；真实 CLI 端到端 11 项检查全部通过。
+- `artifact submit` 成功后自动写入 evidence index，并返回 evidence ID。
+- Evidence record 绑定 artifact path、SHA-256、字节数和 `source=artifact-submit`；artifact 本身作为 raw output，hash 保持一致。
+- 报告新增 `Artifact Trail`，final report 可追溯 artifact、evidence ID、raw output、hash 和高风险审批引用。
+- artifact 使用一次性 hard-link 创建，evidence 绑定失败时按 hash 回滚，不覆盖既有产物。
+- evidence index 校验 schema/project/record，并使用原子替换写入；同一 artifact path 禁止重复绑定。
+- 单元测试扩展到 146 个，全部通过；`ruff check src tests` 通过。
 
-- 新增 `scoped` 网络模式并设为默认：可达目标 = 模型 API host + 项目授权范围。
-- 授权范围复用 `scope.py`：精确 host、URL host、`*.` wildcard、CIDR、`!` 排除，排除优先。
-- 代理决策返回原因并写入 evidence；host 名不解析成 IP，CIDR 只匹配 IP 字面量。
-- 代理新增明文 HTTP 转发；https 绝对 URI、chunked body、非法 `content-length` 一律拒绝并记录。
-- 移除 `--bare`：实测它把内建工具集限制为 `Bash,Edit,Read`，agent 无法创建阶段产物。
-- 新增 `CLAUDE_CONFIG_DIR` 指向 scratch 子目录，CLI 配置写入不再需要 `$HOME`。
-- 状态判定改为解析 `stream-json` 的 `result` 事件：CLI 在 API 失败时仍可能退出 0。
-- 新增 failure class：`no-result-event`、`api-error`、`rate-limit`、`auth-failure`、`scope-unavailable`。
-- 超时不再丢弃证据：保留部分 stdout / stderr、代理统计和项目树审计。
-- 新增 `policy show --project`，输出 scope 派生的出网 allowlist。
-- `scripts/verify_agent_boundary.py` 升级为真实项目 + `run <stage>` 端到端，16 项全部通过。
-- 真实 Claude Code 2.1.140 兼容性验证：参数全部被接受，`--tools` 生效，配置写入落在 scratch。
-- 单元测试扩展到 128 个，全部通过。
-
-### Workbench MVP Increment 8
-
-- 新增 `artifact submit` artifact broker，外部 Agent 只能提交当前阶段的必需产物。
-- 提交路径必须是 `STAGE_REQUIREMENTS[stage]` 中的产物；已存在文件不可覆盖。
-- 高风险阶段提交必须携带人工审批引用。
-- 默认内置工具移除 `Edit` / `Write`，新增 `Bash(<cli-prefix> artifact submit *)`。
-- Stage Runner 拒绝 `claude-code` 直接返回 artifacts，防止绕过 broker。
-- Stage prompt 明确要求使用 `kali-claw artifact submit` 提交产物。
-- 单元测试扩展到 138 个，全部通过。
 
 ## v0.4.2 (2026-12-04) — Cadence 第二周闭环 + source-aware drift 🚀
 

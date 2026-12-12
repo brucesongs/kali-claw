@@ -11,9 +11,10 @@
 | [PTES-DJCP-PROCESS-MAP.md](PTES-DJCP-PROCESS-MAP.md) | PTES 与等级保护测评流程映射 |
 | [ARTIFACT-CONTRACT.md](ARTIFACT-CONTRACT.md) | 每阶段产物与证据格式 |
 | [PRODUCT-ROADMAP.md](PRODUCT-ROADMAP.md) | 全流程工作台路线图 |
+| [ALPHA-SPRINT-PLAN.md](ALPHA-SPRINT-PLAN.md) | v0.5.0-alpha 任务包、并行执行与三次反思协议 |
 | [CYBERGYM-MODULE-STATUS.md](CYBERGYM-MODULE-STATUS.md) | CyberGym 漏洞验证模块状态 |
 | [SKILL-PHASE-MATRIX.md](SKILL-PHASE-MATRIX.md) | 139 个 SKILL 到流程阶段的映射 |
-| [WORKBENCH-MVP-STATUS.md](WORKBENCH-MVP-STATUS.md) | 全流程工作台 MVP 实施状态 |
+| [WORKBENCH-MVP-STATUS.md](WORKBENCH-MVP-STATUS.md) | 全流程工作台 v0.5.0-alpha 实施状态 |
 
 ## 核心定位
 
