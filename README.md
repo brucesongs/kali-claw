@@ -8,7 +8,7 @@
 
 > **Current Version**: **v0.5.0-alpha** (2026-12-12) — **全流程工作台 Alpha：10 阶段 artifact 状态机、append-only evidence、目标感知 skill 选择、外部 agent 边界、artifact broker、draft report 与 remediation retest**。详见 [RELEASE-v0.5.0-alpha.md](docs/releases/RELEASE-v0.5.0-alpha.md)。
 >
-> Alpha 说明：本版本已完成本地 wheel 构建与独立 venv 安装冒烟，但尚未发布到 PyPI / GitHub Release；`stub` 产物是流程验证占位符，不是安全结论。快速开始见 [QUICKSTART-v0.5.0.md](docs/QUICKSTART-v0.5.0.md)。
+> Alpha 说明：本版本已完成本地 wheel 构建与独立 venv 安装冒烟，wheel 已上传 GitHub Release，但尚未发布到 PyPI；`stub` 产物是流程验证占位符，不是安全结论。使用手册见 [USER-GUIDE-v0.5.0-alpha.md](docs/USER-GUIDE-v0.5.0-alpha.md)，快速开始见 [QUICKSTART-v0.5.0.md](docs/QUICKSTART-v0.5.0.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---

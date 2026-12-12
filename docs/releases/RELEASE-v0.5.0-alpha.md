@@ -49,6 +49,7 @@ The alpha is for evaluation and feedback. It is not production-ready and must no
 New or updated documents:
 
 - [Quickstart v0.5.0](../QUICKSTART-v0.5.0.md)
+- [User Guide v0.5.0-alpha](../USER-GUIDE-v0.5.0-alpha.md)
 - [Alpha sprint plan](../product/ALPHA-SPRINT-PLAN.md)
 - [Workbench MVP status](../product/WORKBENCH-MVP-STATUS.md)
 - [CHANGELOG](../../CHANGELOG.md)

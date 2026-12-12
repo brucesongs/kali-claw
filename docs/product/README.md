@@ -6,6 +6,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [../USER-GUIDE-v0.5.0-alpha.md](../USER-GUIDE-v0.5.0-alpha.md) | v0.5.0-alpha 产品使用手册 |
 | [PRODUCT-POSITIONING.md](PRODUCT-POSITIONING.md) | 产品定位、核心用户、价值边界 |
 | [PRODUCT-CONTRACT.md](PRODUCT-CONTRACT.md) | 输入输出、项目结构、流程与验收 |
 | [PTES-DJCP-PROCESS-MAP.md](PTES-DJCP-PROCESS-MAP.md) | PTES 与等级保护测评流程映射 |
