@@ -5,11 +5,11 @@
 > **Release date**: 2026-12-12  
 > **Previous release**: v0.4.2 (2026-12-04)  
 > **Release type**: alpha  
-> **Distribution**: source checkout only; no wheel in this release
+> **Distribution**: local wheel built and install-verified; not published
 
 ## 1. Overview
 
-v0.5.0-alpha is the first source-run alpha of the standard-driven, full-cycle penetration testing workbench. It closes MVP Increments 1–8 into a workflow that a penetration testing engineer can initialize, execute with deterministic stub artifacts, inspect, report, and retest locally.
+v0.5.0-alpha is the first locally packaged alpha of the standard-driven, full-cycle penetration testing workbench. It closes MVP Increments 1–8 into a workflow that a penetration testing engineer can initialize, execute with deterministic stub artifacts, inspect, report, and retest locally.
 
 The alpha is for evaluation and feedback. It is not production-ready and must not be represented as a formal assessment tool.
 
@@ -56,6 +56,13 @@ New or updated documents:
 
 ## 4. Acceptance
 
+Local wheel:
+
+```text
+dist/kali_claw-0.5.0a1-py3-none-any.whl
+SHA-256: 350ce34327b806c268f1bf06a837a2a8cae31ce351feee98ce8909dffdfc8c90
+```
+
 ### Unit tests
 
 ```bash
@@ -65,11 +72,11 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 Observed:
 
 ```text
-Ran 138 tests
-OK (skipped=9)
+Ran 159 tests
+OK (skipped=13)
 ```
 
-The nine skipped tests require loopback socket binding, which was not permitted in the release documentation environment.
+The 13 skipped tests require permissions that the release documentation environment does not provide. They are not counted as passes.
 
 ### Stub end-to-end
 
@@ -82,7 +89,13 @@ Observed on the release branch:
 - Final report regenerated with retest results.
 - Final project status: `complete`.
 
-The quickstart reproduces this path without a model account or target connection.
+The delivery acceptance script reports 21/21 checks:
+
+```bash
+python3 scripts/verify_delivery.py
+```
+
+It reproduces this path without a model account or target connection.
 
 ### External-agent boundary
 
@@ -94,9 +107,9 @@ python3 scripts/verify_agent_boundary.py
 
 It was not rerun successfully in the nested documentation worktree because `sandbox-exec` cannot be nested; the observed result was exit code 2 with `SKIP: OS sandbox unavailable`. This is not counted as a pass. Historical Increment 7 verification on the development host reported all 16 checks as passing.
 
-### Real model path
+### Fake model and real CLI path
 
-Claude Code CLI 2.1.140 argument compatibility was previously verified. A successful model response was not verified in this release because the available gateway was rate-limited and no fake model API was merged into this branch.
+The local fake model API is merged. It binds only to loopback, serves `/v1/messages` and `/healthz`, and returns a deterministic `artifact submit` tool call. The P1 task package verified Claude Code CLI 2.1.140 through `ANTHROPIC_BASE_URL` with 11/11 checks, including seatbelt, scoped egress, artifact submission, and stage advancement. The fake model is test infrastructure, not a production model.
 
 ## 5. Security boundaries
 
@@ -110,7 +123,7 @@ Claude Code CLI 2.1.140 argument compatibility was previously verified. A succes
 
 ## 6. Limitations
 
-1. No wheel is built or distributed.
+1. A local wheel was built and install-verified, but it is not published to PyPI or GitHub Releases.
 2. The external-agent filesystem/network sandbox is macOS-only; other platforms fail closed.
 3. The alpha does not verify a successful real model response.
 4. DNS names are not resolved to IP addresses; CIDR entries match IP literals only.
@@ -122,12 +135,11 @@ Claude Code CLI 2.1.140 argument compatibility was previously verified. A succes
 
 ## 7. Known follow-up
 
-1. Merge the fake model API, delivery script, and artifact-evidence task packages after their acceptance and reflection records are complete.
-2. Add a repeatable one-command release verification flow.
-3. Bind artifact submissions directly to evidence records.
-4. Verify a full Claude Code stage through a local fake model API.
-5. Add wheel packaging only after source-run acceptance is stable.
+1. Rerun the 16-check boundary verifier in a normal macOS shell.
+2. Rerun the fake-model CLI path on the integrated release branch.
+3. Keep `verify_delivery.py` as the source-run release gate.
+4. Publish the verified wheel after source-run acceptance is stable.
 
 ## 8. Upgrade notes
 
-There is no v0.4.2 package upgrade path because this alpha is source-run only. Use the v0.5.0 quickstart from a clean checkout.
+There is no v0.4.2 package upgrade path because this alpha is not published to PyPI. Use the v0.5.0 quickstart from a clean checkout or the locally built wheel.

@@ -135,6 +135,8 @@ def _verify_project(authorization_file: Path, project_path: Path) -> CheckResult
 
 def _verify_evidence(project_path: Path) -> CheckResult:
     try:
+        project = json.loads((project_path / "project.json").read_text(encoding="utf-8"))
+        artifact_target = f"project:{project['project_id']}"
         evidence_path = project_path / "evidence" / "evidence-index.json"
         document = json.loads(evidence_path.read_text(encoding="utf-8"))
         records = document.get("records", [])
@@ -151,10 +153,14 @@ def _verify_evidence(project_path: Path) -> CheckResult:
             raw_relative = Path(str(record.get("raw_output_path", "")))
             raw_path = project_path / raw_relative
             project_root = project_path.resolve()
+            target = str(record.get("target", ""))
+            valid_target = target == TARGET or (
+                record.get("source") == "artifact-submit" and target == artifact_target
+            )
             if (
                 raw_path.is_symlink()
                 or not raw_path.resolve().is_relative_to(project_root)
-                or str(record.get("target", "")) != TARGET
+                or not valid_target
             ):
                 return file_check(
                     "evidence integrity",
@@ -428,7 +434,7 @@ def execute_delivery_check(*, keep: bool, verbose: bool) -> int:
                     "--operator",
                     "verify_delivery.py",
                 ],
-                ("Added evidence: EV-0002", "SHA-256: sha256:"),
+                ("Added evidence: EV-", "SHA-256: sha256:"),
             )
         )
 

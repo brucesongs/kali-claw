@@ -2,7 +2,7 @@
 
 > Release: [v0.5.0-alpha](releases/RELEASE-v0.5.0-alpha.md)  
 > Package version: `0.5.0a1`  
-> Status: alpha, source-run only  
+> Status: alpha, local wheel verified
 > Intended user: an authorized penetration testing engineer
 
 This quickstart produces a complete local workflow with deterministic placeholder artifacts. It does **not** prove a security finding and does **not** contact `example.com`.
@@ -23,7 +23,14 @@ Optional, only for the external `claude-code` adapter:
 - Claude Code CLI 2.1.140 or newer
 - A valid API key in the environment expected by the adapter
 
-This alpha intentionally does not build or distribute a wheel.
+This alpha builds a local wheel for verification but does not publish it to PyPI or GitHub Releases.
+
+Local wheel:
+
+```text
+dist/kali_claw-0.5.0a1-py3-none-any.whl
+SHA-256: 350ce34327b806c268f1bf06a837a2a8cae31ce351feee98ce8909dffdfc8c90
+```
 
 ## 2. Run from source
 
@@ -48,11 +55,11 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 Observed on the release branch:
 
 ```text
-Ran 138 tests
-OK (skipped=9)
+Ran 159 tests
+OK (skipped=13)
 ```
 
-The nine skipped tests require permission to bind a loopback socket, which this execution context does not provide. They are not counted as passes.
+The 13 skipped tests require permissions that this execution context does not provide. They are not counted as passes.
 
 ## 3. Complete a local stub workflow
 
@@ -272,7 +279,7 @@ Inside a nested sandbox, the script may return exit code 2 with `SKIP: OS sandbo
 
 ## 9. Limitations
 
-1. The alpha is source-run only; no wheel was built.
+1. The alpha wheel was built locally and installed in a clean venv, but it was not published.
 2. `stub` output is deterministic placeholder data and contains no security conclusion.
 3. The external-agent sandbox relies on macOS seatbelt. Other platforms fail closed.
 4. A real model response through the Claude Code adapter is not verified in this release.

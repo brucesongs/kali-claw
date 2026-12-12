@@ -8,7 +8,7 @@ All notable changes to kali-claw are documented in this file.
 
 - kali-claw 定位为 **面向渗透测试工程师的标准驱动全流程工作台**：国际技术流程采用 PTES，国内流程保留等级保护测评辅助视角。
 - CyberGym / PoC 复现保留为后续漏洞验证模块，不再作为产品主线叙事。
-- 本版本是 **source-run alpha**：只支持从源码运行，不构建和发布 wheel。
+- 本版本是 **alpha**：已构建本地 wheel `kali_claw-0.5.0a1-py3-none-any.whl` 并完成独立 venv 安装冒烟，但未发布到 PyPI / GitHub Release。
 
 ### 新增
 
@@ -24,7 +24,9 @@ All notable changes to kali-claw are documented in this file.
 
 ### 验证
 
-- 单元测试：`Ran 138 tests / OK (skipped=9)`；9 个跳过项未被计入通过。
+- 单元测试：`Ran 159 tests / OK (skipped=13)`；13 个跳过项未被计入通过。
+- `verify_delivery.py`：21/21 端到端验收检查通过。
+- fake model CLI 任务包：11/11 真实 Claude Code CLI 检查通过。
 - Stub 端到端：10 个阶段完成、8 条 evidence、1 个 evidence-bound finding、1 次复测、报告重新生成、项目状态 `complete`。
 - 边界脚本：在普通 macOS shell 预期 16 项 `PASS`；在嵌套沙箱中返回 2 并明确 `SKIP`，不伪造成通过。
 - 真实 Claude Code 2.1.140 参数兼容性已验证；真实模型成功响应未验证。
@@ -45,7 +47,7 @@ All notable changes to kali-claw are documented in this file.
 
 ### 已知限制
 
-- 无 wheel / PyPI 发布。
+- wheel 已本地构建并安装验证；未发布到 PyPI / GitHub Release。
 - 外部 agent 文件与网络沙箱依赖 macOS seatbelt，其他平台 fail closed。
 - 未完成真实模型端到端成功响应验证。
 - Stub artifacts 是流程占位符，不是安全结论。

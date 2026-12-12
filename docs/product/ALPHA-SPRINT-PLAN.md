@@ -16,7 +16,7 @@
 
 ### Out of scope
 
-1. No wheel build or package publication in this alpha.
+1. A local wheel is built and install-verified, but no package is published in this alpha.
 2. No GitHub release, PR merge, tag, or repository visibility change from this task package.
 3. No real-target testing; the documented smoke flow uses `example.com` and deterministic placeholder artifacts.
 4. No formal DJCP assessment conclusion and no replacement for a licensed assessor.
@@ -127,7 +127,8 @@ After applying the three reflections, the documentation was corrected again:
 | Check | Command | Observed result |
 |---|---|---|
 | Package version | `PYTHONPATH=src python3 -m kali_claw --version` | `kali-claw 0.5.0a1` |
-| Unit tests | `PYTHONPATH=src python3 -m unittest discover -s tests` | `Ran 138 tests / OK (skipped=9)` |
+| Unit tests | `PYTHONPATH=src python3 -m unittest discover -s tests` | `Ran 159 tests / OK (skipped=13)` |
+| Delivery acceptance | `python3 scripts/verify_delivery.py` | `21/21 passed` |
 | Stub end-to-end | Quickstart stage sequence | 10 stages complete, 8 evidence records, 1 finding, report ready |
 | Artifact broker | Quickstart §5 | Required artifact accepted with size and SHA-256 |
 | Tool runner | Quickstart §6 | `python3` exited 0 and produced `EV-0001` |
@@ -136,8 +137,8 @@ After applying the three reflections, the documentation was corrected again:
 
 ## 7. Post-alpha sequence
 
-1. Merge P1–P3 only after their package-level acceptance and reflection records are available.
-2. Run the P2 delivery command on a clean checkout.
+1. Rerun the fake-model CLI path on the integrated release branch.
+2. Run the delivery command on a clean checkout.
 3. Repeat the macOS boundary verification outside a nested sandbox.
-4. Add a wheel build only after source-run acceptance is stable.
+4. Publish the verified wheel after source-run acceptance is stable.
 5. Keep CyberGym as the vulnerability verification module; do not restore it as the primary product narrative.

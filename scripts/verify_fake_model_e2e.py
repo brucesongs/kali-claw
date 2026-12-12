@@ -6,13 +6,19 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
-from kali_claw.fake_model import DEFAULT_FAKE_MODEL_API_KEY, FakeModelServer
-from kali_claw.project import init_project
-from kali_claw.sandbox import build_policy, resolve_cli_prefix, sandbox_available
-from kali_claw.stage_runner import run_stage
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = ROOT / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from kali_claw.fake_model import DEFAULT_FAKE_MODEL_API_KEY, FakeModelServer  # noqa: E402
+from kali_claw.project import init_project  # noqa: E402
+from kali_claw.sandbox import build_policy, resolve_cli_prefix, sandbox_available  # noqa: E402
+from kali_claw.stage_runner import run_stage  # noqa: E402
 
 
 def _raw_evidence(project: Path, evidence_id: str) -> str:

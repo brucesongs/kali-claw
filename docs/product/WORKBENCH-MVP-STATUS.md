@@ -10,7 +10,7 @@
 
 1. MVP Increment 1～8 的代码已进入本发布基线。
 2. 发布文档已补齐：[QUICKSTART-v0.5.0](../QUICKSTART-v0.5.0.md)、[RELEASE-v0.5.0-alpha](../releases/RELEASE-v0.5.0-alpha.md)、[ALPHA-SPRINT-PLAN](ALPHA-SPRINT-PLAN.md)。
-3. 单元测试：`Ran 138 tests / OK (skipped=9)`；9 个跳过项不计为通过。
+3. 单元测试：`Ran 159 tests / OK (skipped=13)`；13 个跳过项不计为通过。
 4. Stub 端到端冒烟：10 阶段完成、8 条 evidence、1 个 finding、1 次复测、报告重新生成、项目状态 `complete`。
 5. 版本元数据已同步到 `VERSION`、`pyproject.toml` 与 `src/kali_claw/__init__.py`。
 
@@ -597,7 +597,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 
 ```text
 Ran 159 tests
-OK (skipped=9)
+OK (skipped=13)
 ```
 
 说明：9 个测试因当前执行环境禁止绑定回环端口而 skipped；发布文档不把它们计为 passed。
