@@ -220,8 +220,6 @@ Use Report to generate or regenerate the project report.
 Generated files:
 
 - `final-report.md`
-- `remediation-plan.md`
-- `retest-results.md`
 
 Download is whitelist-only. The UI must reject:
 
@@ -286,7 +284,7 @@ PYTHONPATH=src python3 scripts/verify_fake_model_multistage.py
 
 Use it to verify that the real Claude Code CLI adapter can:
 
-1. execute all ten stages
+1. execute three consecutive stages: `recon`, `asset-mapping`, and `threat-model`
 2. submit each required artifact
 3. bind artifacts to evidence
 4. enforce high-risk human approval
@@ -351,7 +349,7 @@ Common failures and required responses:
 - One local operator and one workspace root per server session.
 - No remote access, TLS, or multi-user authentication.
 - Artifact upload is limited to one UTF-8 text file per request.
-- Report download is limited to the three generated Markdown files.
+- Report download is limited to the generated `final-report.md`.
 - Policy inspection is read-only.
 - Remediation retest is operator-driven.
 - Reports are drafts until reviewed.

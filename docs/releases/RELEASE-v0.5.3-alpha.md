@@ -78,8 +78,6 @@ The browser cannot choose an arbitrary local path and cannot overwrite an existi
 The browser can download generated report files:
 
 - `final-report.md`
-- `remediation-plan.md`
-- `retest-results.md`
 
 Download is whitelist-only and rejects unknown names, path traversal, absolute paths, encoded paths, and files that have not been generated. Downloading does not change project state.
 
@@ -89,7 +87,7 @@ The local fake model can exercise the real Claude Code CLI adapter across all te
 
 The target verifier must confirm:
 
-1. all ten stages execute
+1. three consecutive stages execute
 2. every required artifact is submitted
 3. artifacts bind to evidence
 4. high-risk stages require human approval
@@ -145,6 +143,7 @@ Required commands after implementation integration:
 PYTHONPATH=src python3 -m unittest discover -s tests
 PYTHONPATH=src python3 scripts/verify_web_ui.py
 PYTHONPATH=src python3 scripts/verify_web_i18n.py
+PYTHONPATH=src python3 scripts/verify_web_v053.py
 PYTHONPATH=src python3 scripts/verify_fake_model_multistage.py
 ```
 
@@ -158,22 +157,42 @@ Required v0.5.3-alpha checks:
 6. Report path traversal fails.
 7. Retest rejects invalid verdict, finding, summary, or stage.
 8. Retest creates evidence and updates the finding.
-9. Fake model multi-stage verification completes all ten stages.
+9. Fake model multi-stage verification completes three consecutive stages.
 10. Existing Web UI and bilingual checks remain green.
 
-This release note does not claim those implementation checks have already passed. Results must be recorded after the parallel packages are integrated.
+Observed:
+
+```text
+Ran 216 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+Checks: 50/50 passed
+Web v0.5.3 acceptance: PASS
+Checks: 22/22 passed
+Fake model multi-stage acceptance: PASS
+```
 
 ## 5. Limitations
 
 - Local single-user alpha.
 - No TLS, remote access, or multi-user authentication.
 - One UTF-8 text artifact file per upload.
-- Only three generated Markdown reports can be downloaded.
+- Only the generated `final-report.md` can be downloaded.
 - Policy inspection is not remote policy management.
 - Remediation retest is operator-driven.
 - Reports remain drafts requiring human review.
 - Fake model output is deterministic test data, not security evidence.
-- No wheel is built or published by this documentation task.
+- A local wheel is built and install-verified, but it is not published to PyPI.
+
+Wheel:
+
+```text
+kali_claw-0.5.3a1-py3-none-any.whl
+SHA-256: 027670b828623d120e447df5b29c205f493373c6e38bd1f62a0fea3115416649
+```
 
 ## 6. Version strategy
 

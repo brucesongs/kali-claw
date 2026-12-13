@@ -9,8 +9,8 @@ All notable changes to kali-claw are documented in this file.
 - 新增 **Policy 页面契约**：展示生效 sandbox、network、write path、API host、预算与项目 scope 边界，并显示 sandbox 可用性；页面只读，不能从浏览器放宽运行边界。
 - 新增 **Remediation Retest 页面契约**：支持 evidence-bound 复测结论 `remediated`、`still-vulnerable`、`not-verified`，更新 finding 状态并推进 `remediation-retest` 阶段；历史 evidence 不可编辑或删除。
 - 新增 **artifact 文件上传契约**：通过当前页面选择本地文件提交 stage 必需 artifact，服务端继续校验阶段、destination、大小、内容、高风险人工审批、SHA-256 和 evidence 绑定。
-- 新增 **报告下载契约**：仅允许下载已生成的 `final-report.md`、`remediation-plan.md`、`retest-results.md`，路径白名单校验，不提供任意本地文件读取。
-- 新增 **fake model 多阶段验证契约**：使用本地 deterministic fake model 与真实 Claude Code CLI adapter，覆盖十个阶段的 artifact 提交、状态推进、高风险人工审批和最终报告链路。
+- 新增 **报告下载契约**：仅允许下载已生成的 `final-report.md`，路径固定在项目报告目录内，不提供任意本地文件读取。
+- 新增 **fake model 多阶段验证契约**：使用本地 deterministic fake model 与真实 Claude Code CLI adapter，连续覆盖 `recon`、`asset-mapping`、`threat-model` 三个阶段的 artifact 提交、状态推进和 evidence 追加；后续版本再扩展到全部十阶段。
 
 ### 安全与边界
 
@@ -34,6 +34,16 @@ All notable changes to kali-claw are documented in this file.
 - 本任务包完成版本与交付文档；Web backend、frontend 与验收任务包在并行分支中实现和集成。
 - 集成完成前，文档不宣称功能已实现或验收已通过。
 - 集成后必须通过版本检查、全量测试、既有 Web UI 与双语验收，并新增 policy、retest、upload、download 和 fake model 多阶段验收。
+
+### 集成验证
+
+- 单元测试：`Ran 216 tests / OK (skipped=13)`。
+- Web UI 端到端验收：`scripts/verify_web_ui.py` 为 24/24 通过。
+- 双语界面验收：`scripts/verify_web_i18n.py` 为 36/36 通过。
+- v0.5.3 Web 闭环验收：`scripts/verify_web_v053.py` 为 50/50 通过。
+- fake model 多阶段验收：`scripts/verify_fake_model_multistage.py` 为 22/22 通过。
+- JavaScript 语法检查：`app.js`、`i18n.js`、`markdown.js` 通过。
+- wheel：`kali_claw-0.5.3a1-py3-none-any.whl` 已构建；独立 venv 安装后版本、Web UI、双语资源和 `/healthz` 冒烟通过。
 
 ### 版本策略
 

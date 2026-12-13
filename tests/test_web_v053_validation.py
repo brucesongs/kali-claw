@@ -71,7 +71,7 @@ class VerifyWebV053Tests(unittest.TestCase):
         module = _load_script(WEB_SCRIPT, "verify_web_v053_contract")
         self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.3a1")
         self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.3-alpha")
-        self.assertEqual(module.POLICY_PATH, "/api/policy")
+        self.assertEqual(module.POLICY_PATH, "/api/projects/{project_id}/policy")
         self.assertEqual(module.RETESTS_PATH, "/api/projects/{project_id}/retests")
         self.assertEqual(
             module.REPORT_DOWNLOAD_PATH,

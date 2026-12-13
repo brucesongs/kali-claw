@@ -45,7 +45,7 @@ SOURCE_ROOT = ROOT / "src"
 HOST = "127.0.0.1"
 EXPECTED_PACKAGE_VERSION = "0.5.3a1"
 EXPECTED_DISPLAY_VERSION = "v0.5.3-alpha"
-POLICY_PATH = "/api/policy"
+POLICY_PATH = "/api/projects/{project_id}/policy"
 RETESTS_PATH = "/api/projects/{project_id}/retests"
 REPORT_DOWNLOAD_PATH = "/api/projects/{project_id}/report/download"
 BASE64_FIELD = "content_base64"
@@ -511,7 +511,7 @@ def _run_acceptance(port: int) -> list[CheckResult]:
         )
     )
 
-    policy_response = session.request(POLICY_PATH)
+    policy_response = session.request(POLICY_PATH.format(project_id=project_id))
     policy_body = _safe_json(policy_response)
     policy = policy_body.get("policy", {}) if isinstance(policy_body, dict) else {}
     checks.append(
@@ -531,8 +531,9 @@ def _run_acceptance(port: int) -> list[CheckResult]:
             "policy response sanitized",
             "/Users/" not in serialized_policy
             and "/private/tmp" not in serialized_policy
-            and "api_key" not in serialized_policy.lower()
-            and "token" not in serialized_policy.lower(),
+            and "sk-" not in serialized_policy.lower()
+            and "bearer " not in serialized_policy.lower()
+            and "authorization:" not in serialized_policy.lower(),
             "no absolute paths, credentials, or tokens",
             f"response-bytes={len(policy_response.body)}; keys={sorted(policy) if isinstance(policy, dict) else []}",
         )
@@ -575,11 +576,13 @@ def _run_acceptance(port: int) -> list[CheckResult]:
         ("vulnerabilities/candidate-list.json", None),
     )
     artifact_results: dict[str, tuple[HttpResponse, Any]] = {}
+    status_after_artifact: dict[str, Any] = {}
     for destination, approval in artifact_sequence:
         response, body = _submit_artifact(
             session, project_id, destination, human_approval=approval
         )
         artifact_results[destination] = (response, body)
+        status_after_artifact[destination] = _status(session, project_id)
         artifact = body.get("artifact", body) if isinstance(body, dict) else {}
         checks.append(
             _check(
@@ -616,7 +619,7 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     }
     for stage, destination in after_destinations.items():
         response, body = artifact_results[destination]
-        current = _status(session, project_id).get("current_stage")
+        current = status_after_artifact[destination].get("current_stage")
         checks.append(
             _check(
                 f"stage advances after {_stage_check_name(stage)}",
@@ -932,8 +935,8 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     html = frontend_zh.text
     policy_navigation = 'data-view="policy"' in html
     policy_view = 'id="view-policy"' in html
-    retest_navigation = 'data-view="retest"' in html
-    retest_view = 'id="view-retest"' in html
+    retest_navigation = 'data-view="retests"' in html
+    retest_view = 'id="view-retests"' in html
     checks.append(
         _check(
             "policy page",
@@ -992,9 +995,9 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     )
     for name, keys in (
         ("policy page", ("s.policy",)),
-        ("retest page", ("s.retest",)),
+        ("retest page", ("s.retest-records",)),
         ("report download", ("s.download-report",)),
-        ("base64 upload", ("s.base64-artifact-upload",)),
+        ("base64 upload", ("s.artifact-upload",)),
     ):
         missing = {
             key

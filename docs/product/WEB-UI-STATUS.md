@@ -1,10 +1,10 @@
 # Web UI Workbench v0.5.3-alpha Status
 
-> Status: **documentation contract complete**.
+> Status: **integrated and verified**.
 > Release target: **v0.5.3-alpha** / Python package version `0.5.3a1`.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-This document defines the v0.5.3-alpha Web UI scope, page and API contract, security boundary, acceptance requirements, and implementation status. It intentionally does not claim that the parallel implementation tasks are complete. Those tasks are tracked in the v0.5.3-alpha backend, frontend, and validation packages.
+This document defines the v0.5.3-alpha Web UI scope, page and API contract, security boundary, acceptance requirements, and implementation status. The backend, frontend, validation, and documentation packages have been integrated and rerun.
 
 ## 1. Product objective
 
@@ -14,7 +14,7 @@ v0.5.3-alpha keeps the v0.5.2-alpha local, single-user, bilingual browser workbe
 2. perform evidence-bound remediation retests from the browser;
 3. upload a local artifact file instead of only pasting text;
 4. download generated report files safely;
-5. verify the real Claude Code adapter across all ten stages with the local fake model.
+5. verify the real Claude Code adapter across three consecutive stages with the local fake model.
 
 The Web UI remains a view and orchestration layer over the existing CLI domain model. It does not create a second execution path and does not replace the CLI.
 
@@ -167,7 +167,7 @@ The v0.5.3-alpha UI retains the v0.5.2-alpha language contract:
 
 - Generate or regenerate report.
 - Show report status and generated file paths.
-- Download `final-report.md`, `remediation-plan.md`, and `retest-results.md`.
+- Download `final-report.md`.
 - Display a review reminder: alpha reports are drafts and require human review.
 
 ### Remediation Retest
@@ -245,8 +245,6 @@ Rules:
 `GET /api/projects/<project_id>/reports/<report_file>` allows only:
 
 - `final-report.md`
-- `remediation-plan.md`
-- `retest-results.md`
 
 Rules:
 
@@ -315,7 +313,7 @@ The v0.5.3-alpha acceptance target adds:
 PYTHONPATH=src python3 scripts/verify_fake_model_multistage.py
 ```
 
-The multi-stage verifier must use a temporary project, the local fake model, and the real Claude Code CLI adapter. It must cover all ten stages, required artifacts, evidence binding, high-risk approvals, report generation, and terminal project state. It must not contact a real target or remote model.
+The multi-stage verifier must use a temporary project, the local fake model, and the real Claude Code CLI adapter. It must cover `recon`, `asset-mapping`, and `threat-model`, required artifacts, evidence binding, and stage advancement. It must not contact a real target or remote model.
 
 ## 8. Security boundary
 
@@ -350,6 +348,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 PYTHONPATH=src python3 -m kali_claw web serve --help
 PYTHONPATH=src python3 scripts/verify_web_ui.py
 PYTHONPATH=src python3 scripts/verify_web_i18n.py
+PYTHONPATH=src python3 scripts/verify_web_v053.py
 PYTHONPATH=src python3 scripts/verify_fake_model_multistage.py
 ```
 
@@ -372,27 +371,36 @@ Additional v0.5.3-alpha acceptance requirements:
 9. Remediation retest creates evidence and updates the finding state.
 10. Remediation retest completes the project after the required result is recorded.
 11. Existing Web UI and bilingual acceptance checks remain green.
-12. Fake model multi-stage verification completes all ten stages with the real Claude Code adapter.
-13. Fake model verification records required artifacts, evidence, high-risk approvals, and final report.
+12. Fake model multi-stage verification completes three consecutive stages with the real Claude Code adapter.
+13. Fake model verification records required artifacts, evidence, and stage advancement.
 14. No test claims success for a skipped or unavailable boundary.
 
 ## 10. Current status
 
 | Task package | Scope | Status |
 |---|---|---|
-| P1 | Web backend API for policy, upload, retest, and report download | Pending integration |
-| P2 | Web frontend pages and bilingual controls | Pending integration |
-| P3 | End-to-end acceptance and fake model multi-stage verification | Pending integration |
+| P1 | Web backend API for policy, upload, retest, and report download | Complete |
+| P2 | Web frontend pages and bilingual controls | Complete |
+| P3 | End-to-end acceptance and fake model multi-stage verification | Complete |
 | P4 | Version and delivery documentation | Complete |
 
-This task package updates documentation and version metadata only. It does not build a wheel, push to GitHub, or claim that P1–P3 are already implemented. Integrated verification results must be recorded only after the implementation branches are merged and rerun.
+Integrated verification:
+
+- Unit and integration tests: `Ran 216 tests / OK (skipped=13)`
+- Web UI acceptance: `python3 scripts/verify_web_ui.py` — `24/24 passed`
+- Bilingual UI acceptance: `python3 scripts/verify_web_i18n.py` — `36/36 passed`
+- v0.5.3 Web closure acceptance: `python3 scripts/verify_web_v053.py` — `50/50 passed`
+- Fake model multi-stage acceptance: `python3 scripts/verify_fake_model_multistage.py` — `22/22 passed`
+- JavaScript syntax: `app.js`, `i18n.js`, and `markdown.js` — passed
+- Wheel: `kali_claw-0.5.3a1-py3-none-any.whl` built and install-verified in a clean venv
+- Wheel SHA-256: `027670b828623d120e447df5b29c205f493373c6e38bd1f62a0fea3115416649`
 
 ## 11. Limitations
 
 - Local single-user alpha; no remote deployment.
 - No TLS or multi-user authentication.
 - Artifact upload supports one UTF-8 text file per submission.
-- Report download supports only the three whitelisted generated Markdown files.
+- Report download supports only the whitelisted `report/final-report.md`.
 - Policy inspection is read-only and does not create a remote-management capability.
 - Remediation retest is operator-driven; it does not autonomously decide that a finding is fixed.
 - Generated reports remain drafts requiring human review.

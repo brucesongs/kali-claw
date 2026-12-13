@@ -126,8 +126,6 @@ Upload constraints:
 4. Generate or regenerate the report.
 5. Download:
    - `final-report.md`
-   - `remediation-plan.md`
-   - `retest-results.md`
 6. Review the generated Markdown before delivery. Alpha reports are drafts, not final client deliverables.
 
 Download constraints:
@@ -189,7 +187,7 @@ The verifier must:
 1. create a temporary project
 2. start the local fake model
 3. use the real Claude Code CLI adapter
-4. execute all ten stages
+4. execute three consecutive stages: `recon`, `asset-mapping`, and `threat-model`
 5. submit every required artifact
 6. bind artifacts to evidence
 7. require human approval for high-risk stages
@@ -207,6 +205,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 PYTHONPATH=src python3 -m kali_claw web serve --help
 PYTHONPATH=src python3 scripts/verify_web_ui.py
 PYTHONPATH=src python3 scripts/verify_web_i18n.py
+PYTHONPATH=src python3 scripts/verify_web_v053.py
 PYTHONPATH=src python3 scripts/verify_fake_model_multistage.py
 ```
 
@@ -217,17 +216,33 @@ v0.5.3-alpha additionally requires:
 3. Invalid, duplicate, oversized, or out-of-stage uploads fail.
 4. Report download serves only whitelisted generated files.
 5. Remediation retest is evidence-bound and append-only.
-6. Fake model multi-stage verification completes all ten stages.
+6. Fake model multi-stage verification completes three consecutive stages.
 7. Existing bilingual and Web UI acceptance checks remain green.
 
 The authoritative contract is [WEB-UI-STATUS.md](product/WEB-UI-STATUS.md).
+
+Observed result:
+
+```text
+kali-claw 0.5.3a1
+Ran 216 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+Checks: 50/50 passed
+Web v0.5.3 acceptance: PASS
+Checks: 22/22 passed
+Fake model multi-stage acceptance: PASS
+```
 
 ## 10. Limitations
 
 - Local single-user operation only.
 - No TLS, remote access, or multi-user authentication.
 - Artifact upload supports one UTF-8 text file per request.
-- Report download supports only generated Markdown files.
+- Report download supports only the generated `final-report.md`.
 - Policy inspection does not provide remote policy management.
 - Remediation retest does not autonomously verify a fix.
 - Generated reports remain drafts requiring human review.

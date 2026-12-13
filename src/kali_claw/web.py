@@ -47,7 +47,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.2-alpha"
+WEB_VERSION_TARGET = "v0.5.3-alpha"
 
 
 class WebError(ValueError):
@@ -772,17 +772,17 @@ class WebServer:
         self, project: Path, payload: Mapping[str, Any]
     ) -> ArtifactSubmitResult:
         has_content = "content" in payload
-        has_content_b64 = "content_b64" in payload
+        has_content_b64 = "content_base64" in payload or "content_b64" in payload
         if has_content and has_content_b64:
-            raise WebError("provide exactly one of content or content_b64")
+            raise WebError("provide exactly one of content or content_base64")
         if has_content_b64:
-            value = payload.get("content_b64")
+            value = payload.get("content_base64", payload.get("content_b64"))
             if not isinstance(value, str) or not value.strip():
-                raise WebError("content_b64 must be a non-empty base64 string")
+                raise WebError("content_base64 must be a non-empty base64 string")
             try:
                 content = base64.b64decode(value.strip(), validate=True)
             except (binascii.Error, ValueError) as exc:
-                raise WebError("content_b64 is not valid base64") from exc
+                raise WebError("content_base64 is not valid base64") from exc
             if not content:
                 raise WebError("artifact content cannot be empty")
             if len(content) > MAX_REQUEST_BYTES:
@@ -790,7 +790,7 @@ class WebServer:
         elif has_content:
             content = _string(payload, "content")
         else:
-            raise WebError("content or content_b64 is required")
+            raise WebError("content or content_base64 is required")
 
         return submit_artifact(
             project_path=project,
@@ -802,7 +802,18 @@ class WebServer:
         )
 
     def _run_retest(self, project: Path, payload: Mapping[str, Any]) -> RetestResult:
-        raw_output = _nonempty_text(payload, "raw_output")
+        if "raw_output_base64" in payload:
+            value = payload.get("raw_output_base64")
+            if not isinstance(value, str) or not value.strip():
+                raise WebError("raw_output_base64 must be a non-empty base64 string")
+            try:
+                raw_output = base64.b64decode(value.strip(), validate=True).decode("utf-8")
+            except (binascii.Error, ValueError, UnicodeDecodeError) as exc:
+                raise WebError("raw_output_base64 is not valid UTF-8 base64") from exc
+            if not raw_output.strip():
+                raise WebError("raw_output cannot be empty")
+        else:
+            raw_output = _nonempty_text(payload, "raw_output")
         operator = _string(payload, "operator", required=False) or "kali-claw"
         with tempfile.TemporaryDirectory(prefix="kali-claw-web-retest-") as directory:
             raw_output_path = Path(directory) / "raw-output.txt"
