@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import hmac
+import io
 import json
 import mimetypes
 import os
+import re
 import secrets
 import tempfile
 import threading
@@ -25,6 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import unquote, urlparse
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .agents import AGENT_ADAPTERS
 from .artifacts import ArtifactSubmitResult, submit_artifact
@@ -42,12 +46,26 @@ from .state import build_status, refresh_status
 
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
 MAX_BASE64_ARTIFACT_REQUEST_BYTES = 6 * 1024 * 1024
+MAX_BATCH_ARTIFACTS = 12
+MAX_BATCH_BASE64_ARTIFACT_REQUEST_BYTES = 68 * 1024 * 1024
+MAX_BATCH_ARTIFACT_BYTES = 4 * 1024 * 1024
 MAX_PROJECT_SCAN = 10_000
 MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 WEB_VERSION_TARGET = "v0.5.3-alpha"
+REPORT_BASE_FILES = (
+    "final-report.md",
+    "executive-summary.md",
+    "scope-and-methodology.md",
+    "findings-summary.md",
+    "evidence-index.md",
+    "artifact-trail.md",
+    "remediation-plan.md",
+    "retest-results.md",
+)
+TECHNICAL_REPORT_PATTERN = re.compile(r"^F-[0-9]{4,}\.md$")
 
 
 class WebError(ValueError):
@@ -81,6 +99,27 @@ class WebFileResponse:
     body: bytes
     content_type: str
     filename: str
+
+
+@dataclass(frozen=True)
+class BatchArtifactItem:
+    """One decoded item from a transactional artifact batch request."""
+
+    index: int
+    stage: str
+    destination: str
+    content: bytes
+    human_approval: str | None
+
+
+@dataclass(frozen=True)
+class BatchItemError:
+    """A per-item validation failure that must not mutate the project."""
+
+    index: int
+    stage: str | None
+    destination: str | None
+    error: str
 
 
 def _utc_now() -> datetime:
@@ -149,9 +188,22 @@ class WebServer:
         self._jobs: dict[str, AgentJob] = {}
         self._jobs_lock = threading.Lock()
         self._job_threads: dict[str, threading.Thread] = {}
+        self._project_locks: dict[str, threading.RLock] = {}
+        self._project_locks_lock = threading.Lock()
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self._handler_class = self._build_handler()
+
+    def _project_write_lock(self, project_path: Path) -> threading.RLock:
+        """Return a per-project lock so transactional writes cannot interleave."""
+
+        key = str(project_path.resolve())
+        with self._project_locks_lock:
+            lock = self._project_locks.get(key)
+            if lock is None:
+                lock = threading.RLock()
+                self._project_locks[key] = lock
+            return lock
 
     @property
     def url(self) -> str:
@@ -390,6 +442,33 @@ class WebServer:
             if action == "retests":
                 project = self._project_path(project_id)
                 return 200, {"retests": list_retests(project)}, None
+            if action == "reports":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                reports = self._report_records(project)
+                return (
+                    200,
+                    {
+                        "project_id": project_id,
+                        "count": len(reports),
+                        "reports": reports,
+                    },
+                    None,
+                )
+            if action == "reports/download":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                return 200, self._reports_zip_download(project), None
+            if action.startswith("reports/"):
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                filename = action[len("reports/") :]
+                if not filename:
+                    raise _HTTPError(404, "report file not found")
+                project = self._project_path(project_id)
+                return 200, self._report_file_download(project, filename), None
             if action == "report/download":
                 if self._session_from_cookie(headers.get("Cookie")) is None:
                     raise _HTTPError(401, "Web workbench session is required")
@@ -417,10 +496,15 @@ class WebServer:
         artifact_route = path.startswith("/api/projects/") and path.endswith(
             "/artifacts"
         )
+        batch_artifact_route = path.startswith("/api/projects/") and path.endswith(
+            "/artifacts/batch"
+        )
         payload = self._read_json(
             handler,
             max_bytes=(
-                MAX_BASE64_ARTIFACT_REQUEST_BYTES
+                MAX_BATCH_BASE64_ARTIFACT_REQUEST_BYTES
+                if batch_artifact_route
+                else MAX_BASE64_ARTIFACT_REQUEST_BYTES
                 if artifact_route
                 else MAX_REQUEST_BYTES
             ),
@@ -451,24 +535,32 @@ class WebServer:
                     target, project_document["target"]["assets"]
                 ),
             }
+        if action == "artifacts/batch":
+            batch = self._submit_artifact_batch(project, payload)
+            refresh_status(project)
+            status_code = 201 if batch["status"] == "succeeded" else 207
+            return status_code, {"batch": batch}
         if action == "artifacts":
-            submitted = self._submit_artifact(project, payload)
+            with self._project_write_lock(project):
+                submitted = self._submit_artifact(project, payload)
             refresh_status(project)
             return 201, {"artifact": asdict(submitted)}
         if action == "findings":
-            finding = FindingRegistry(project).add_finding(
-                title=_string(payload, "title"),
-                risk=_string(payload, "risk"),
-                asset=_string(payload, "asset"),
-                skill=_string(payload, "skill"),
-                evidence_ids=_string_list(payload, "evidence_ids"),
-                status=_string(payload, "status", required=False) or "candidate",
-                description=_string(payload, "description", required=False),
-            )
+            with self._project_write_lock(project):
+                finding = FindingRegistry(project).add_finding(
+                    title=_string(payload, "title"),
+                    risk=_string(payload, "risk"),
+                    asset=_string(payload, "asset"),
+                    skill=_string(payload, "skill"),
+                    evidence_ids=_string_list(payload, "evidence_ids"),
+                    status=_string(payload, "status", required=False) or "candidate",
+                    description=_string(payload, "description", required=False),
+                )
             refresh_status(project)
             return 201, {"finding": finding}
         if action in {"report/generate", "report", "reports"}:
-            generated = generate_report(project)
+            with self._project_write_lock(project):
+                generated = generate_report(project)
             refresh_status(project)
             markdown = generated.final_report.read_text(encoding="utf-8")
             report_path = _relative_project_path(project, generated.final_report)
@@ -507,7 +599,8 @@ class WebServer:
             return 202, {"job": self._job_summary(job)}
 
         if action == "retests":
-            result = self._run_retest(project, payload)
+            with self._project_write_lock(project):
+                result = self._run_retest(project, payload)
             return 201, {
                 "retest": {
                     "retest_id": result.retest_id,
@@ -768,6 +861,387 @@ class WebServer:
         ).human_approval_required
         return document
 
+    def _decode_batch_artifacts(
+        self, payload: Mapping[str, Any]
+    ) -> tuple[list[BatchArtifactItem], list[BatchItemError]]:
+        value = payload.get("artifacts")
+        if not isinstance(value, list):
+            raise WebError("artifacts must be an array")
+        if not value:
+            raise WebError("artifacts cannot be empty")
+        if len(value) > MAX_BATCH_ARTIFACTS:
+            raise WebError(
+                f"artifacts cannot contain more than {MAX_BATCH_ARTIFACTS} items"
+            )
+
+        items: list[BatchArtifactItem] = []
+        errors: list[BatchItemError] = []
+        for index, item in enumerate(value):
+            stage = item.get("stage") if isinstance(item, dict) else None
+            destination = item.get("destination") if isinstance(item, dict) else None
+            stage = stage.strip() if isinstance(stage, str) else None
+            destination = destination.strip() if isinstance(destination, str) else None
+            try:
+                if not isinstance(item, dict):
+                    raise WebError("each artifact must be a JSON object")
+                if "content" in item or "content_b64" in item:
+                    raise WebError("batch artifacts require content_base64")
+                encoded = item.get("content_base64")
+                if not isinstance(encoded, str) or not encoded.strip():
+                    raise WebError("content_base64 must be a non-empty base64 string")
+                try:
+                    content = base64.b64decode(encoded.strip(), validate=True)
+                except (binascii.Error, ValueError) as exc:
+                    raise WebError("content_base64 is not valid base64") from exc
+                if not content:
+                    raise WebError("artifact content cannot be empty")
+                if len(content) > MAX_BATCH_ARTIFACT_BYTES:
+                    raise WebError("artifact content exceeds the 4 MiB limit")
+                stage = _string(item, "stage")
+                destination = _string(item, "destination")
+                approval = _string(item, "human_approval", required=False) or None
+                if stage in HIGH_RISK_STAGES and not approval:
+                    raise WebError(
+                        "human approval is required for exploitation and post-exploitation"
+                    )
+                items.append(
+                    BatchArtifactItem(
+                        index=index,
+                        stage=stage,
+                        destination=destination,
+                        content=content,
+                        human_approval=approval,
+                    )
+                )
+            except WebError as exc:
+                errors.append(
+                    BatchItemError(
+                        index=index,
+                        stage=stage,
+                        destination=destination,
+                        error=str(exc),
+                    )
+                )
+        return items, errors
+
+    def _batch_plan_error(
+        self, project: Path, items: list[BatchArtifactItem]
+    ) -> BatchItemError | None:
+        status = build_status(project)
+        if status.current_stage is None:
+            first = items[0]
+            return BatchItemError(
+                index=first.index,
+                stage=first.stage,
+                destination=first.destination,
+                error="project has no remaining brokered stage artifacts",
+            )
+
+        workflow = list(STAGE_REQUIREMENTS)
+        expected = status.current_stage
+        supplied: set[str] = set()
+        for item in items:
+            if not expected:
+                return BatchItemError(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "project has no remaining brokered stage artifacts",
+                )
+            if item.stage not in STAGE_REQUIREMENTS:
+                return BatchItemError(
+                    item.index, item.stage, item.destination, "unknown workflow stage"
+                )
+            if item.stage in {"project-scope", "evidence-reporting"}:
+                return BatchItemError(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "stage artifacts are generated by the workbench",
+                )
+            if item.destination not in STAGE_REQUIREMENTS[item.stage]:
+                return BatchItemError(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "destination is not a required artifact for the stage",
+                )
+            if item.destination in supplied:
+                return BatchItemError(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "duplicate artifact destination in batch",
+                )
+            if (project / item.destination).exists():
+                return BatchItemError(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "artifact already exists and cannot be replaced",
+                )
+
+            item_index = workflow.index(item.stage)
+            expected_index = workflow.index(expected)
+            if item_index < expected_index:
+                return BatchItemError(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    f"stage out of order: requested {item.stage}, current stage is {expected}",
+                )
+            while expected != item.stage:
+                missing = [
+                    path
+                    for path in STAGE_REQUIREMENTS[expected]
+                    if path not in supplied and not (project / path).is_file()
+                ]
+                if missing:
+                    return BatchItemError(
+                        item.index,
+                        item.stage,
+                        item.destination,
+                        f"batch skips required artifacts for {expected}: {', '.join(missing)}",
+                    )
+                expected = workflow[workflow.index(expected) + 1]
+
+            supplied.add(item.destination)
+            while expected in STAGE_REQUIREMENTS and all(
+                path in supplied or (project / path).is_file()
+                for path in STAGE_REQUIREMENTS[expected]
+            ):
+                next_index = workflow.index(expected) + 1
+                if next_index >= len(workflow):
+                    expected = ""
+                    break
+                expected = workflow[next_index]
+        return None
+
+    @staticmethod
+    def _batch_result_record(
+        index: int,
+        stage: str | None,
+        destination: str | None,
+        status: str,
+        *,
+        error: str | None = None,
+        artifact: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        record: dict[str, Any] = {
+            "index": index,
+            "stage": stage,
+            "destination": destination,
+            "status": status,
+        }
+        if error is not None:
+            record["error"] = error
+        if artifact is not None:
+            record["artifact"] = artifact
+        return record
+
+    @staticmethod
+    def _batch_error_record(error: BatchItemError) -> dict[str, Any]:
+        return WebServer._batch_result_record(
+            error.index,
+            error.stage,
+            error.destination,
+            "failed",
+            error=error.error,
+        )
+
+    @staticmethod
+    def _batch_counts(results: list[dict[str, Any]]) -> dict[str, int]:
+        statuses = ("submitted", "rolled_back", "failed", "not_submitted")
+        return {
+            status: sum(record["status"] == status for record in results)
+            for status in statuses
+        }
+
+    @staticmethod
+    def _restore_evidence_index(
+        project: Path, backup: bytes | None, index_path: Path
+    ) -> list[str]:
+        errors: list[str] = []
+        try:
+            if backup is None:
+                index_path.unlink(missing_ok=True)
+                return errors
+            file_descriptor, temporary_name = tempfile.mkstemp(
+                dir=index_path.parent,
+                prefix=".evidence-index.rollback.",
+                suffix=".tmp",
+            )
+            temporary_path = Path(temporary_name)
+            try:
+                with os.fdopen(file_descriptor, "wb") as handle:
+                    handle.write(backup)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(temporary_path, index_path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+        except OSError as exc:
+            errors.append(f"evidence index rollback failed: {exc}")
+        return errors
+
+    def _rollback_batch(
+        self,
+        project: Path,
+        submitted: list[tuple[BatchArtifactItem, ArtifactSubmitResult]],
+        evidence_backup: bytes | None,
+    ) -> list[str]:
+        errors: list[str] = []
+        for item, result in reversed(submitted):
+            target = project / item.destination
+            try:
+                if target.is_file():
+                    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+                    if f"sha256:{digest}" == result.sha256:
+                        target.unlink()
+                    else:
+                        errors.append(
+                            f"artifact hash changed during rollback: {item.destination}"
+                        )
+            except OSError as exc:
+                errors.append(f"artifact rollback failed: {item.destination}: {exc}")
+        errors.extend(
+            self._restore_evidence_index(
+                project,
+                evidence_backup,
+                project / "evidence" / "evidence-index.json",
+            )
+        )
+        return errors
+
+    def _submit_artifact_batch(
+        self, project: Path, payload: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        items, errors = self._decode_batch_artifacts(payload)
+        if errors:
+            error_indexes = {error.index for error in errors}
+            results = [self._batch_error_record(error) for error in errors]
+            results.extend(
+                self._batch_result_record(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "not_submitted",
+                )
+                for item in items
+                if item.index not in error_indexes
+            )
+            results = sorted(results, key=lambda record: record["index"])
+            return {
+                "status": "failed",
+                "counts": self._batch_counts(results),
+                "results": results,
+            }
+
+        plan_error = self._batch_plan_error(project, items)
+        if plan_error is not None:
+            plan_error = BatchItemError(
+                plan_error.index,
+                plan_error.stage,
+                plan_error.destination,
+                self._sanitize_error(plan_error.error),
+            )
+            results = [self._batch_error_record(plan_error)]
+            results.extend(
+                self._batch_result_record(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "not_submitted",
+                )
+                for item in items
+                if item.index != plan_error.index
+            )
+            results = sorted(results, key=lambda record: record["index"])
+            return {
+                "status": "failed",
+                "counts": self._batch_counts(results),
+                "results": results,
+            }
+
+        with self._project_write_lock(project):
+            index_path = project / "evidence" / "evidence-index.json"
+            evidence_backup = index_path.read_bytes() if index_path.is_file() else None
+            submitted: list[tuple[BatchArtifactItem, ArtifactSubmitResult]] = []
+            for item in items:
+                try:
+                    result = submit_artifact(
+                        project_path=project,
+                        stage=item.stage,
+                        destination=item.destination,
+                        content=item.content,
+                        content_file=None,
+                        human_approval=item.human_approval,
+                    )
+                except Exception as exc:
+                    rollback_errors = self._rollback_batch(
+                        project, submitted, evidence_backup
+                    )
+                    rollback_status = "failed" if rollback_errors else "complete"
+                    error = self._sanitize_error(str(exc))
+                    if rollback_errors:
+                        error = self._sanitize_error(
+                            f"{error}; rollback failed: {'; '.join(rollback_errors)}"
+                        )
+                    results = [
+                        self._batch_result_record(
+                            prior_item.index,
+                            prior_item.stage,
+                            prior_item.destination,
+                            "rolled_back",
+                            artifact=asdict(prior_result),
+                        )
+                        for prior_item, prior_result in submitted
+                    ]
+                    results.append(
+                        self._batch_result_record(
+                            item.index,
+                            item.stage,
+                            item.destination,
+                            "failed",
+                            error=error,
+                        )
+                    )
+                    processed_indexes = {record["index"] for record in results}
+                    results.extend(
+                        self._batch_result_record(
+                            later.index,
+                            later.stage,
+                            later.destination,
+                            "not_submitted",
+                        )
+                        for later in items
+                        if later.index not in processed_indexes
+                    )
+                    results = sorted(results, key=lambda record: record["index"])
+                    return {
+                        "status": "failed",
+                        "rollback_status": rollback_status,
+                        "counts": self._batch_counts(results),
+                        "results": results,
+                    }
+                submitted.append((item, result))
+
+            results = [
+                self._batch_result_record(
+                    item.index,
+                    item.stage,
+                    item.destination,
+                    "submitted",
+                    artifact=asdict(result),
+                )
+                for item, result in submitted
+            ]
+            return {
+                "status": "succeeded",
+                "counts": self._batch_counts(results),
+                "results": results,
+            }
+
     def _submit_artifact(
         self, project: Path, payload: Mapping[str, Any]
     ) -> ArtifactSubmitResult:
@@ -792,14 +1266,16 @@ class WebServer:
         else:
             raise WebError("content or content_base64 is required")
 
-        return submit_artifact(
-            project_path=project,
-            stage=_string(payload, "stage"),
-            destination=_string(payload, "destination"),
-            content=content,
-            content_file=None,
-            human_approval=_string(payload, "human_approval", required=False) or None,
-        )
+        with self._project_write_lock(project):
+            return submit_artifact(
+                project_path=project,
+                stage=_string(payload, "stage"),
+                destination=_string(payload, "destination"),
+                content=content,
+                content_file=None,
+                human_approval=_string(payload, "human_approval", required=False)
+                or None,
+            )
 
     def _run_retest(self, project: Path, payload: Mapping[str, Any]) -> RetestResult:
         if "raw_output_base64" in payload:
@@ -807,7 +1283,9 @@ class WebServer:
             if not isinstance(value, str) or not value.strip():
                 raise WebError("raw_output_base64 must be a non-empty base64 string")
             try:
-                raw_output = base64.b64decode(value.strip(), validate=True).decode("utf-8")
+                raw_output = base64.b64decode(value.strip(), validate=True).decode(
+                    "utf-8"
+                )
             except (binascii.Error, ValueError, UnicodeDecodeError) as exc:
                 raise WebError("raw_output_base64 is not valid UTF-8 base64") from exc
             if not raw_output.strip():
@@ -818,14 +1296,15 @@ class WebServer:
         with tempfile.TemporaryDirectory(prefix="kali-claw-web-retest-") as directory:
             raw_output_path = Path(directory) / "raw-output.txt"
             raw_output_path.write_text(raw_output, encoding="utf-8")
-            return run_retest(
-                project_path=project,
-                finding_id=_string(payload, "finding_id"),
-                verdict=_string(payload, "verdict"),
-                result_summary=_nonempty_text(payload, "result_summary"),
-                raw_output_file=raw_output_path,
-                operator=operator,
-            )
+            with self._project_write_lock(project):
+                return run_retest(
+                    project_path=project,
+                    finding_id=_string(payload, "finding_id"),
+                    verdict=_string(payload, "verdict"),
+                    result_summary=_nonempty_text(payload, "result_summary"),
+                    raw_output_file=raw_output_path,
+                    operator=operator,
+                )
 
     def _final_report_download(self, project: Path) -> WebFileResponse:
         report_path = project / "report" / "final-report.md"
@@ -840,6 +1319,83 @@ class WebServer:
             body=resolved.read_bytes(),
             content_type="text/markdown; charset=utf-8",
             filename="final-report.md",
+        )
+
+    def _report_records(self, project: Path) -> list[dict[str, Any]]:
+        project_root = project.resolve()
+        report_dir = project / "report"
+        candidates: list[Path] = [report_dir / name for name in REPORT_BASE_FILES]
+        technical_dir = report_dir / "technical-findings"
+        if technical_dir.is_dir():
+            candidates.extend(
+                path
+                for path in sorted(technical_dir.iterdir())
+                if path.is_file() and TECHNICAL_REPORT_PATTERN.match(path.name)
+            )
+
+        records: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for candidate in candidates:
+            relative = candidate.relative_to(project).as_posix()
+            if relative in seen:
+                continue
+            resolved = candidate.resolve()
+            if (
+                not resolved.is_file()
+                or resolved.stat().st_size == 0
+                or project_root not in resolved.parents
+            ):
+                continue
+            seen.add(relative)
+            digest = hashlib.sha256(resolved.read_bytes()).hexdigest()
+            records.append(
+                {
+                    "path": relative,
+                    "filename": resolved.name,
+                    "size_bytes": resolved.stat().st_size,
+                    "sha256": f"sha256:{digest}",
+                }
+            )
+        return records
+
+    def _report_file_download(self, project: Path, filename: str) -> WebFileResponse:
+        records = self._report_records(project)
+        record = next(
+            (
+                item
+                for item in records
+                if item["path"] == filename or item["path"] == f"report/{filename}"
+            ),
+            None,
+        )
+        if record is None:
+            raise _HTTPError(404, "report file not found")
+        resolved = (project / str(record["path"])).resolve()
+        return WebFileResponse(
+            body=resolved.read_bytes(),
+            content_type="text/markdown; charset=utf-8",
+            filename=str(record["filename"]),
+        )
+
+    def _reports_zip_download(self, project: Path) -> WebFileResponse:
+        records = self._report_records(project)
+        if not records:
+            raise _HTTPError(404, "reports are not ready")
+        buffer = io.BytesIO()
+        with ZipFile(buffer, "w", compression=ZIP_DEFLATED) as archive:
+            for record in records:
+                path = project / str(record["path"])
+                info = ZipInfo(
+                    filename=str(record["path"]),
+                    date_time=(1980, 1, 1, 0, 0, 0),
+                )
+                info.compress_type = ZIP_DEFLATED
+                info.external_attr = 0o644 << 16
+                archive.writestr(info, path.read_bytes())
+        return WebFileResponse(
+            body=buffer.getvalue(),
+            content_type="application/zip",
+            filename="kali-claw-reports.zip",
         )
 
     def _submit_agent_job(
@@ -904,17 +1460,18 @@ class WebServer:
             job.status = "running"
             job.updated_at = _iso_now()
         try:
-            result = run_stage(
-                project_path=project,
-                stage=job.stage,
-                agent_name=job.agent,
-                skill=_string(payload, "skill", required=False) or None,
-                target=_string(payload, "target", required=False) or None,
-                timeout_seconds=int(payload.get("timeout_seconds", 1800)),
-                human_approval=_string(payload, "human_approval", required=False)
-                or None,
-                policy=build_policy(),
-            )
+            with self._project_write_lock(project):
+                result = run_stage(
+                    project_path=project,
+                    stage=job.stage,
+                    agent_name=job.agent,
+                    skill=_string(payload, "skill", required=False) or None,
+                    target=_string(payload, "target", required=False) or None,
+                    timeout_seconds=int(payload.get("timeout_seconds", 1800)),
+                    human_approval=_string(payload, "human_approval", required=False)
+                    or None,
+                    policy=build_policy(),
+                )
             serialized = asdict(result)
             serialized["project_status"] = result.project_status.to_dict()
             with self._jobs_lock:
