@@ -27,6 +27,7 @@ from .scope import is_target_in_scope
 from .stage_runner import StageRunError, run_stage
 from .state import ProjectStatusSnapshot, refresh_status
 from .tools import ToolRunError, run_tool
+from .web import WebServer
 
 
 class CLIError(RuntimeError):
@@ -351,6 +352,20 @@ def build_parser() -> argparse.ArgumentParser:
     fake_model_serve.add_argument(
         "--model-name", default="fake-model", help="Model name returned in fake API responses"
     )
+
+    web = commands.add_parser("web", help="Operate the local Web workbench")
+    web_commands = web.add_subparsers(dest="web_command", required=True)
+    web_serve = web_commands.add_parser("serve", help="Serve the local Web workbench API")
+    web_serve.add_argument("--root", default=".", help="Project workspace root")
+    web_serve.add_argument(
+        "--project-root",
+        default=None,
+        help="Alias for --root",
+    )
+    web_serve.add_argument(
+        "--host", default="127.0.0.1", help="Loopback bind address (default: 127.0.0.1)"
+    )
+    web_serve.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
 
     return parser
 
@@ -688,6 +703,38 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                             "api_key_env": "ANTHROPIC_API_KEY",
                             "model_name": args.model_name,
                             "purpose": "local deterministic integration testing only",
+                        },
+                        ensure_ascii=False,
+                        sort_keys=True,
+                    ),
+                    flush=True,
+                )
+                try:
+                    server.wait()
+                except KeyboardInterrupt:
+                    pass
+                finally:
+                    server.stop()
+                return 0
+
+        if args.top_command == "web":
+            if args.web_command == "serve":
+                if args.host not in {"127.0.0.1", "localhost", "::1"}:
+                    raise CLIError("Web workbench may only bind to a loopback host")
+                server = WebServer(
+                    root=args.project_root or args.root,
+                    host=args.host,
+                    port=args.port,
+                )
+                try:
+                    base_url = server.start()
+                except OSError as exc:
+                    raise CLIError(f"Web workbench could not bind: {exc}") from exc
+                print(
+                    json.dumps(
+                        {
+                            "base_url": base_url,
+                            "purpose": "local same-origin workbench API only",
                         },
                         ensure_ascii=False,
                         sort_keys=True,

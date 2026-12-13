@@ -1,10 +1,16 @@
-# 全流程工作台 v0.5.0-alpha 实施状态
+# 全流程工作台实施状态
 
 > 更新日期：2026-12-13
 
-## 0. v0.5.0-alpha 发布状态
+## 0. 当前版本
 
-当前版本：`v0.5.0-alpha` / Python package version `0.5.0a1`。
+当前目标版本：`v0.5.1-alpha` / Python package version `0.5.1a1`。
+
+Web UI v0.5.1-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位，例如 `v0.5.1-alpha → v0.5.2-alpha`。
+
+## 0.1. v0.5.0-alpha 发布状态
+
+历史版本：`v0.5.0-alpha` / Python package version `0.5.0a1`。
 
 已收口：
 
@@ -600,20 +606,20 @@ report/
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-结果（2026-12-12 发布验证）：
+结果（2026-12-13 发布验证）：
 
 ```text
-Ran 159 tests
+Ran 179 tests
 OK (skipped=13)
 ```
 
-说明：9 个测试因当前执行环境禁止绑定回环端口而 skipped；发布文档不把它们计为 passed。
+说明：13 个测试因当前执行环境限制而 skipped；发布文档不把它们计为 passed。
 
 打包冒烟：
 
-- `pyproject.toml` 定义 `kali-claw` console script
-- 历史版本 wheel 构建与独立 venv 安装通过
-- 2026-12-12 会话网络受限，无法在线解析 setuptools；本次未重复打包冒烟
+- `pyproject.toml` 定义 `kali-claw` console script 并包含 `web_static` package data
+- `kali_claw-0.5.1a1-py3-none-any.whl` 构建通过
+- 独立 venv 安装后 `kali-claw --version`、`web --help`、`/healthz`、前端 HTML 和静态资源加载通过
 
 端到端 Stub 冒烟（2026-12-12 发布验证）：
 

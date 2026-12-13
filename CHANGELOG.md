@@ -2,6 +2,59 @@
 
 All notable changes to kali-claw are documented in this file.
 
+## v0.5.1-alpha (2026-12-13) — Web UI 工作台 Alpha 🖥️
+
+### 新增
+
+- 新增本机 Web UI 工作台：`kali-claw web serve`，默认绑定 `127.0.0.1`，单用户、单工作区、单会话。
+- 新增浏览器页面：Dashboard、Project Overview、Stage Board、Scope、Evidence、Artifact、Finding、Report、Agent Run。
+- 新增本机 same-origin JSON API，覆盖 session、projects、stages、agents、jobs、scope check、artifacts、evidence、findings 与 report。
+- Web UI 继续复用既有 CLI 领域层，不新增第二套执行路径。
+- 保持 artifact broker、append-only evidence、evidence-bound finding、高风险人工审批和外部 agent 边界不变。
+- 新增 v0.5.1-alpha 快速开始、产品使用手册、Web UI 状态文档和发布说明。
+
+### 安全边界
+
+- 默认仅 loopback，非 loopback 绑定 fail closed。
+- 状态变更请求必须携带本地 session cookie 与 CSRF token；session 12 小时后过期，不启用 CORS。
+- JSON 请求体限制 4 MiB；工作区扫描限制 10,000 个目录；活动 agent 任务最多 4 个。
+- 浏览器不执行 raw shell 命令，不直接连接目标系统。
+- 不在浏览器存储 API key 或 token。
+- 不提供远程访问、TLS、多用户认证或团队协作。
+- `exploitation` / `post-exploitation` 仍必须携带人工审批引用。
+- 服务器日志不记录请求体中的敏感内容。
+
+### 文档
+
+- 新增 [QUICKSTART-v0.5.1-alpha](docs/QUICKSTART-v0.5.1-alpha.md)。
+- 新增 [USER-GUIDE-v0.5.1-alpha](docs/USER-GUIDE-v0.5.1-alpha.md)。
+- 新增 [WEB-UI-STATUS](docs/product/WEB-UI-STATUS.md)。
+- 新增 [RELEASE-v0.5.1-alpha](docs/releases/RELEASE-v0.5.1-alpha.md)。
+- 更新 [README](README.md)、[产品文档索引](docs/product/README.md) 与发布索引。
+
+### 版本策略
+
+- 自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位：`v0.5.1-alpha → v0.5.2-alpha → v0.5.3-alpha`。
+- Python package version 同步使用 `a1` 后缀：`0.5.1a1 → 0.5.2a1 → 0.5.3a1`。
+
+### 验证
+
+- 单元测试：`Ran 179 tests / OK (skipped=13)`。
+- Web UI 端到端验收：`scripts/verify_web_ui.py` 为 24/24 通过。
+- `node --check`：`app.js` 与 `markdown.js` 通过。
+- wheel：`kali_claw-0.5.1a1-py3-none-any.whl` 已构建；独立 venv 安装后版本、Web UI、静态资源和 `/healthz` 冒烟通过。
+
+### 已知限制
+
+- Web UI 仍为 alpha，本机单用户，不支持远程部署。
+- 不支持多项目同时编辑；一次只选择一个项目。
+- 不支持历史 evidence 或 artifact 编辑。
+- 整改复测与策略查看仍需使用 CLI。
+- 报告仍为 draft，需人工审核后才能作为正式交付物。
+- 外部 agent 的平台沙箱限制与 v0.5.0-alpha 保持一致。
+
+---
+
 ## v0.5.0-alpha (2026-12-12) — 全流程工作台 Alpha 🧭
 
 ### 产品定位

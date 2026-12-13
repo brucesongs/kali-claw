@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.0-alpha** (2026-12-12) — **全流程工作台 Alpha：10 阶段 artifact 状态机、append-only evidence、目标感知 skill 选择、外部 agent 边界、artifact broker、draft report 与 remediation retest**。详见 [RELEASE-v0.5.0-alpha.md](docs/releases/RELEASE-v0.5.0-alpha.md)。
+> **Current Version**: **v0.5.1-alpha** (2026-12-13) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面**。详见 [RELEASE-v0.5.1-alpha.md](docs/releases/RELEASE-v0.5.1-alpha.md)。
 >
-> Alpha 说明：本版本已完成本地 wheel 构建与独立 venv 安装冒烟，wheel 已上传 GitHub Release，但尚未发布到 PyPI；`stub` 产物是流程验证占位符，不是安全结论。使用手册见 [USER-GUIDE-v0.5.0-alpha.md](docs/USER-GUIDE-v0.5.0-alpha.md)，快速开始见 [QUICKSTART-v0.5.0.md](docs/QUICKSTART-v0.5.0.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、沙箱和人工审批。使用手册见 [USER-GUIDE-v0.5.1-alpha.md](docs/USER-GUIDE-v0.5.1-alpha.md)，快速开始见 [QUICKSTART-v0.5.1-alpha.md](docs/QUICKSTART-v0.5.1-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,16 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.1-alpha
+
+v0.5.1-alpha adds a local browser workbench on top of the CLI domain model. It binds to loopback by default, serves one workspace root per session and allows one project to be selected at a time, and exposes dashboard, project overview, stage board, scope, evidence, artifact, finding, report, and agent-run pages:
+
+```bash
+PYTHONPATH=src python3 -m kali_claw web serve --root . --host 127.0.0.1 --port 8765
+```
+
+Open `http://127.0.0.1:8765/`. The Web UI does not execute raw shell commands from the browser, does not contact the target directly, and does not store API keys in browser storage. See [QUICKSTART-v0.5.1-alpha.md](docs/QUICKSTART-v0.5.1-alpha.md), [USER-GUIDE-v0.5.1-alpha.md](docs/USER-GUIDE-v0.5.1-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Workbench CLI v0.5.0-alpha
 
@@ -52,7 +62,7 @@ Acceptance and limitations:
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-Observed release result: `Ran 159 tests / OK (skipped=13)`. `scripts/verify_delivery.py` reports `21/21 passed`; the integrated fake-model CLI path reports `11/11 passed`; the macOS boundary verifier reports `16/16 passed` outside the nested sandbox. See [QUICKSTART-v0.5.0.md](docs/QUICKSTART-v0.5.0.md), [WORKBENCH-MVP-STATUS.md](docs/product/WORKBENCH-MVP-STATUS.md), and [ALPHA-SPRINT-PLAN.md](docs/product/ALPHA-SPRINT-PLAN.md).
+Observed v0.5.1-alpha result: `Ran 179 tests / OK (skipped=13)` and `scripts/verify_web_ui.py` reports `24/24 passed`. The v0.5.0 gates remain green: `verify_delivery.py` is `21/21`, the integrated fake-model CLI path is `11/11`, and the macOS boundary verifier is `16/16` outside the nested sandbox. See [QUICKSTART-v0.5.1-alpha.md](docs/QUICKSTART-v0.5.1-alpha.md), [USER-GUIDE-v0.5.1-alpha.md](docs/USER-GUIDE-v0.5.1-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 - **139 Security Skill Domains** — From OSINT and web exploitation to cloud security + cloud-identity (Entra ID/Okta/Auth0), AI/LLM security (LLM red team + AI agent security + agentic pentest), exploit development, hardware/embedded systems, Bluetooth/RFID/NFC, SCADA/ICS, firmware reverse engineering, VoIP/SIP, database attacks, Active Directory/LDAP attacks, anti-forensics, username-based OSINT dossier generation (Maigret), dark-web intelligence, threat hunting + defensive deception (honeypots) + detection engineering, blockchain/Web3 security, payment security (PCI-DSS), Kubernetes red team, secret-management attack (SAST/secrets), IoT application-layer pentest, physical security testing (locks/badges/USB weapons), quantum/post-quantum/national crypto attacks, deep phishing infrastructure (AiTM/gateway bypass), 5G telecom attack (PFCP/GTP/IMSI catchers/O-RAN), automotive vehicle security (CAN/UDS/key fobs/EV charging), mobile app instrumentation (Frida/Objection/r2frida), cloud-native vulnerability research (CVE methodology/PoC reproduction/nuclei templates), macOS security (SIP/TCC/ESF/Keychain/Apple Silicon), UAV/drone security (MAVLink/PX4/GPS spoofing/DroneID), game anti-cheat bypass (EAC/BattlEye/Vanguard/BYOVD), mainframe security (z/OS/RACF/CICS/DB2/JES2), ICS fieldbus attack (Profibus/DNP3/IEC 61850/IEC 60870-5/EtherCAT/PROFINET), HF/VHF radio attack (ADS-B/AIS/ACARS/POCSAG/APRS), blockchain L2 attack (Lightning Network/Optimism/Arbitrum/zkSync/cross-chain bridges), embedded RTOS security (VxWorks/QNX/FreeRTOS/ThreadX/Zephyr), storage/SAN attack (iSCSI/FC/NFSv4/SMB3/S3/NetApp/Dell EMC/QNAP), hypervisor introspection (VMware ESXi/Hyper-V/KVM/Xen/LibVMI/DRAKVUF/VENOM), satellite/LEO security (Starlink/Iridium/Viasat KA-SAT/DVB-S2/VSAT), AD CS abuse (ESC1-ESC15/PetitPotam/Certifried/Certipy), CI/CD supply chain attack (Jenkins/GitLab CI/GitHub Actions/xz-utils/SolarWinds), PAM privilege attack (CyberArk/BeyondTrust/Delinea/ManageEngine), CSPM/CASB attack (Wiz/Prisma Cloud/Netskope/OPA/Kyverno policy bypass), SASE/SSE attack (Zscaler ZIA/ZPA, Netskope, Cloudflare One, Cisco Umbrella), **EU AI Act compliance red team** (Article 9 / Annex IV / Notified Body audit), and **AI agent supply chain attack** (Hugging Face / Pickle RCE / LangChain plugin backdoors / model weight steganography), each with structured payloads, test cases, and learning guides
 - **Defense Triple Coverage** — **All 139 SKILLs** include Defense Perspective (table format) + Detection Methods (with SIEM rules: Sigma/Splunk SPL/Sysmon/Falco) + Defense Evasion Techniques — **100% coverage**
