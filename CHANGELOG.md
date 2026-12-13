@@ -2,6 +2,54 @@
 
 All notable changes to kali-claw are documented in this file.
 
+## v0.5.2-alpha (2026-12-13) — Web UI 中英文界面切换 🌐
+
+### 新增
+
+- Web UI 界面语言支持简体中文与 English 两种确定性选项。
+- 默认语言为 `zh-CN`，显式 URL 参数为 `?lang=zh-CN` 与 `?lang=en-US`。
+- 当前语言通过 URL 参数保持，页面刷新和单页应用内部切换后不丢失。
+- 本地化范围覆盖导航、页面标题、字段标签、操作按钮、状态标签、帮助文案和常见错误。
+- 常见错误本地化覆盖：必填校验、请求格式、CSRF、授权缺失或过期、越权目标、阶段状态、高风险阶段缺失人工审批、artifact 路径或重复提交、无效 evidence 引用、服务器不可用。
+- 未知错误保留服务端原文，不猜测、不掩盖原始错误。
+
+### 不翻译内容
+
+- 用户输入。
+- 项目名称、客户名称、目标地址和授权范围。
+- artifact 内容与 evidence 原始输出。
+- finding 记录与报告正文。
+- 命令输出、日志、stack trace 和未知错误。
+
+### 安全与边界
+
+- 语言切换只改变界面文案，不改变授权、scope、artifact broker、evidence、finding 或报告领域数据。
+- 不引入外部翻译服务或网络请求。
+- 不因语言切换放松 CSRF、session、same-origin、loopback、人工审批或 append-only 约束。
+- 语言参数非法或缺失时使用默认 `zh-CN`；非法参数不得导致路径、URL 或 HTML 注入。
+
+### 文档
+
+- 新增 [QUICKSTART-v0.5.2-alpha](docs/QUICKSTART-v0.5.2-alpha.md)。
+- 新增 [USER-GUIDE-v0.5.2-alpha](docs/USER-GUIDE-v0.5.2-alpha.md)。
+- 新增 [RELEASE-v0.5.2-alpha](docs/releases/RELEASE-v0.5.2-alpha.md)。
+- 更新 [README](README.md)、[产品文档索引](docs/product/README.md)、[WEB-UI-STATUS](docs/product/WEB-UI-STATUS.md) 与发布索引。
+
+### 版本策略
+
+- 每次对外交付的功能更新递增最后一位：`v0.5.2-alpha → v0.5.3-alpha`。
+- Python package version 同步使用 `a1` 后缀：`0.5.2a1 → 0.5.3a1`。
+
+### 验收要求
+
+- `kali-claw --version` 必须输出 `kali-claw 0.5.2a1`。
+- 两种语言均可打开主页面，且默认语言为 `zh-CN`。
+- `?lang=en-US` 与 `?lang=zh-CN` 刷新后保持不变。
+- 常见错误在两种语言下均有对应文案。
+- 未知错误保留原文。
+- 用户输入、项目数据、evidence、finding 与报告正文不因语言切换被翻译或重写。
+- 本任务包仅更新版本与交付文档；实现任务包在并行分支中单独集成与验收。
+
 ## v0.5.1-alpha (2026-12-13) — Web UI 工作台 Alpha 🖥️
 
 ### 新增
