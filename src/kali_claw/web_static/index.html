@@ -29,10 +29,14 @@
 <button class="nav-link" data-i18n="s.project-overview" data-view="project-overview" type="button"></button>
 <button class="nav-link" data-i18n="s.stage-board" data-view="stage-board" type="button"></button>
 <button class="nav-link" data-i18n="s.scope" data-view="scope" type="button"></button>
+<button class="nav-link" data-i18n="s.policy" data-view="policy" type="button"></button>
 <button class="nav-link" data-i18n="s.evidence" data-view="evidence" type="button"></button>
 <button class="nav-link" data-i18n="s.artifact" data-view="artifact" type="button"></button>
+<button class="nav-link" data-i18n="s.artifact-upload" data-view="artifact-upload" type="button"></button>
 <button class="nav-link" data-i18n="s.finding" data-view="finding" type="button"></button>
+<button class="nav-link" data-i18n="s.remediation-retest" data-view="retests" type="button"></button>
 <button class="nav-link" data-i18n="s.report" data-view="report" type="button"></button>
+<button class="nav-link" data-i18n="s.report-download" data-view="report-download" type="button"></button>
 <button class="nav-link" data-i18n="s.agent-run" data-view="agent-run" type="button"></button>
 </nav>
 </header>
@@ -145,6 +149,26 @@
 <div aria-live="polite" class="result-box" data-i18n="s.no-check-result" data-i18n-once="true" id="scope-check-result"></div>
 </section>
 </section>
+<section aria-labelledby="policy-title" class="app-view is-hidden" id="view-policy">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.policy" id="policy-title"></h2>
+<p data-i18n="s.inspect-the-effective-agent-boundary-without-exposing-secrets"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="policy-project"></span>
+</div>
+<div class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.effective-policy"></h3>
+<button class="secondary-button" data-i18n="s.refresh-policy" id="refresh-policy" type="button"></button>
+</div>
+<dl class="definition-grid" id="policy-content"><div class="empty-state" data-i18n="s.no-policy-loaded"></div></dl>
+</div>
+<section class="panel">
+<h3 data-i18n="s.safety-boundaries"></h3>
+<ul class="scope-list" id="policy-boundaries"><li class="empty-state" data-i18n="s.no-safety-boundaries"></li></ul>
+</section>
+</section>
 <section aria-labelledby="evidence-title" class="app-view is-hidden" id="view-evidence">
 <div class="view-header">
 <div>
@@ -191,6 +215,34 @@
 <div aria-live="polite" class="result-box" data-i18n="s.no-artifact-submission" data-i18n-once="true" id="artifact-result"></div>
 </section>
 </section>
+<section aria-labelledby="artifact-upload-title" class="app-view is-hidden" id="view-artifact-upload">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.artifact-upload" id="artifact-upload-title"></h2>
+<p data-i18n="s.upload-a-local-file-as-base64-or-continue-using-text-submission"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="artifact-upload-project"></span>
+</div>
+<section class="panel">
+<form autocomplete="off" id="artifact-upload-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.source-mode"></span><select id="artifact-upload-mode" name="mode"><option data-i18n="s.local-file" value="file"></option><option data-i18n="s.text-input" value="text"></option></select></label>
+<label><span data-i18n="s.stage"></span><select id="artifact-upload-stage" name="stage" required=""></select></label>
+<label><span data-i18n="s.destination"></span><select id="artifact-upload-destination" name="destination" required=""></select></label>
+<label><span data-i18n="s.select-local-file"></span><input accept=".md,.json,.txt,.log,.xml,.yaml,.yml,.csv" id="artifact-upload-file" name="file" type="file"/></label>
+</div>
+<label class="stacked"><span data-i18n="s.artifact-content"></span><textarea id="artifact-upload-content" name="content" rows="8"></textarea></label>
+<div aria-live="polite" class="result-box" data-i18n="s.no-file-selected" data-i18n-once="true" id="artifact-upload-file-result"></div>
+<label class="stacked approval-field is-hidden" id="artifact-upload-approval-field">
+<span data-i18n="s.human-approval-reference"></span>
+<input data-i18n-placeholder="s.authorization-ticket-reviewer-timestamp" id="artifact-upload-human-approval" maxlength="4096" name="human_approval"/>
+<small data-i18n="s.required-for-exploitation-and-post-exploitation"></small>
+</label>
+<button class="primary-button" data-i18n="s.upload-artifact" type="submit"></button>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-upload-result" data-i18n-once="true" id="artifact-upload-result"></div>
+</section>
+</section>
 <section aria-labelledby="finding-title" class="app-view is-hidden" id="view-finding">
 <div class="view-header">
 <div>
@@ -234,6 +286,45 @@
 </section>
 </div>
 </section>
+<section aria-labelledby="retest-title" class="app-view is-hidden" id="view-retests">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.remediation-retest" id="retest-title"></h2>
+<p data-i18n="s.record-a-verification-result-that-is-bound-to-a-real-finding"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="retest-project"></span>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<h3 data-i18n="s.new-retest"></h3>
+<form autocomplete="off" id="retest-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.finding"></span><select id="retest-finding" name="finding_id" required=""></select></label>
+<label><span data-i18n="s.verdict"></span><select name="verdict" required=""><option data-i18n="s.remediated" value="remediated"></option><option data-i18n="s.still-vulnerable" value="still-vulnerable"></option><option data-i18n="s.not-verified" value="not-verified"></option></select></label>
+<label><span data-i18n="s.stage"></span><select id="retest-stage" name="stage" required=""></select></label>
+</div>
+<label class="stacked"><span data-i18n="s.result-summary"></span><input maxlength="2000" name="result_summary" required=""/></label>
+<label class="stacked"><span data-i18n="s.raw-output"></span><textarea name="raw_output" required="" rows="8"></textarea></label>
+<label class="stacked approval-field is-hidden" id="retest-approval-field">
+<span data-i18n="s.human-approval-reference"></span>
+<input data-i18n-placeholder="s.authorization-ticket-reviewer-timestamp" id="retest-human-approval" maxlength="4096" name="human_approval"/>
+<small data-i18n="s.required-for-exploitation-and-post-exploitation"></small>
+</label>
+<button class="primary-button" data-i18n="s.submit-retest" type="submit"></button>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-retest-result" data-i18n-once="true" id="retest-result"></div>
+</section>
+<section class="panel">
+<h3 data-i18n="s.retest-records"></h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.id"></th><th data-i18n="s.finding"></th><th data-i18n="s.verdict"></th><th data-i18n="s.evidence"></th><th data-i18n="s.executed-at"></th></tr></thead>
+<tbody id="retest-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-retests"></td></tr></tbody>
+</table>
+</div>
+</section>
+</div>
+</section>
 <section aria-labelledby="report-title" class="app-view is-hidden" id="view-report">
 <div class="view-header">
 <div>
@@ -249,6 +340,22 @@
 </div>
 <article class="report-preview empty-state" data-i18n="s.no-report-generated" data-i18n-once="true" id="report-preview"></article>
 </div>
+</section>
+<section aria-labelledby="report-download-title" class="app-view is-hidden" id="view-report-download">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.report-download" id="report-download-title"></h2>
+<p data-i18n="s.download-the-final-report-through-the-browser-download-dialog"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="report-download-project"></span>
+</div>
+<section class="panel">
+<div class="panel-toolbar">
+<button class="primary-button" data-i18n="s.download-report" id="download-report" type="button"></button>
+<span class="status-pill" data-i18n="s.not-started" id="report-download-status"></span>
+</div>
+<div aria-live="polite" class="result-box" data-i18n="s.no-download-result" data-i18n-once="true" id="report-download-result"></div>
+</section>
 </section>
 <section aria-labelledby="agent-run-title" class="app-view is-hidden" id="view-agent-run">
 <div class="view-header">
