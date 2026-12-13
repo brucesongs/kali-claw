@@ -26,6 +26,9 @@
     { name: "evidence-reporting", requirements: ["evidence/evidence-index.json", "report/final-report.md"], generated: true },
     { name: "remediation-retest", requirements: ["retest/retest-result.md"] },
   ];
+  const i18n = window.KaliClawI18n;
+  const t = i18n.t.bind(i18n);
+  const backendError = i18n.backendError.bind(i18n);
   const TERMINAL_JOB_STATES = new Set(["complete", "completed", "success", "failed", "error", "cancelled", "canceled"]);
 
   const state = {
@@ -37,6 +40,7 @@
     findings: [],
     selectedProjectId: null,
     jobToken: 0,
+    lastJob: null,
   };
 
   function qs(name) {
@@ -105,7 +109,7 @@
       }
     }
     if (typeof payload === "string" && payload.trim()) return payload;
-    return `Request failed: ${response.status} ${response.statusText}`.trim();
+    return t("d.requestFailed", { status: response.status, reason: response.statusText });
   }
 
   async function readJson(response) {
@@ -137,7 +141,7 @@
 
   async function refreshSession() {
     const element = qs("#session-state");
-    setPill(element, "Session: checking");
+    setPill(element, t("s.session-checking"));
     try {
       const response = await fetch(API_SESSION, {
         method: "GET",
@@ -145,14 +149,14 @@
         headers: { Accept: "application/json" },
       });
       const payload = await readJson(response);
-      if (!response.ok) throw new Error(extractError(payload, response));
+      if (!response.ok) throw new Error(backendError(extractError(payload, response)));
       state.csrfToken = extractCsrfToken(payload);
-      if (!state.csrfToken) throw new Error("Session endpoint did not return a CSRF token");
-      setPill(element, "Session: ready", "success");
+      if (!state.csrfToken) throw new Error(t("d.csrfMissing"));
+      setPill(element, t("d.sessionReady"), "success");
       return state.csrfToken;
     } catch (error) {
       state.csrfToken = null;
-      setPill(element, "Session: unavailable", "danger");
+      setPill(element, t("d.sessionUnavailable"), "danger");
       throw error;
     }
   }
@@ -185,7 +189,7 @@
       response = await sendRequest();
       payload = await readJson(response);
     }
-    if (!response.ok) throw new Error(extractError(payload, response));
+    if (!response.ok) throw new Error(backendError(extractError(payload, response)));
     return payload;
   }
 
@@ -222,10 +226,10 @@
     if (!state.projects.length) {
       const option = document.createElement("option");
       option.value = "";
-      option.textContent = "No projects";
+      option.textContent = t("d.noProjects");
       select.append(option);
       select.disabled = true;
-      emptyRow(tbody, 4, "No projects");
+      emptyRow(tbody, 4, t("d.noProjects"));
       state.project = null;
       state.status = null;
       return;
@@ -250,7 +254,7 @@
     for (const project of state.projects) {
       const status = statusFromProject(project);
       const row = document.createElement("tr");
-      for (const value of [project.name || projectIdentity(project), project.client || "—", status.current_stage || project.current_stage || "—", status.authorization_status || project.authorization_status || "unknown"]) {
+      for (const value of [project.name || projectIdentity(project), project.client || "—", status.current_stage || project.current_stage || "—", status.authorization_status || project.authorization_status || t("d.unknown")]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);
@@ -262,11 +266,11 @@
 
   function renderOverview() {
     const content = qs("#overview-content");
-    setPill(qs("#overview-project"), state.project ? state.project.name || state.selectedProjectId : "No project");
+    setPill(qs("#overview-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
     if (!state.project || !state.status) {
       content.replaceChildren();
       content.className = "empty-state";
-      content.textContent = "Select a project from Dashboard.";
+      content.textContent = t("d.selectProject");
       return;
     }
     const project = state.project;
@@ -277,14 +281,14 @@
     const summary = document.createElement("dl");
     summary.className = "definition-grid";
     const values = [
-      ["Project ID", projectIdentity(project) || state.selectedProjectId],
-      ["Client", project.client || "—"],
-      ["Current stage", status.current_stage || "—"],
-      ["Authorization", status.authorization_status || "unknown"],
-      ["Evidence records", status.evidence_count ?? "—"],
-      ["Findings", status.finding_count ?? "—"],
-      ["Report ready", status.report_ready ? "Yes" : "No"],
-      ["Updated at", status.updated_at || "—"],
+      [t("d.projectId"), projectIdentity(project) || state.selectedProjectId],
+      [t("d.client"), project.client || "—"],
+      [t("d.currentStage"), status.current_stage || "—"],
+      [t("d.authorization"), status.authorization_status || t("d.unknown")],
+      [t("d.evidenceRecords"), status.evidence_count ?? "—"],
+      [t("d.findings"), status.finding_count ?? "—"],
+      [t("d.reportReady"), status.report_ready ? t("d.yes") : t("d.no")],
+      [t("d.updatedAt"), status.updated_at || "—"],
     ];
     for (const [term, value] of values) {
       const dt = document.createElement("dt");
@@ -297,38 +301,37 @@
     const next = document.createElement("section");
     next.className = "panel";
     const nextTitle = document.createElement("h3");
-    nextTitle.textContent = "Next action";
+    nextTitle.textContent = t("d.nextAction");
     const nextText = document.createElement("p");
-    nextText.textContent = status.next_action || "No next action provided.";
+    nextText.textContent = status.next_action || t("d.noNextAction");
     next.append(nextTitle, nextText);
 
     const missingPanel = document.createElement("section");
     missingPanel.className = "panel";
     const missingTitle = document.createElement("h3");
-    missingTitle.textContent = "Missing artifacts";
+    missingTitle.textContent = t("d.missingArtifacts");
     const missingList = document.createElement("ul");
     missingList.className = "scope-list";
     const missing = Array.isArray(status.missing_artifacts) ? status.missing_artifacts : [];
     if (!missing.length) {
       const item = document.createElement("li");
-      item.textContent = "None";
+      item.textContent = t("d.none");
       missingList.append(item);
     } else {
       for (const itemValue of missing) {
         const item = document.createElement("li");
-        item.textContent = `${itemValue.stage || "stage"}: ${itemValue.path || "unknown"}`;
+        item.textContent = `${itemValue.stage || "stage"}: ${itemValue.path || t("d.unknown")}`;
         missingList.append(item);
       }
     }
     missingPanel.append(missingTitle, missingList);
     content.append(summary, next, missingPanel);
 
-    text(qs("#metric-current-stage"), status.current_stage || "complete");
+    text(qs("#metric-current-stage"), status.current_stage || t("d.complete"));
     text(qs("#metric-evidence"), status.evidence_count ?? 0);
     text(qs("#metric-findings"), status.finding_count ?? 0);
-    const auth = String(status.authorization_status || "unknown");
-    setPill(qs("#session-state"), state.csrfToken ? "Session: ready" : "Session: unavailable", state.csrfToken ? "success" : "danger");
-    if (status.blocked) message("error", status.blocked_reason || "Project is blocked.");
+    setPill(qs("#session-state"), state.csrfToken ? t("d.sessionReady") : t("d.sessionUnavailable"), state.csrfToken ? "success" : "danger");
+    if (status.blocked) message("error", backendError(status.blocked_reason) || t("d.projectBlocked"));
     else clearMessage();
   }
 
@@ -338,7 +341,7 @@
     if (!state.status) {
       const item = document.createElement("li");
       item.className = "empty-state";
-      item.textContent = "No project selected.";
+      item.textContent = t("d.noProjectSelected");
       list.append(item);
       return;
     }
@@ -351,7 +354,7 @@
       card.className = "stage-card";
       const name = document.createElement("div");
       name.className = "stage-name";
-      name.textContent = stage.name;
+      name.textContent = t(`d.stage.${stage.name}`);
       const requirements = document.createElement("div");
       requirements.className = "stage-requirements";
       for (const requirement of stage.requirements) {
@@ -363,13 +366,13 @@
       const status = document.createElement("span");
       status.className = "status-pill";
       if (isComplete) {
-        status.textContent = "Complete";
+        status.textContent = t("d.stageComplete");
         status.classList.add("is-success");
       } else if (isCurrent) {
-        status.textContent = stage.highRisk ? "Current · approval required" : "Current";
+        status.textContent = stage.highRisk ? t("d.currentApprovalRequired") : t("d.current");
         status.classList.add(stage.highRisk ? "is-warning" : "is-success");
       } else {
-        status.textContent = stage.generated ? "Generated" : "Pending";
+        status.textContent = stage.generated ? t("d.generated") : t("d.pending");
       }
       card.append(name, requirements, status);
       list.append(card);
@@ -381,7 +384,7 @@
     const prohibited = qs("#scope-prohibited");
     assets.replaceChildren();
     prohibited.replaceChildren();
-    setPill(qs("#scope-project"), state.project ? state.project.name || state.selectedProjectId : "No project");
+    setPill(qs("#scope-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
     const project = state.project || {};
     const target = project.target || {};
     const assetValues = Array.isArray(target.assets) ? target.assets : [];
@@ -389,7 +392,7 @@
     if (!assetValues.length) {
       const item = document.createElement("li");
       item.className = "empty-state";
-      item.textContent = "No authorized assets in project detail.";
+      item.textContent = t("d.noAuthorizedAssets");
       assets.append(item);
     } else {
       for (const value of assetValues) {
@@ -400,7 +403,7 @@
     }
     if (!prohibitedValues.length) {
       const item = document.createElement("li");
-      item.textContent = "No prohibited actions in project detail.";
+      item.textContent = t("d.noProhibitedActions");
       prohibited.append(item);
     } else {
       for (const value of prohibitedValues) {
@@ -413,9 +416,9 @@
 
   function renderEvidence() {
     const tbody = qs("#evidence-table-body");
-    setPill(qs("#evidence-project"), state.project ? state.project.name || state.selectedProjectId : "No project");
+    setPill(qs("#evidence-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
     if (!state.evidence.length) {
-      emptyRow(tbody, 7, "No evidence records");
+      emptyRow(tbody, 7, t("d.noEvidenceRecords"));
       return;
     }
     tbody.replaceChildren();
@@ -434,9 +437,9 @@
 
   function renderFindings() {
     const tbody = qs("#finding-table-body");
-    setPill(qs("#finding-project"), state.project ? state.project.name || state.selectedProjectId : "No project");
+    setPill(qs("#finding-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
     if (!state.findings.length) {
-      emptyRow(tbody, 4, "No findings");
+      emptyRow(tbody, 4, t("d.noFindings"));
       return;
     }
     tbody.replaceChildren();
@@ -461,7 +464,7 @@
       for (const stage of executable) {
         const option = document.createElement("option");
         option.value = stage.name;
-        option.textContent = stage.name;
+        option.textContent = t(`d.stage.${stage.name}`);
         select.append(option);
       }
       if (state.status && state.status.current_stage && executable.some((stage) => stage.name === state.status.current_stage)) {
@@ -577,10 +580,10 @@
       start = new Date(formValue(form, "start_time"));
       end = new Date(formValue(form, "end_time"));
       if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-        throw new Error("Start and end times must be valid datetimes.");
+        throw new Error(t("d.invalidTimes"));
       }
       if (end <= start) {
-        throw new Error("Window end must be later than window start.");
+        throw new Error(t("d.windowOrder"));
       }
       return {
       name: formValue(form, "name"),
@@ -599,7 +602,7 @@
       payload = buildPayload();
       const result = await apiFetch(API_PROJECTS, { method: "POST", body: payload });
       const identity = result && (projectIdentity(result) || projectIdentity(result.project));
-      message("success", identity ? `Project created: ${identity}` : "Project created.");
+      message("success", identity ? t("d.projectCreatedWith", { id: identity }) : t("d.projectCreated"));
       form.reset();
       await loadProjects();
       if (identity) {
@@ -624,10 +627,10 @@
       setFormBusy(form, true);
       const payload = await apiFetch(API_SCOPE_CHECK(state.selectedProjectId), { method: "POST", body: { target } });
       const allowed = Boolean(payload && (payload.allowed ?? payload.in_scope ?? payload.valid ?? payload.passed));
-      result.textContent = `${allowed ? "PASS" : "REJECTED"} · ${JSON.stringify(payload)}`;
+      result.textContent = `${allowed ? t("d.pass") : t("d.rejected")} · ${JSON.stringify(payload)}`;
       result.className = `result-box ${allowed ? "scope-pass" : "scope-reject"}`;
     } catch (error) {
-      result.textContent = `REJECTED · ${error.message}`;
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
       result.className = "result-box scope-reject";
     } finally {
       setFormBusy(form, false);
@@ -643,7 +646,7 @@
     const approval = formValue(form, "human_approval");
     const result = qs("#artifact-result");
     if (HIGH_RISK_STAGES.has(stage) && !approval) {
-      result.textContent = "REJECTED · Human approval reference is required for exploitation and post-exploitation.";
+      result.textContent = t("d.highRiskApprovalRequired");
       result.className = "result-box scope-reject";
       return;
     }
@@ -653,11 +656,11 @@
         method: "POST",
         body: { stage, destination, content, human_approval: approval || undefined },
       });
-      result.textContent = `PASS · ${JSON.stringify(payload)}`;
+      result.textContent = `${t("d.pass")} · ${JSON.stringify(payload)}`;
       result.className = "result-box scope-pass";
       await loadProject();
     } catch (error) {
-      result.textContent = `REJECTED · ${error.message}`;
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
       result.className = "result-box scope-reject";
     } finally {
       setFormBusy(form, false);
@@ -678,7 +681,7 @@
     try {
       setFormBusy(form, true);
       await apiFetch(API_FINDINGS(state.selectedProjectId), { method: "POST", body: payload });
-      message("success", "Finding created.");
+      message("success", t("d.findingCreated"));
       form.reset();
       state.findings = normalizeRecords(await apiFetch(API_FINDINGS(state.selectedProjectId)), ["findings", "records", "items"]);
       renderFindings();
@@ -696,18 +699,19 @@
 
   function renderJob(payload, final = false) {
     const result = qs("#job-result");
+    state.lastJob = payload;
     const status = String(payload?.status || "unknown");
     const textValue = [
-      `Job: ${extractJobId(payload) || "—"}`,
-      `Status: ${status}`,
-      `Stage: ${payload?.stage || "—"}`,
-      `Agent: ${payload?.agent || payload?.agent_name || "—"}`,
-      payload?.result ? `Result: ${JSON.stringify(payload.result)}` : "",
-      payload?.error ? `Error: ${payload.error}` : "",
+      t("d.job", { id: extractJobId(payload) || "—" }),
+      t("d.status", { value: status }),
+      t("d.stageValue", { value: payload?.stage || "—" }),
+      t("d.agentValue", { value: payload?.agent || payload?.agent_name || "—" }),
+      payload?.result ? t("d.resultValue", { value: JSON.stringify(payload.result) }) : "",
+      payload?.error ? t("d.errorValue", { value: payload.error }) : "",
     ].filter(Boolean).join("\n");
     result.textContent = textValue;
     result.className = `result-box ${TERMINAL_JOB_STATES.has(status) ? (String(status).match(/fail|error|cancel/) ? "scope-reject" : "scope-pass") : "scope-pending"}`;
-    if (final && status.match(/complete|success/)) message("success", "Agent run completed.");
+    if (final && status.match(/complete|success/)) message("success", t("d.agentRunCompleted"));
   }
 
   async function pollJob(jobId, token) {
@@ -725,7 +729,7 @@
     } catch (error) {
       if (token === state.jobToken) {
         const result = qs("#job-result");
-        result.textContent = `Job polling failed · ${error.message}`;
+        result.textContent = t("d.jobPollingFailed", { message: error.message });
         result.className = "result-box scope-reject";
       }
     }
@@ -738,7 +742,7 @@
     const approval = formValue(form, "human_approval");
     const result = qs("#job-result");
     if (HIGH_RISK_STAGES.has(stage) && !approval) {
-      result.textContent = "REJECTED · Human approval reference is required for exploitation and post-exploitation.";
+      result.textContent = t("d.highRiskApprovalRequired");
       result.className = "result-box scope-reject";
       return;
     }
@@ -762,10 +766,10 @@
         renderJob(response || { status: "unknown" }, true);
         await loadProject();
       }
-      message("success", "Agent run accepted.");
+      message("success", t("d.agentRunAccepted"));
     } catch (error) {
       message("error", error.message);
-      result.textContent = `REJECTED · ${error.message}`;
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
       result.className = "result-box scope-reject";
     } finally {
       setFormBusy(form, false);
@@ -784,24 +788,24 @@
     const preview = qs("#report-preview");
     try {
       button.disabled = true;
-      setPill(status, "Generating", "warning");
-      preview.textContent = "Requesting report...";
+      setPill(status, t("d.generating"), "warning");
+      preview.textContent = t("d.requestingReport");
       const payload = await apiFetch(API_REPORT(state.selectedProjectId), { method: "POST", body: {} });
       const jobId = extractJobId(payload);
       if (jobId && !extractReport(payload)) {
-        setPill(status, "Job running", "warning");
+        setPill(status, t("d.jobRunning"), "warning");
         state.jobToken += 1;
         const token = state.jobToken;
         await pollJob(jobId, token);
-        setPill(status, `Job: ${jobId}`);
-        preview.textContent = "Report job is running. Check Agent Run for completion.";
+        setPill(status, t("d.jobValue", { id: jobId }));
+        preview.textContent = t("d.reportJobRunning");
       } else {
         const markdown = extractReport(payload);
         window.kaliClawMarkdown.renderMarkdown(preview, markdown);
-        setPill(status, "Generated", "success");
+        setPill(status, t("d.reportGenerated"), "success");
       }
     } catch (error) {
-      setPill(status, "Failed", "danger");
+      setPill(status, t("d.reportFailed"), "danger");
       preview.textContent = error.message;
       message("error", error.message);
     } finally {
@@ -836,6 +840,16 @@
       updateApprovalRequirements();
     });
     qs("#run-stage").addEventListener("change", updateApprovalRequirements);
+    document.addEventListener("kali-claw:i18n-updated", () => {
+      renderProjects();
+      renderOverview();
+      renderStageBoard();
+      renderScope();
+      renderEvidence();
+      renderFindings();
+      populateStageSelects();
+      if (state.lastJob) renderJob(state.lastJob, false);
+    });
   }
 
   function initialize() {

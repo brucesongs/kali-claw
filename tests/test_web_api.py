@@ -125,7 +125,7 @@ class WebAPITests(unittest.TestCase):
 
         index = self.request("GET", "/")
         self.assertEqual(index.status, 200)
-        self.assertIn(b"kali-claw Web Workbench", index.body)
+        self.assertIn(b'data-i18n="s.kali-claw-web-workbench"', index.body)
         stylesheet = self.request("GET", "/static/app.css")
         self.assertEqual(stylesheet.status, 200)
         self.assertEqual(stylesheet.headers["Content-Type"], "text/css")
