@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.2-alpha** (2026-12-13) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换**。详见 [RELEASE-v0.5.2-alpha.md](docs/releases/RELEASE-v0.5.2-alpha.md)。
+> **Current Version**: **v0.5.3-alpha** (2026-12-13) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、artifact 文件上传、报告下载和 fake model 多阶段验证契约**。详见 [RELEASE-v0.5.3-alpha.md](docs/releases/RELEASE-v0.5.3-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、沙箱和人工审批。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。使用手册见 [USER-GUIDE-v0.5.2-alpha.md](docs/USER-GUIDE-v0.5.2-alpha.md)，快速开始见 [QUICKSTART-v0.5.2-alpha.md](docs/QUICKSTART-v0.5.2-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批和 append-only 约束。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。当前 v0.5.3-alpha 文档任务已完成版本与交付契约，功能实现与验收结果将在并行任务包合并后记录。使用手册见 [USER-GUIDE-v0.5.3-alpha.md](docs/USER-GUIDE-v0.5.3-alpha.md)，快速开始见 [QUICKSTART-v0.5.3-alpha.md](docs/QUICKSTART-v0.5.3-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,25 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.3-alpha
+
+v0.5.3-alpha keeps the local single-user, bilingual Web workbench and closes the remaining browser workflow gaps:
+
+- **Policy page** — inspect the effective sandbox, network, write-path, API-host, budget, and project-scope boundary. The page is read-only and cannot weaken the runtime policy.
+- **Remediation retest page** — record evidence-bound retest verdicts (`remediated`, `still-vulnerable`, or `not-verified`), update the finding, and complete the retest stage without editing historical evidence.
+- **Artifact file upload** — submit a local evidence file through the existing artifact broker for the current stage; the server validates destination, size, content, high-risk approval, SHA-256, and evidence binding.
+- **Report download** — download generated `final-report.md`, `remediation-plan.md`, and `retest-results.md` files through a path-safe, whitelist-only endpoint.
+- **Fake model multi-stage verification** — exercise the real Claude Code CLI adapter against a local deterministic fake model across all ten workflow stages, including required artifact submission and high-risk human approval.
+
+Open:
+
+```text
+http://127.0.0.1:8765/?lang=zh-CN
+http://127.0.0.1:8765/?lang=en-US
+```
+
+See [QUICKSTART-v0.5.3-alpha.md](docs/QUICKSTART-v0.5.3-alpha.md), [USER-GUIDE-v0.5.3-alpha.md](docs/USER-GUIDE-v0.5.3-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.2-alpha
 
@@ -81,7 +100,7 @@ Acceptance and limitations:
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-Observed v0.5.2-alpha result: `Ran 194 tests / OK (skipped=13)`, `scripts/verify_web_ui.py` reports `24/24 passed`, and `scripts/verify_web_i18n.py` reports `36/36 passed`. The v0.5.0 gates remain green: `verify_delivery.py` is `21/21`, the integrated fake-model CLI path is `11/11`, and the macOS boundary verifier is `16/16` outside the nested sandbox. See [QUICKSTART-v0.5.2-alpha.md](docs/QUICKSTART-v0.5.2-alpha.md), [USER-GUIDE-v0.5.2-alpha.md](docs/USER-GUIDE-v0.5.2-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
+Observed v0.5.3-alpha result: `Ran 216 tests / OK (skipped=13)`, `scripts/verify_web_ui.py` reports `24/24 passed`, `scripts/verify_web_i18n.py` reports `36/36 passed`, `scripts/verify_web_v053.py` reports `50/50 passed`, and `scripts/verify_fake_model_multistage.py` reports `22/22 passed`. See [QUICKSTART-v0.5.3-alpha.md](docs/QUICKSTART-v0.5.3-alpha.md), [USER-GUIDE-v0.5.3-alpha.md](docs/USER-GUIDE-v0.5.3-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 - **139 Security Skill Domains** — From OSINT and web exploitation to cloud security + cloud-identity (Entra ID/Okta/Auth0), AI/LLM security (LLM red team + AI agent security + agentic pentest), exploit development, hardware/embedded systems, Bluetooth/RFID/NFC, SCADA/ICS, firmware reverse engineering, VoIP/SIP, database attacks, Active Directory/LDAP attacks, anti-forensics, username-based OSINT dossier generation (Maigret), dark-web intelligence, threat hunting + defensive deception (honeypots) + detection engineering, blockchain/Web3 security, payment security (PCI-DSS), Kubernetes red team, secret-management attack (SAST/secrets), IoT application-layer pentest, physical security testing (locks/badges/USB weapons), quantum/post-quantum/national crypto attacks, deep phishing infrastructure (AiTM/gateway bypass), 5G telecom attack (PFCP/GTP/IMSI catchers/O-RAN), automotive vehicle security (CAN/UDS/key fobs/EV charging), mobile app instrumentation (Frida/Objection/r2frida), cloud-native vulnerability research (CVE methodology/PoC reproduction/nuclei templates), macOS security (SIP/TCC/ESF/Keychain/Apple Silicon), UAV/drone security (MAVLink/PX4/GPS spoofing/DroneID), game anti-cheat bypass (EAC/BattlEye/Vanguard/BYOVD), mainframe security (z/OS/RACF/CICS/DB2/JES2), ICS fieldbus attack (Profibus/DNP3/IEC 61850/IEC 60870-5/EtherCAT/PROFINET), HF/VHF radio attack (ADS-B/AIS/ACARS/POCSAG/APRS), blockchain L2 attack (Lightning Network/Optimism/Arbitrum/zkSync/cross-chain bridges), embedded RTOS security (VxWorks/QNX/FreeRTOS/ThreadX/Zephyr), storage/SAN attack (iSCSI/FC/NFSv4/SMB3/S3/NetApp/Dell EMC/QNAP), hypervisor introspection (VMware ESXi/Hyper-V/KVM/Xen/LibVMI/DRAKVUF/VENOM), satellite/LEO security (Starlink/Iridium/Viasat KA-SAT/DVB-S2/VSAT), AD CS abuse (ESC1-ESC15/PetitPotam/Certifried/Certipy), CI/CD supply chain attack (Jenkins/GitLab CI/GitHub Actions/xz-utils/SolarWinds), PAM privilege attack (CyberArk/BeyondTrust/Delinea/ManageEngine), CSPM/CASB attack (Wiz/Prisma Cloud/Netskope/OPA/Kyverno policy bypass), SASE/SSE attack (Zscaler ZIA/ZPA, Netskope, Cloudflare One, Cisco Umbrella), **EU AI Act compliance red team** (Article 9 / Annex IV / Notified Body audit), and **AI agent supply chain attack** (Hugging Face / Pickle RCE / LangChain plugin backdoors / model weight steganography), each with structured payloads, test cases, and learning guides
 - **Defense Triple Coverage** — **All 139 SKILLs** include Defense Perspective (table format) + Detection Methods (with SIEM rules: Sigma/Splunk SPL/Sysmon/Falco) + Defense Evasion Techniques — **100% coverage**

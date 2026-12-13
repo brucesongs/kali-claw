@@ -6,12 +6,16 @@
   const API_PROJECT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}`;
   const API_STATUS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/status`;
   const API_SCOPE_CHECK = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/scope-check`;
+  const API_POLICY = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/policy`;
   const API_EVIDENCE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/evidence`;
   const API_ARTIFACTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/artifacts`;
   const API_FINDINGS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/findings`;
+  const API_RETESTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/retests`;
   const API_REPORT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/report`;
+  const API_REPORT_DOWNLOAD = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/report/download`;
   const API_RUNS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/runs`;
   const API_JOB = (jobId) => `/api/jobs/${encodeURIComponent(jobId)}`;
+  const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 
   const HIGH_RISK_STAGES = new Set(["exploitation", "post-exploitation"]);
   const STAGES = [
@@ -38,7 +42,10 @@
     status: null,
     evidence: [],
     findings: [],
+    policy: null,
+    retests: [],
     selectedProjectId: null,
+    loadedProjectId: null,
     jobToken: 0,
     lastJob: null,
   };
@@ -69,6 +76,27 @@
     element.textContent = message;
     element.className = "status-pill";
     if (tone) element.classList.add(`is-${tone}`);
+  }
+
+  function renderProjectLabels() {
+    const label = state.project ? state.project.name || state.selectedProjectId : t("d.noProject");
+    for (const id of ["policy-project", "artifact-upload-project", "retest-project", "report-download-project"]) {
+      setPill(qs(`#${id}`), label);
+    }
+  }
+
+  function displayValue(value) {
+    if (value == null || value === "") return "—";
+    if (Array.isArray(value)) {
+      return value.length ? value.map((item) => String(item)).join(", ") : "—";
+    }
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  }
+
+  function findingIdentity(finding) {
+    if (!finding || typeof finding !== "object") return "";
+    return String(finding.finding_id ?? finding.id ?? "");
   }
 
   function message(kind, value) {
@@ -414,6 +442,82 @@
     }
   }
 
+  function normalizePolicy(payload) {
+    if (!payload || typeof payload !== "object") return {};
+    return payload.policy && typeof payload.policy === "object" ? payload.policy : payload;
+  }
+
+  function renderPolicy() {
+    renderProjectLabels();
+    const content = qs("#policy-content");
+    const boundaries = qs("#policy-boundaries");
+    content.replaceChildren();
+    boundaries.replaceChildren();
+    if (!state.policy) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = t("d.policyNotLoaded");
+      content.append(empty);
+      const item = document.createElement("li");
+      item.className = "empty-state";
+      item.textContent = t("d.noSafetyBoundaries");
+      boundaries.append(item);
+      return;
+    }
+
+    const policy = normalizePolicy(state.policy);
+    const values = [
+      [t("d.networkMode"), policy.network_mode ?? policy.network?.mode ?? policy.network],
+      [t("d.sandboxMode"), policy.sandbox_mode ?? policy.sandbox?.mode ?? policy.sandbox],
+      [t("d.scope"), policy.scope ?? policy.scope_entries ?? policy.target_scope],
+      [t("d.allowlist"), policy.allowlist ?? policy.allowed_hosts ?? policy.api_hosts],
+      [t("d.budget"), policy.budget ?? policy.max_budget_usd],
+    ];
+    for (const [term, value] of values) {
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = displayValue(value);
+      content.append(dt, dd);
+    }
+
+    const safety = policy.safety_boundaries ?? policy.security_boundaries ?? policy.boundaries;
+    const items = Array.isArray(safety)
+      ? safety.map((item) => String(item))
+      : safety == null || safety === ""
+        ? []
+        : [displayValue(safety)];
+    if (!items.length) {
+      const item = document.createElement("li");
+      item.className = "empty-state";
+      item.textContent = t("d.noSafetyBoundaries");
+      boundaries.append(item);
+    } else {
+      for (const value of items) {
+        const item = document.createElement("li");
+        item.textContent = value;
+        boundaries.append(item);
+      }
+    }
+  }
+
+  async function loadPolicy() {
+    renderProjectLabels();
+    if (!state.selectedProjectId) {
+      state.policy = null;
+      renderPolicy();
+      return;
+    }
+    try {
+      state.policy = await apiFetch(API_POLICY(state.selectedProjectId));
+      renderPolicy();
+    } catch (error) {
+      state.policy = null;
+      renderPolicy();
+      message("error", error.message);
+    }
+  }
+
   function renderEvidence() {
     const tbody = qs("#evidence-table-body");
     setPill(qs("#evidence-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
@@ -455,11 +559,89 @@
     }
   }
 
+  function renderRetests() {
+    renderProjectLabels();
+    const tbody = qs("#retest-table-body");
+    if (!state.retests.length) {
+      emptyRow(tbody, 5, t("d.noRetests"));
+      return;
+    }
+    tbody.replaceChildren();
+    for (const retest of state.retests) {
+      const row = document.createElement("tr");
+      const values = [
+        retest.retest_id ?? retest.id,
+        retest.finding_id ?? retest.finding,
+        retest.verdict,
+        retest.evidence_id ?? retest.evidence,
+        retest.executed_at ?? retest.created_at,
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value == null || value === "" ? "—" : String(value);
+        row.append(cell);
+      }
+      tbody.append(row);
+    }
+  }
+
+  function populateRetestFindings() {
+    const select = qs("#retest-finding");
+    const submit = qs("#retest-form button[type='submit']");
+    const previous = select.value;
+    select.replaceChildren();
+    if (!state.findings.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = t("d.noFindings");
+      select.append(option);
+      select.disabled = true;
+      if (submit) submit.disabled = true;
+      return;
+    }
+    for (const finding of state.findings) {
+      const option = document.createElement("option");
+      const identity = findingIdentity(finding);
+      option.value = identity;
+      option.textContent = `${identity} · ${finding.title || finding.risk || t("d.unknown")}`;
+      select.append(option);
+    }
+    select.disabled = false;
+    if (submit) submit.disabled = false;
+    if (previous && state.findings.some((finding) => findingIdentity(finding) === previous)) {
+      select.value = previous;
+    } else {
+      select.selectedIndex = 0;
+    }
+  }
+
+  async function loadRetests() {
+    renderProjectLabels();
+    if (!state.selectedProjectId) {
+      state.retests = [];
+      renderRetests();
+      populateRetestFindings();
+      return;
+    }
+    try {
+      state.retests = normalizeRecords(await apiFetch(API_RETESTS(state.selectedProjectId)), ["retests", "records", "items"]);
+      renderRetests();
+      populateRetestFindings();
+    } catch (error) {
+      state.retests = [];
+      renderRetests();
+      populateRetestFindings();
+      message("error", error.message);
+    }
+  }
+
   function populateStageSelects() {
     const artifactStage = qs("#artifact-stage");
     const runStage = qs("#run-stage");
+    const uploadStage = qs("#artifact-upload-stage");
+    const retestStage = qs("#retest-stage");
     const executable = STAGES.filter((stage) => !stage.generated);
-    for (const select of [artifactStage, runStage]) {
+    for (const select of [artifactStage, runStage, uploadStage]) {
       select.replaceChildren();
       for (const stage of executable) {
         const option = document.createElement("option");
@@ -471,8 +653,19 @@
         select.value = state.status.current_stage;
       }
     }
+    retestStage.replaceChildren();
+    for (const stage of STAGES) {
+      const option = document.createElement("option");
+      option.value = stage.name;
+      option.textContent = t(`d.stage.${stage.name}`);
+      retestStage.append(option);
+    }
+    if (state.status && state.status.current_stage) retestStage.value = state.status.current_stage;
+    else retestStage.value = "remediation-retest";
     updateArtifactDestinations();
+    updateArtifactUploadDestinations();
     updateApprovalRequirements();
+    populateRetestFindings();
   }
 
   function updateArtifactDestinations() {
@@ -488,15 +681,36 @@
     }
   }
 
+  function updateArtifactUploadDestinations() {
+    const stageName = qs("#artifact-upload-stage").value;
+    const destination = qs("#artifact-upload-destination");
+    destination.replaceChildren();
+    const stage = STAGES.find((item) => item.name === stageName);
+    for (const requirement of stage ? stage.requirements : []) {
+      const option = document.createElement("option");
+      option.value = requirement;
+      option.textContent = requirement;
+      destination.append(option);
+    }
+  }
+
   function updateApprovalRequirements() {
     const artifactStage = qs("#artifact-stage").value;
     const runStage = qs("#run-stage").value;
+    const uploadStage = qs("#artifact-upload-stage").value;
+    const retestStage = qs("#retest-stage").value;
     const artifactField = qs("#artifact-approval-field");
     const artifactInput = qs("#artifact-human-approval");
     const runField = qs("#run-approval-field");
     const runInput = qs("#run-human-approval");
+    const uploadField = qs("#artifact-upload-approval-field");
+    const uploadInput = qs("#artifact-upload-human-approval");
+    const retestField = qs("#retest-approval-field");
+    const retestInput = qs("#retest-human-approval");
     const artifactRequired = HIGH_RISK_STAGES.has(artifactStage);
     const runRequired = HIGH_RISK_STAGES.has(runStage);
+    const uploadRequired = HIGH_RISK_STAGES.has(uploadStage);
+    const retestRequired = HIGH_RISK_STAGES.has(retestStage);
     artifactField.classList.toggle("is-hidden", !artifactRequired);
     artifactInput.required = artifactRequired;
     artifactInput.disabled = !artifactRequired;
@@ -505,6 +719,79 @@
     runInput.required = runRequired;
     runInput.disabled = !runRequired;
     if (!runRequired) runInput.value = "";
+    uploadField.classList.toggle("is-hidden", !uploadRequired);
+    uploadInput.required = uploadRequired;
+    uploadInput.disabled = !uploadRequired;
+    if (!uploadRequired) uploadInput.value = "";
+    retestField.classList.toggle("is-hidden", !retestRequired);
+    retestInput.required = retestRequired;
+    retestInput.disabled = !retestRequired;
+    if (!retestRequired) retestInput.value = "";
+  }
+
+  function updateArtifactUploadMode() {
+    const form = qs("#artifact-upload-form");
+    const mode = formValue(form, "mode", "file");
+    const fileInput = qs("#artifact-upload-file");
+    const contentInput = qs("#artifact-upload-content");
+    const isFile = mode === "file";
+    fileInput.required = isFile;
+    fileInput.disabled = !isFile;
+    contentInput.required = !isFile;
+    contentInput.disabled = isFile;
+    if (!isFile) {
+      fileInput.value = "";
+      const result = qs("#artifact-upload-file-result");
+      result.textContent = t("d.textModeEnabled");
+      result.className = "result-box scope-pending";
+    } else {
+      showSelectedFile(null);
+    }
+  }
+
+  function formatBytes(size) {
+    if (!Number.isFinite(size) || size <= 0) return "0 B";
+    const units = ["B", "KiB", "MiB"];
+    let value = size;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit += 1;
+    }
+    return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+  }
+
+  function showSelectedFile(file) {
+    const result = qs("#artifact-upload-file-result");
+    if (!file) {
+      result.textContent = t("d.noFileSelected");
+      result.className = "result-box";
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      result.textContent = t("d.fileTooLarge", { size: formatBytes(file.size), limit: formatBytes(MAX_UPLOAD_BYTES) });
+      result.className = "result-box scope-reject";
+      return;
+    }
+    result.textContent = t("d.fileSelected", { name: file.name, size: formatBytes(file.size) });
+    result.className = "result-box scope-pending";
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || "");
+        const separator = result.indexOf(",");
+        if (!result.startsWith("data:") || separator < 0) {
+          reject(new Error(t("d.fileReadFailed")));
+          return;
+        }
+        resolve(result.slice(separator + 1));
+      };
+      reader.onerror = () => reject(new Error(t("d.fileReadFailed")));
+      reader.readAsDataURL(file);
+    });
   }
 
   function setFormBusy(form, busy) {
@@ -526,13 +813,22 @@
       state.status = null;
       state.evidence = [];
       state.findings = [];
+      state.policy = null;
+      state.retests = [];
+      state.loadedProjectId = null;
       renderOverview();
       renderStageBoard();
       renderScope();
       renderEvidence();
       renderFindings();
+      renderPolicy();
+      renderRetests();
+      populateRetestFindings();
+      renderProjectLabels();
       return;
     }
+    const projectChanged = state.loadedProjectId !== state.selectedProjectId;
+    state.loadedProjectId = state.selectedProjectId;
     const [project, status] = await Promise.all([
       apiFetch(API_PROJECT(state.selectedProjectId)),
       apiFetch(API_STATUS(state.selectedProjectId)),
@@ -543,10 +839,24 @@
     renderOverview();
     renderStageBoard();
     renderScope();
+    if (projectChanged) {
+      state.policy = null;
+      state.retests = [];
+      renderPolicy();
+      renderRetests();
+      if (!qs("#view-policy").classList.contains("is-hidden")) {
+        loadPolicy().catch((error) => message("error", error.message));
+      }
+      if (!qs("#view-retests").classList.contains("is-hidden")) {
+        loadRetests().catch((error) => message("error", error.message));
+      }
+    }
     state.evidence = normalizeRecords(await apiFetch(API_EVIDENCE(state.selectedProjectId)), ["records", "items", "evidence"]);
     state.findings = normalizeRecords(await apiFetch(API_FINDINGS(state.selectedProjectId)), ["findings", "records", "items"]);
     renderEvidence();
     renderFindings();
+    populateRetestFindings();
+    renderProjectLabels();
   }
 
   async function refreshAll() {
@@ -565,6 +875,12 @@
     }
     for (const link of document.querySelectorAll(".nav-link")) {
       link.classList.toggle("is-active", link.dataset.view === name);
+    }
+    if (name === "policy") {
+      loadPolicy().catch((error) => message("error", error.message));
+    }
+    if (name === "retests") {
+      loadRetests().catch((error) => message("error", error.message));
     }
   }
 
@@ -667,6 +983,67 @@
     }
   }
 
+  async function submitArtifactUpload(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!state.selectedProjectId) {
+      message("error", t("d.noProjectSelected"));
+      return;
+    }
+    const stage = formValue(form, "stage");
+    const destination = formValue(form, "destination");
+    const mode = formValue(form, "mode", "file");
+    const approval = formValue(form, "human_approval");
+    const result = qs("#artifact-upload-result");
+    if (HIGH_RISK_STAGES.has(stage) && !approval) {
+      result.textContent = t("d.highRiskApprovalRequired");
+      result.className = "result-box scope-reject";
+      return;
+    }
+
+    try {
+      setFormBusy(form, true);
+      let payload = null;
+      if (mode === "file") {
+        const file = form.elements.file.files && form.elements.file.files[0];
+        if (!file) throw new Error(t("d.noFileSelected"));
+        if (file.size <= 0) throw new Error(t("errors.artifactContentEmpty"));
+        if (file.size > MAX_UPLOAD_BYTES) {
+          throw new Error(t("d.fileTooLarge", { size: formatBytes(file.size), limit: formatBytes(MAX_UPLOAD_BYTES) }));
+        }
+        const contentBase64 = await readFileAsBase64(file);
+        payload = {
+          stage,
+          destination,
+          content_base64: contentBase64,
+          human_approval: approval || undefined,
+        };
+      } else {
+        const content = form.elements.content.value;
+        if (!content.trim()) throw new Error(t("errors.artifactContentEmpty"));
+        payload = {
+          stage,
+          destination,
+          content,
+          human_approval: approval || undefined,
+        };
+      }
+      const response = await apiFetch(API_ARTIFACTS(state.selectedProjectId), { method: "POST", body: payload });
+      result.textContent = `${t("d.pass")} · ${JSON.stringify(response)}`;
+      result.className = "result-box scope-pass";
+      form.reset();
+      populateStageSelects();
+      updateArtifactUploadMode();
+      showSelectedFile(null);
+      await loadProject();
+    } catch (error) {
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+    } finally {
+      setFormBusy(form, false);
+    }
+  }
+
   async function submitFinding(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -687,6 +1064,54 @@
       renderFindings();
     } catch (error) {
       message("error", error.message);
+    } finally {
+      setFormBusy(form, false);
+    }
+  }
+
+  async function submitRetest(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const result = qs("#retest-result");
+    if (!state.selectedProjectId) {
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    const findingId = formValue(form, "finding_id");
+    const findingExists = state.findings.some((finding) => findingIdentity(finding) === findingId);
+    if (!findingId || !findingExists) {
+      result.textContent = t("d.retestFindingRequired");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    const stage = formValue(form, "stage");
+    const approval = formValue(form, "human_approval");
+    if (HIGH_RISK_STAGES.has(stage) && !approval) {
+      result.textContent = t("d.highRiskApprovalRequired");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    const payload = {
+      finding_id: findingId,
+      verdict: formValue(form, "verdict"),
+      stage,
+      result_summary: formValue(form, "result_summary"),
+      raw_output: form.elements.raw_output.value,
+      human_approval: approval || undefined,
+    };
+    try {
+      setFormBusy(form, true);
+      const response = await apiFetch(API_RETESTS(state.selectedProjectId), { method: "POST", body: payload });
+      result.textContent = `${t("d.pass")} · ${JSON.stringify(response)}`;
+      result.className = "result-box scope-pass";
+      state.retests = normalizeRecords(await apiFetch(API_RETESTS(state.selectedProjectId)), ["retests", "records", "items"]);
+      renderRetests();
+      await loadProject();
+      populateRetestFindings();
+    } catch (error) {
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
     } finally {
       setFormBusy(form, false);
     }
@@ -782,6 +1207,73 @@
     return String(payload.markdown ?? payload.report ?? payload.content ?? "");
   }
 
+  function safeDownloadFilename(value, fallback) {
+    let raw = String(value || "");
+    try {
+      raw = decodeURIComponent(raw);
+    } catch (_error) {
+      raw = String(value || "");
+    }
+    const basename = raw.split(/[\\/]/).pop() || "";
+    const sanitized = basename.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 160);
+    if (!sanitized || sanitized === "." || sanitized === "..") return fallback;
+    return sanitized;
+  }
+
+  function reportDownloadFilename(response) {
+    const fallback = `kali-claw-${String(state.selectedProjectId || "project")}-report.md`.replace(/[^A-Za-z0-9._-]/g, "-");
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    return safeDownloadFilename(match ? match[1] : "", fallback);
+  }
+
+  async function downloadReport() {
+    const button = qs("#download-report");
+    const status = qs("#report-download-status");
+    const result = qs("#report-download-result");
+    if (!state.selectedProjectId) {
+      setPill(status, t("d.downloadFailed"), "danger");
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    let objectUrl = null;
+    try {
+      button.disabled = true;
+      setPill(status, t("d.downloading"), "warning");
+      result.textContent = t("d.requestingDownload");
+      result.className = "result-box scope-pending";
+      const response = await fetch(API_REPORT_DOWNLOAD(state.selectedProjectId), {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "application/octet-stream, application/json" },
+      });
+      if (!response.ok) {
+        const payload = await readJson(response);
+        throw new Error(backendError(extractError(payload, response)));
+      }
+      const blob = await response.blob();
+      objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = reportDownloadFilename(response);
+      document.body.append(link);
+      link.click();
+      link.remove();
+      result.textContent = t("d.downloadStarted", { filename: link.download });
+      result.className = "result-box scope-pass";
+      setPill(status, t("d.downloadStartedLabel"), "success");
+    } catch (error) {
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+      setPill(status, t("d.downloadFailed"), "danger");
+      message("error", error.message);
+    } finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      button.disabled = false;
+    }
+  }
+
   async function generateReport() {
     const button = qs("#generate-report");
     const status = qs("#report-status");
@@ -832,13 +1324,28 @@
     qs("#create-project-form").addEventListener("submit", submitProject);
     qs("#scope-check-form").addEventListener("submit", submitScopeCheck);
     qs("#artifact-form").addEventListener("submit", submitArtifact);
+    qs("#artifact-upload-form").addEventListener("submit", submitArtifactUpload);
     qs("#finding-form").addEventListener("submit", submitFinding);
+    qs("#retest-form").addEventListener("submit", submitRetest);
     qs("#agent-run-form").addEventListener("submit", submitAgentRun);
     qs("#generate-report").addEventListener("click", generateReport);
+    qs("#download-report").addEventListener("click", downloadReport);
+    qs("#refresh-policy").addEventListener("click", () => {
+      loadPolicy().catch((error) => message("error", error.message));
+    });
     qs("#artifact-stage").addEventListener("change", () => {
       updateArtifactDestinations();
       updateApprovalRequirements();
     });
+    qs("#artifact-upload-mode").addEventListener("change", updateArtifactUploadMode);
+    qs("#artifact-upload-stage").addEventListener("change", () => {
+      updateArtifactUploadDestinations();
+      updateApprovalRequirements();
+    });
+    qs("#artifact-upload-file").addEventListener("change", (event) => {
+      showSelectedFile(event.currentTarget.files && event.currentTarget.files[0]);
+    });
+    qs("#retest-stage").addEventListener("change", updateApprovalRequirements);
     qs("#run-stage").addEventListener("change", updateApprovalRequirements);
     document.addEventListener("kali-claw:i18n-updated", () => {
       renderProjects();
@@ -847,6 +1354,8 @@
       renderScope();
       renderEvidence();
       renderFindings();
+      renderPolicy();
+      renderRetests();
       populateStageSelects();
       if (state.lastJob) renderJob(state.lastJob, false);
     });
@@ -854,6 +1363,8 @@
 
   function initialize() {
     populateStageSelects();
+    updateArtifactUploadMode();
+    showSelectedFile(null);
     wireEvents();
     showView("dashboard");
     refreshAll();

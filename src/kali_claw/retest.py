@@ -24,6 +24,7 @@ RETEST_VERDICTS = {"remediated", "still-vulnerable", "not-verified"}
 
 @dataclass(frozen=True)
 class RetestResult:
+    retest_id: str
     finding_id: str
     verdict: str
     evidence_id: str
@@ -64,11 +65,14 @@ def _next_retest_id(retests: list[dict[str, Any]]) -> str:
 
 
 def _render_result(project_id: str, retests: list[dict[str, Any]]) -> str:
-    rows = "\n".join(
-        f"| {record['retest_id']} | {record['finding_id']} | {record['verdict']} | "
-        f"{record['evidence_id']} | {record['executed_at']} |"
-        for record in retests
-    ) or "| — | — | — | — | — |"
+    rows = (
+        "\n".join(
+            f"| {record['retest_id']} | {record['finding_id']} | {record['verdict']} | "
+            f"{record['evidence_id']} | {record['executed_at']} |"
+            for record in retests
+        )
+        or "| — | — | — | — | — |"
+    )
     return f"""# Remediation Retest Results — {project_id}
 
 | Retest | Finding | Verdict | Evidence | Executed |
@@ -97,7 +101,9 @@ def run_retest(
             f"retest requires current stage remediation-retest; current stage is {status.current_stage}"
         )
     if verdict not in RETEST_VERDICTS:
-        raise RetestError(f"verdict must be one of: {', '.join(sorted(RETEST_VERDICTS))}")
+        raise RetestError(
+            f"verdict must be one of: {', '.join(sorted(RETEST_VERDICTS))}"
+        )
     if not result_summary.strip():
         raise RetestError("result summary is required")
 
@@ -156,10 +162,13 @@ def run_retest(
     retest_dir.mkdir(parents=True, exist_ok=True)
     write_json(retest_dir / "retest-index.json", index)
     result_path = retest_dir / "retest-result.md"
-    write_text(result_path, _render_result(str(project["project_id"]), index["retests"]))
+    write_text(
+        result_path, _render_result(str(project["project_id"]), index["retests"])
+    )
 
     after = refresh_status(path)
     return RetestResult(
+        retest_id=retest_id,
         finding_id=finding_id,
         verdict=verdict,
         evidence_id=str(evidence["evidence_id"]),
@@ -167,3 +176,12 @@ def run_retest(
         stage_complete=after.current_stage is None,
         project_status=after,
     )
+
+
+def list_retests(project_path: str | Path) -> list[dict[str, Any]]:
+    """Return the append-only remediation retest records for one project."""
+
+    path = Path(project_path).expanduser()
+    project = load_project(path)
+    document = _load_index(path, str(project["project_id"]))
+    return list(document["retests"])

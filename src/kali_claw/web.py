@@ -8,11 +8,14 @@ modules. It does not add a CORS policy and never enables cross-origin access.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hmac
 import json
 import mimetypes
 import os
 import secrets
+import tempfile
 import threading
 import uuid
 from dataclasses import asdict, dataclass
@@ -24,12 +27,13 @@ from typing import Any, Mapping
 from urllib.parse import unquote, urlparse
 
 from .agents import AGENT_ADAPTERS
-from .artifacts import submit_artifact
+from .artifacts import ArtifactSubmitResult, submit_artifact
 from .evidence import EvidenceStore
 from .findings import FindingRegistry
 from .project import init_project, load_project, remove_empty_project, slugify
 from .report import generate_report
-from .sandbox import build_policy
+from .retest import RetestResult, list_retests, run_retest
+from .sandbox import build_policy, describe_policy, sandbox_available
 from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS
 from .scope import is_target_in_scope
 from .stage_runner import run_stage
@@ -37,12 +41,13 @@ from .state import build_status, refresh_status
 
 
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
+MAX_BASE64_ARTIFACT_REQUEST_BYTES = 6 * 1024 * 1024
 MAX_PROJECT_SCAN = 10_000
 MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.2-alpha"
+WEB_VERSION_TARGET = "v0.5.3-alpha"
 
 
 class WebError(ValueError):
@@ -67,6 +72,15 @@ class AgentJob:
     updated_at: str
     result: dict[str, Any] | None = None
     error: str | None = None
+
+
+@dataclass(frozen=True)
+class WebFileResponse:
+    """A non-JSON response used for controlled project file downloads."""
+
+    body: bytes
+    content_type: str
+    filename: str
 
 
 def _utc_now() -> datetime:
@@ -198,7 +212,10 @@ class WebServer:
                         status, payload, set_cookie = server._api_get(
                             self.path, self.headers
                         )
-                        self._json(status, payload, set_cookie=set_cookie)
+                        if isinstance(payload, WebFileResponse):
+                            self._file(status, payload)
+                        else:
+                            self._json(status, payload, set_cookie=set_cookie)
                     else:
                         self._static()
                 except WebError as exc:
@@ -246,6 +263,19 @@ class WebServer:
             def _error(self, status: int, message: str) -> None:
                 self._json(status, {"error": server._sanitize_error(message)})
 
+            def _file(self, status: int, response: WebFileResponse) -> None:
+                self.send_response(status)
+                self.send_header("Content-Type", response.content_type)
+                self.send_header("Content-Length", str(len(response.body)))
+                self.send_header(
+                    "Content-Disposition", f'attachment; filename="{response.filename}"'
+                )
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(response.body)
+
             def _static(self) -> None:
                 path = unquote(self.path.split("?", 1)[0])
                 if path == "/":
@@ -285,8 +315,9 @@ class WebServer:
 
     def _api_get(
         self, raw_path: str, headers: Mapping[str, str]
-    ) -> tuple[int, dict[str, Any], str | None]:
+    ) -> tuple[int, dict[str, Any] | WebFileResponse, str | None]:
         self._validate_request_host(headers)
+        self._reject_cross_origin(headers)
         path = unquote(raw_path.split("?", 1)[0]).rstrip("/")
         if path in {"/api/health", "/healthz"}:
             return (
@@ -353,6 +384,17 @@ class WebServer:
                     {"findings": list(FindingRegistry(project).document["findings"])},
                     None,
                 )
+            if action == "policy":
+                project = self._project_path(project_id)
+                return 200, {"policy": self._policy_document(project)}, None
+            if action == "retests":
+                project = self._project_path(project_id)
+                return 200, {"retests": list_retests(project)}, None
+            if action == "report/download":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                return 200, self._final_report_download(project), None
 
         if path.startswith("/api/jobs/"):
             job_id = path[len("/api/jobs/") :]
@@ -372,7 +414,17 @@ class WebServer:
         token = handler.headers.get("X-CSRF-Token", "")
         if not token or not hmac.compare_digest(token, session.csrf_token):
             raise _HTTPError(403, "valid CSRF token is required")
-        payload = self._read_json(handler)
+        artifact_route = path.startswith("/api/projects/") and path.endswith(
+            "/artifacts"
+        )
+        payload = self._read_json(
+            handler,
+            max_bytes=(
+                MAX_BASE64_ARTIFACT_REQUEST_BYTES
+                if artifact_route
+                else MAX_REQUEST_BYTES
+            ),
+        )
 
         if path == "/api/projects":
             project = self._create_project(payload)
@@ -400,15 +452,7 @@ class WebServer:
                 ),
             }
         if action == "artifacts":
-            submitted = submit_artifact(
-                project_path=project,
-                stage=_string(payload, "stage"),
-                destination=_string(payload, "destination"),
-                content=_string(payload, "content"),
-                content_file=None,
-                human_approval=_string(payload, "human_approval", required=False)
-                or None,
-            )
+            submitted = self._submit_artifact(project, payload)
             refresh_status(project)
             return 201, {"artifact": asdict(submitted)}
         if action == "findings":
@@ -456,15 +500,31 @@ class WebServer:
                         project, generated.retest_results
                     ),
                     "markdown": markdown,
-                }
+                },
             }
         if action in {"agent-runs", "runs"}:
             job = self._submit_agent_job(project, project_id, payload)
             return 202, {"job": self._job_summary(job)}
 
+        if action == "retests":
+            result = self._run_retest(project, payload)
+            return 201, {
+                "retest": {
+                    "retest_id": result.retest_id,
+                    "finding_id": result.finding_id,
+                    "verdict": result.verdict,
+                    "evidence_id": result.evidence_id,
+                    "result_path": _relative_project_path(project, result.result_path),
+                    "stage_complete": result.stage_complete,
+                },
+                "status": result.project_status.to_dict(),
+            }
+
         raise WebError("unknown endpoint")
 
-    def _read_json(self, handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    def _read_json(
+        self, handler: BaseHTTPRequestHandler, *, max_bytes: int
+    ) -> dict[str, Any]:
         if (
             handler.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
             != "application/json"
@@ -474,7 +534,7 @@ class WebServer:
             length = int(handler.headers.get("Content-Length", "0"))
         except ValueError as exc:
             raise WebError("invalid Content-Length") from exc
-        if length <= 0 or length > MAX_REQUEST_BYTES:
+        if length <= 0 or length > max_bytes:
             raise WebError("request body is empty or too large")
         raw = handler.rfile.read(length)
         try:
@@ -560,7 +620,8 @@ class WebServer:
 
     def _sanitize_error(self, message: str) -> str:
         sanitized = message.replace(str(self.root), "<workbench-root>")
-        return sanitized.replace(str(self.static_root), "<web-static-root>")
+        sanitized = sanitized.replace(str(self.static_root), "<web-static-root>")
+        return sanitized.replace(tempfile.gettempdir(), "<temp-dir>")
 
     def _project_paths(self) -> dict[str, Path]:
         projects: dict[str, Path] = {}
@@ -688,6 +749,99 @@ class WebServer:
             remove_empty_project(output)
             raise
 
+    def _policy_document(self, project_path: Path) -> dict[str, Any]:
+        policy = build_policy()
+        sandbox_ready, _detail = sandbox_available()
+        document = describe_policy(
+            policy,
+            sandbox_mode="seatbelt" if sandbox_ready else "unavailable",
+        )
+        # The executable prefix can contain a local interpreter path in source
+        # checkouts. The policy contract needs the command class, not that path.
+        document["cli_prefix"] = (
+            "kali-claw" if policy.cli_prefix == "kali-claw" else "python -m kali_claw"
+        )
+        document["sandbox_available"] = sandbox_ready
+        document["high_risk_stages"] = sorted(HIGH_RISK_STAGES)
+        document["human_approval_required"] = build_status(
+            project_path
+        ).human_approval_required
+        return document
+
+    def _submit_artifact(
+        self, project: Path, payload: Mapping[str, Any]
+    ) -> ArtifactSubmitResult:
+        has_content = "content" in payload
+        has_content_b64 = "content_base64" in payload or "content_b64" in payload
+        if has_content and has_content_b64:
+            raise WebError("provide exactly one of content or content_base64")
+        if has_content_b64:
+            value = payload.get("content_base64", payload.get("content_b64"))
+            if not isinstance(value, str) or not value.strip():
+                raise WebError("content_base64 must be a non-empty base64 string")
+            try:
+                content = base64.b64decode(value.strip(), validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise WebError("content_base64 is not valid base64") from exc
+            if not content:
+                raise WebError("artifact content cannot be empty")
+            if len(content) > MAX_REQUEST_BYTES:
+                raise WebError("artifact content exceeds the 4 MiB limit")
+        elif has_content:
+            content = _string(payload, "content")
+        else:
+            raise WebError("content or content_base64 is required")
+
+        return submit_artifact(
+            project_path=project,
+            stage=_string(payload, "stage"),
+            destination=_string(payload, "destination"),
+            content=content,
+            content_file=None,
+            human_approval=_string(payload, "human_approval", required=False) or None,
+        )
+
+    def _run_retest(self, project: Path, payload: Mapping[str, Any]) -> RetestResult:
+        if "raw_output_base64" in payload:
+            value = payload.get("raw_output_base64")
+            if not isinstance(value, str) or not value.strip():
+                raise WebError("raw_output_base64 must be a non-empty base64 string")
+            try:
+                raw_output = base64.b64decode(value.strip(), validate=True).decode("utf-8")
+            except (binascii.Error, ValueError, UnicodeDecodeError) as exc:
+                raise WebError("raw_output_base64 is not valid UTF-8 base64") from exc
+            if not raw_output.strip():
+                raise WebError("raw_output cannot be empty")
+        else:
+            raw_output = _nonempty_text(payload, "raw_output")
+        operator = _string(payload, "operator", required=False) or "kali-claw"
+        with tempfile.TemporaryDirectory(prefix="kali-claw-web-retest-") as directory:
+            raw_output_path = Path(directory) / "raw-output.txt"
+            raw_output_path.write_text(raw_output, encoding="utf-8")
+            return run_retest(
+                project_path=project,
+                finding_id=_string(payload, "finding_id"),
+                verdict=_string(payload, "verdict"),
+                result_summary=_nonempty_text(payload, "result_summary"),
+                raw_output_file=raw_output_path,
+                operator=operator,
+            )
+
+    def _final_report_download(self, project: Path) -> WebFileResponse:
+        report_path = project / "report" / "final-report.md"
+        resolved = report_path.resolve()
+        if (
+            not resolved.is_file()
+            or resolved.stat().st_size == 0
+            or project.resolve() not in resolved.parents
+        ):
+            raise _HTTPError(404, "final report is not ready")
+        return WebFileResponse(
+            body=resolved.read_bytes(),
+            content_type="text/markdown; charset=utf-8",
+            filename="final-report.md",
+        )
+
     def _submit_agent_job(
         self,
         project: Path,
@@ -701,9 +855,11 @@ class WebServer:
                 400,
                 "human approval is required for exploitation and post-exploitation",
             )
-        agent = _string(payload, "agent", required=False) or _string(
-            payload, "agent_name", required=False
-        ) or "manual"
+        agent = (
+            _string(payload, "agent", required=False)
+            or _string(payload, "agent_name", required=False)
+            or "manual"
+        )
         if agent not in AGENT_ADAPTERS:
             raise WebError(f"unknown agent: {agent}")
         timeout = payload.get("timeout_seconds", 1800)
