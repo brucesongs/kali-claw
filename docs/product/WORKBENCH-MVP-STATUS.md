@@ -1,10 +1,16 @@
-# 全流程工作台 v0.5.0-alpha 实施状态
+# 全流程工作台实施状态
 
 > 更新日期：2026-12-13
 
-## 0. v0.5.0-alpha 发布状态
+## 0. 当前版本
 
-当前版本：`v0.5.0-alpha` / Python package version `0.5.0a1`。
+当前目标版本：`v0.5.1-alpha` / Python package version `0.5.1a1`。
+
+Web UI v0.5.1-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位，例如 `v0.5.1-alpha → v0.5.2-alpha`。
+
+## 0.1. v0.5.0-alpha 发布状态
+
+历史版本：`v0.5.0-alpha` / Python package version `0.5.0a1`。
 
 已收口：
 

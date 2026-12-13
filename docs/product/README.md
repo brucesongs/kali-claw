@@ -6,7 +6,11 @@
 
 | 文档 | 内容 |
 |---|---|
-| [../USER-GUIDE-v0.5.0-alpha.md](../USER-GUIDE-v0.5.0-alpha.md) | v0.5.0-alpha 产品使用手册 |
+| [../USER-GUIDE-v0.5.1-alpha.md](../USER-GUIDE-v0.5.1-alpha.md) | v0.5.1-alpha Web UI 产品使用手册 |
+| [../QUICKSTART-v0.5.1-alpha.md](../QUICKSTART-v0.5.1-alpha.md) | v0.5.1-alpha Web UI 快速开始 |
+| [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.1-alpha Web UI 范围、API、安全边界与验收 |
+| [../releases/RELEASE-v0.5.1-alpha.md](../releases/RELEASE-v0.5.1-alpha.md) | v0.5.1-alpha 发布说明 |
+| [../USER-GUIDE-v0.5.0-alpha.md](../USER-GUIDE-v0.5.0-alpha.md) | v0.5.0-alpha CLI 产品使用手册 |
 | [PRODUCT-POSITIONING.md](PRODUCT-POSITIONING.md) | 产品定位、核心用户、价值边界 |
 | [PRODUCT-CONTRACT.md](PRODUCT-CONTRACT.md) | 输入输出、项目结构、流程与验收 |
 | [PTES-DJCP-PROCESS-MAP.md](PTES-DJCP-PROCESS-MAP.md) | PTES 与等级保护测评流程映射 |
@@ -15,7 +19,7 @@
 | [ALPHA-SPRINT-PLAN.md](ALPHA-SPRINT-PLAN.md) | v0.5.0-alpha 任务包、并行执行与三次反思协议 |
 | [CYBERGYM-MODULE-STATUS.md](CYBERGYM-MODULE-STATUS.md) | CyberGym 漏洞验证模块状态 |
 | [SKILL-PHASE-MATRIX.md](SKILL-PHASE-MATRIX.md) | 139 个 SKILL 到流程阶段的映射 |
-| [WORKBENCH-MVP-STATUS.md](WORKBENCH-MVP-STATUS.md) | 全流程工作台 v0.5.0-alpha 实施状态 |
+| [WORKBENCH-MVP-STATUS.md](WORKBENCH-MVP-STATUS.md) | 全流程工作台实施状态与 v0.5.0-alpha 基线 |
 
 ## 核心定位
 
