@@ -60,3 +60,4 @@ validation/evidence/cybergym/b50-dev-2026-12-05/
 
 # Default local project workspaces
 projects/
+.kali-web/
