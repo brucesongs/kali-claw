@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.3-alpha** (2026-12-13) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、artifact 文件上传、报告下载和 fake model 多阶段验证契约**。详见 [RELEASE-v0.5.3-alpha.md](docs/releases/RELEASE-v0.5.3-alpha.md)。
+> **Current Version**: **v0.5.4-alpha** (2026-12-14) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、批量 artifact 上传、完整报告列表、单个报告下载、ZIP 报告下载和全阶段 fake model 验证契约**。详见 [RELEASE-v0.5.4-alpha.md](docs/releases/RELEASE-v0.5.4-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批和 append-only 约束。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。当前 v0.5.3-alpha 文档任务已完成版本与交付契约，功能实现与验收结果将在并行任务包合并后记录。使用手册见 [USER-GUIDE-v0.5.3-alpha.md](docs/USER-GUIDE-v0.5.3-alpha.md)，快速开始见 [QUICKSTART-v0.5.3-alpha.md](docs/QUICKSTART-v0.5.3-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批和 append-only 约束。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。当前 v0.5.4-alpha 文档任务已完成版本与交付契约，批量上传、报告列表、单个下载、ZIP 下载和全阶段 fake model 验收的实现任务包仍在并行分支中待集成。使用手册见 [USER-GUIDE-v0.5.4-alpha.md](docs/USER-GUIDE-v0.5.4-alpha.md)，快速开始见 [QUICKSTART-v0.5.4-alpha.md](docs/QUICKSTART-v0.5.4-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,25 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.4-alpha
+
+v0.5.4-alpha keeps the local single-user, bilingual Web workbench and extends the delivery closure:
+
+- **Batch artifact upload** — submit every currently missing required artifact for one stage in one bounded, all-or-nothing request; the server validates stage, destination, size, UTF-8 content, duplicate names, high-risk approval, SHA-256, and evidence binding before committing the batch.
+- **Complete report list** — inspect metadata for `artifact-trail.md`, `remediation-plan.md`, `retest-results.md`, and `final-report.md` without exposing absolute local paths.
+- **Single report download** — download one whitelisted generated Markdown report through a path-safe endpoint.
+- **ZIP report download** — download a fixed-name, on-the-fly ZIP archive containing the available whitelisted reports and a generated manifest with size and SHA-256.
+- **Full-stage fake model verification** — drive the authorized workflow from project initialization through remediation retest, covering all ten sequential stages, required artifacts, evidence, report generation, high-risk approval, and terminal state.
+
+Open:
+
+```text
+http://127.0.0.1:8765/?lang=zh-CN
+http://127.0.0.1:8765/?lang=en-US
+```
+
+See [QUICKSTART-v0.5.4-alpha.md](docs/QUICKSTART-v0.5.4-alpha.md), [USER-GUIDE-v0.5.4-alpha.md](docs/USER-GUIDE-v0.5.4-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.3-alpha
 
