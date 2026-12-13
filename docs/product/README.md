@@ -6,9 +6,12 @@
 
 | 文档 | 内容 |
 |---|---|
+| [../USER-GUIDE-v0.5.4-alpha.md](../USER-GUIDE-v0.5.4-alpha.md) | v0.5.4-alpha Web UI 批量上传、报告列表/下载、ZIP 交付与全阶段验证使用手册 |
+| [../QUICKSTART-v0.5.4-alpha.md](../QUICKSTART-v0.5.4-alpha.md) | v0.5.4-alpha Web UI 端到端快速开始 |
+| [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.4-alpha Web UI 范围、页面/API、安全边界与验收契约 |
+| [../releases/RELEASE-v0.5.4-alpha.md](../releases/RELEASE-v0.5.4-alpha.md) | v0.5.4-alpha 发布说明 |
 | [../USER-GUIDE-v0.5.3-alpha.md](../USER-GUIDE-v0.5.3-alpha.md) | v0.5.3-alpha Web UI 策略、复测、上传、下载与 fake model 验证使用手册 |
 | [../QUICKSTART-v0.5.3-alpha.md](../QUICKSTART-v0.5.3-alpha.md) | v0.5.3-alpha Web UI 端到端快速开始 |
-| [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.3-alpha Web UI 范围、页面/API、安全边界与验收契约 |
 | [../releases/RELEASE-v0.5.3-alpha.md](../releases/RELEASE-v0.5.3-alpha.md) | v0.5.3-alpha 发布说明 |
 | [../USER-GUIDE-v0.5.2-alpha.md](../USER-GUIDE-v0.5.2-alpha.md) | v0.5.2-alpha Web UI 中英文切换产品使用手册 |
 | [../QUICKSTART-v0.5.2-alpha.md](../QUICKSTART-v0.5.2-alpha.md) | v0.5.2-alpha Web UI 中英文切换快速开始 |
