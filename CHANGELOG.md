@@ -2,6 +2,41 @@
 
 All notable changes to kali-claw are documented in this file.
 
+## v0.5.4-alpha (2026-12-14) — Web UI 批量交付闭环与全阶段验证 📦
+
+### 新增能力契约
+
+- 新增 **批量 artifact 上传契约**：一次请求可提交当前 stage 全部缺失的必需 artifact；服务端先统一校验 stage、destination、UTF-8 内容、大小、重复项和高风险人工审批，再以 all-or-nothing 方式提交并绑定 evidence，任何一项失败不得留下半提交状态。
+- 新增 **完整报告列表契约**：Web UI 可查看 `artifact-trail.md`、`remediation-plan.md`、`retest-results.md`、`final-report.md` 的存在状态、大小、SHA-256 与可下载状态，不暴露本地绝对路径。
+- 新增 **单个报告下载契约**：只允许下载项目报告目录内固定白名单 Markdown 文件，拒绝路径穿越、绝对路径、编码路径和未生成文件。
+- 新增 **ZIP 报告下载契约**：按需生成固定文件名 ZIP，仅包含当前已存在的白名单报告和带大小/SHA-256 的 manifest，不读取任意本地文件，不修改项目状态。
+- 新增 **全阶段 fake model 验证契约**：从授权项目初始化开始，覆盖全部 10 个顺序阶段、必需 artifact、append-only evidence、高风险人工审批、报告生成和整改复测，最终项目状态必须为 complete。
+
+### 安全与边界
+
+- 不绕过授权、scope、CSRF、sandbox、人工审批或 append-only 约束。
+- 批量上传必须进入现有 artifact broker；每个文件仍必须匹配当前 stage 必需 destination，重复提交、越界路径、超限内容和缺失审批必须整体拒绝。
+- 报告列表与下载必须限制在项目报告目录白名单内，不暴露绝对路径，不读取任意本地文件。
+- ZIP 下载必须使用固定安全文件名，只打包白名单报告文件，不包含授权文件、secret、credential、原始 evidence 或项目外文件。
+- 全阶段 fake model 验证仅绑定 loopback，使用 dummy credential，不访问真实目标，不调用远程模型，不记录 prompt、header 或 credential。
+
+### 文档与版本
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 统一为 `0.5.4a1`。
+- 新增 [QUICKSTART-v0.5.4-alpha](docs/QUICKSTART-v0.5.4-alpha.md)、[USER-GUIDE-v0.5.4-alpha](docs/USER-GUIDE-v0.5.4-alpha.md) 与 [RELEASE-v0.5.4-alpha](docs/releases/RELEASE-v0.5.4-alpha.md)。
+- 更新 [README](README.md)、[产品文档索引](docs/product/README.md)、[WEB-UI-STATUS](docs/product/WEB-UI-STATUS.md) 与发布索引。
+
+### 状态与验收
+
+- 本任务包只完成版本与交付文档，不实现代码、不构建 wheel、不推送 GitHub。
+- Web backend、frontend、验收与集成任务包在并行分支中实现；集成完成前，文档不宣称功能已实现或验收已通过。
+- 集成后必须通过版本检查、全量测试、既有 Web UI / 双语 / v0.5.3 验收，并新增批量上传、报告列表、单个下载、ZIP 下载和全阶段 fake model 验收。
+
+### 版本策略
+
+- 每次对外交付的功能更新递增最后一位：`v0.5.4-alpha → v0.5.5-alpha`。
+- Python package version 同步使用 `a1` 后缀：`0.5.4a1 → 0.5.5a1`。
+
 ## v0.5.3-alpha (2026-12-13) — Web UI 闭环补齐与 fake model 多阶段验证 🧪
 
 ### 新增能力契约
