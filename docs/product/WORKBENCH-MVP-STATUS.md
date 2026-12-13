@@ -4,7 +4,7 @@
 
 ## 0. 当前版本
 
-当前目标版本：`v0.5.1-alpha` / Python package version `0.5.1a1`。
+当前目标版本：`v0.5.2-alpha` / Python package version `0.5.2a1`。
 
 Web UI v0.5.1-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位，例如 `v0.5.1-alpha → v0.5.2-alpha`。
 
@@ -609,7 +609,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 结果（2026-12-13 发布验证）：
 
 ```text
-Ran 179 tests
+Ran 194 tests
 OK (skipped=13)
 ```
 
@@ -618,7 +618,7 @@ OK (skipped=13)
 打包冒烟：
 
 - `pyproject.toml` 定义 `kali-claw` console script 并包含 `web_static` package data
-- `kali_claw-0.5.1a1-py3-none-any.whl` 构建通过
+- `kali_claw-0.5.2a1-py3-none-any.whl` 构建通过
 - 独立 venv 安装后 `kali-claw --version`、`web --help`、`/healthz`、前端 HTML 和静态资源加载通过
 
 端到端 Stub 冒烟（2026-12-12 发布验证）：

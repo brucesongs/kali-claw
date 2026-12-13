@@ -1,4 +1,4 @@
-"""Static tests for the v0.5.1-alpha Web UI frontend."""
+"""Static tests for the v0.5.2-alpha Web UI frontend."""
 
 from __future__ import annotations
 
@@ -101,8 +101,8 @@ class WebFrontendStaticTests(unittest.TestCase):
                 self.assertNotIn(forbidden, combined)
 
     def test_version_and_responsive_layout_are_declared(self) -> None:
-        self.assertIn('data-i18n="s.kali-claw-v0-5-1-alpha"', self.index)
-        self.assertIn("v0.5.1-alpha", self.i18n)
+        self.assertIn('data-i18n="s.kali-claw-v0-5-2-alpha"', self.index)
+        self.assertIn("v0.5.2-alpha", self.i18n)
         self.assertIn("color-scheme: dark", self.styles)
         self.assertIn("@media (max-width: 900px)", self.styles)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)

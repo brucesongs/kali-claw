@@ -103,9 +103,21 @@ kali-claw 0.5.2a1
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests
 python3 scripts/verify_web_ui.py
+python3 scripts/verify_web_i18n.py
 ```
 
 All tests must pass. Skipped tests must remain reported as skipped, not passed.
+
+Observed:
+
+```text
+Ran 194 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+```
 
 ### v0.5.2-alpha i18n acceptance
 
@@ -147,7 +159,14 @@ All tests must pass. Skipped tests must remain reported as skipped, not passed.
 - No translation of user input, project data, evidence, findings, or reports.
 - Remediation retest and policy inspection remain CLI-only.
 - Generated reports remain drafts requiring human review.
-- No wheel is built or published by this documentation task.
+- A local wheel is built and install-verified, but it is not published to PyPI.
+
+Wheel:
+
+```text
+kali_claw-0.5.2a1-py3-none-any.whl
+SHA-256: 4ab043f9bf1000fb0e16222b42a1a6c8b145937afe87a0c66c177e3de3dffc89
+```
 
 ## 7. Version strategy
 

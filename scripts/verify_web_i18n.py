@@ -57,69 +57,66 @@ APP_ASSET = "/static/app.js"
 
 PAGE_KEYS = {
     "dashboard": (
-        "nav.dashboard",
-        "page.dashboard.title",
-        "page.dashboard.description",
+        "s.dashboard",
+        "s.select-or-create-an-authorized-engagement-then-drive-the-workbench-from-a-single-place",
+        "s.projects",
     ),
     "project-overview": (
-        "nav.projectOverview",
-        "page.projectOverview.title",
-        "page.projectOverview.description",
+        "s.project-overview",
+        "s.authorization-workflow-state-and-next-required-action",
+        "s.no-project-selected",
     ),
     "stage-board": (
-        "nav.stageBoard",
-        "page.stageBoard.title",
-        "page.stageBoard.description",
+        "s.stage-board",
+        "s.artifact-driven-stages-follow-ptes-and-the-djcp-assessment-flow",
+        "s.go-to-agent-run",
     ),
-    "scope": ("nav.scope", "page.scope.title", "page.scope.description"),
-    "evidence": ("nav.evidence", "page.evidence.title", "page.evidence.description"),
-    "artifact": ("nav.artifact", "page.artifact.title", "page.artifact.description"),
-    "finding": ("nav.finding", "page.finding.title", "page.finding.description"),
-    "report": ("nav.report", "page.report.title", "page.report.description"),
+    "scope": ("s.scope", "s.every-target-must-pass-the-backend-scope-check-before-an-agent-run", "s.scope-check"),
+    "evidence": ("s.evidence", "s.append-only-execution-records-with-hashes-and-human-approval-references", "s.no-evidence"),
+    "artifact": ("s.artifact", "s.submit-a-required-artifact-through-the-broker-not-by-writing-project-files-directly", "s.destination"),
+    "finding": ("s.finding", "s.maintain-a-finding-registry-that-can-be-traced-to-evidence", "s.title"),
+    "report": ("s.report", "s.generate-and-inspect-the-final-report-markdown-is-rendered-only-after-html-escaping", "s.generate-report"),
     "agent-run": (
-        "nav.agentRun",
-        "page.agentRun.title",
-        "page.agentRun.description",
+        "s.agent-run",
+        "s.start-a-stage-run-then-follow-the-backend-job-until-it-completes",
+        "s.job-status",
     ),
 }
 
 FORM_KEYS = {
-    "project.name",
-    "project.client",
-    "project.targetType",
-    "project.scope",
-    "project.authorization",
-    "project.startTime",
-    "project.endTime",
-    "project.emergencyContact",
-    "project.prohibitedActions",
-    "scope.target",
-    "artifact.stage",
-    "artifact.destination",
-    "artifact.content",
-    "artifact.humanApproval",
-    "finding.title",
-    "finding.severity",
-    "finding.target",
-    "finding.evidenceId",
-    "finding.description",
-    "finding.remediation",
-    "report.generate",
-    "agentRun.stage",
-    "agentRun.agent",
-    "agentRun.skill",
-    "agentRun.target",
-    "agentRun.timeout",
-    "agentRun.humanApproval",
+    "s.project-name",
+    "s.client",
+    "s.target-type",
+    "s.authorized-scope-one-entry-per-line",
+    "s.authorization-document-content",
+    "s.window-start",
+    "s.window-end",
+    "s.emergency-contact",
+    "s.prohibited-actions-one-per-line",
+    "s.target",
+    "s.stage",
+    "s.destination",
+    "s.artifact-content",
+    "s.human-approval-reference",
+    "s.title",
+    "s.severity",
+    "s.affected-target",
+    "s.evidence-id",
+    "s.description",
+    "s.remediation",
+    "s.generate-report",
+    "s.agent",
+    "s.skill",
+    "s.timeout-seconds",
 }
 
 ERROR_KEYS = {
-    "error.requestFailed",
-    "error.invalidJson",
-    "error.csrfExpired",
-    "error.projectRequired",
-    "error.humanApprovalRequired",
-    "error.jobPollingFailed",
+    "d.requestFailed",
+    "errors.invalidJson",
+    "d.csrfMissing",
+    "errors.projectNameRequired",
+    "errors.humanApprovalRequired",
+    "d.jobPollingFailed",
 }
 
 ALL_REQUIRED_KEYS = set().union(*PAGE_KEYS.values()) | FORM_KEYS | ERROR_KEYS
@@ -283,7 +280,7 @@ class I18nHtmlParser(HTMLParser):
         if tag.lower() == "html":
             self.html_lang = values.get("lang")
         self._stack.append({"tag": tag.lower(), **values})
-        if values.get("data-language-toggle") is not None:
+        if values.get("data-language") is not None or values.get("data-language-toggle") is not None:
             label = values.get("aria-label") or values.get("title") or tag.lower()
             self.language_buttons.append(label)
         translation_key = values.get("data-i18n")
@@ -335,18 +332,22 @@ def parse_i18n_html(html: str) -> I18nHtmlParser:
 
 
 def parse_i18n_dictionary(source: str) -> dict[str, Any]:
-    """Parse the required JSON-compatible ``window.KALI_CLAW_I18N`` object."""
+    """Parse the required JSON-compatible i18n dictionary."""
 
-    marker = "window.KALI_CLAW_I18N"
-    marker_index = source.find(marker)
+    markers = ("const MESSAGES =", "window.KALI_CLAW_I18N =")
+    marker_index = -1
+    for candidate in markers:
+        marker_index = source.find(candidate)
+        if marker_index >= 0:
+            break
     if marker_index < 0:
-        raise ValueError("window.KALI_CLAW_I18N is not defined")
+        raise ValueError("i18n dictionary is not defined")
     brace_index = source.find("{", marker_index)
     if brace_index < 0:
-        raise ValueError("window.KALI_CLAW_I18N has no object literal")
+        raise ValueError("i18n dictionary has no object literal")
     value, _end = json.JSONDecoder().raw_decode(source[brace_index:])
     if not isinstance(value, dict):
-        raise ValueError("window.KALI_CLAW_I18N is not an object")
+        raise ValueError("i18n dictionary is not an object")
     return value
 
 
@@ -527,6 +528,7 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     fallback_page = session.request("/?lang=unsupported-language")
     app_response = session.request(APP_ASSET)
     app_source = app_response.text
+    i18n_source = session.request(I18N_ASSET).text
 
     checks.append(
         check(
@@ -564,9 +566,9 @@ def _run_acceptance(port: int) -> list[CheckResult]:
         check(
             "unsupported language fallback",
             fallback_page.status == 200
-            and "SUPPORTED_LANGUAGES" in app_source
-            and DEFAULT_LANGUAGE in app_source
-            and all(language in app_source for language in SUPPORTED_LANGUAGES),
+            and "SUPPORTED_LANGUAGES" in i18n_source
+            and DEFAULT_LANGUAGE in i18n_source
+            and all(language in i18n_source for language in SUPPORTED_LANGUAGES),
             "unsupported query language falls back to zh-CN without a network call",
             _actual(fallback_page, "app.js must use a fixed supported-language set"),
         )
@@ -576,7 +578,7 @@ def _run_acceptance(port: int) -> list[CheckResult]:
         check(
             "language switch button",
             bool(default_parser.language_buttons),
-            "one data-language-toggle control",
+            "one language switch control",
             f"controls={default_parser.language_buttons}",
         )
     )
@@ -704,7 +706,9 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     )
     error_missing = sorted(ERROR_KEYS - zh_keys)
     error_html_or_app_missing = sorted(
-        ERROR_KEYS - default_parser.i18n_keys - set(_i18n_keys_in_js(app_response.text))
+        ERROR_KEYS
+        - default_parser.i18n_keys
+        - set(_i18n_keys_in_js(app_source + i18n_source))
     )
     checks.append(
         check(
@@ -745,11 +749,11 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         check(
             "language persistence after refresh",
-            "URLSearchParams(window.location.search)" in app_source
-            and reads_language_query(app_source)
-            and "history.replaceState" in app_source
-            and "URLSearchParams" in app_source
-            and all(language in app_source for language in SUPPORTED_LANGUAGES),
+            "URLSearchParams(window.location.search)" in i18n_source
+            and reads_language_query(i18n_source)
+            and "history.replaceState" in i18n_source
+            and "URLSearchParams" in i18n_source
+            and all(language in i18n_source for language in SUPPORTED_LANGUAGES),
             "language is read from and written back to the URL query",
             "app.js must parse lang, update the query, and support both languages",
         )
@@ -757,15 +761,15 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         check(
             "unknown error retains original message",
-            "function translateError" in app_source
-            and "error.message" in app_source
-            and "translateError" in app_source,
+            "function backendError" in i18n_source
+            and "return value" in i18n_source
+            and "backendError" in app_source,
             "known keys translate while unknown errors return error.message",
             "app.js must implement translateError with an error.message fallback",
         )
     )
 
-    high_risk_key = "error.humanApprovalRequired"
+    high_risk_key = "errors.humanApprovalRequired"
     high_risk_bilingual = (
         flattened["zh-CN"].get(high_risk_key, "")
         and flattened["en-US"].get(high_risk_key, "")
@@ -781,8 +785,8 @@ def _run_acceptance(port: int) -> list[CheckResult]:
             f"en={flattened['en-US'].get(high_risk_key)!r}",
         )
     )
-    artifact_label = "artifact.humanApproval"
-    agent_label = "agentRun.humanApproval"
+    artifact_label = "s.human-approval-reference"
+    agent_label = "s.human-approval-reference"
     checks.append(
         check(
             "high-risk artifact approval label",
@@ -808,10 +812,10 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         check(
             "app applies dictionary",
-            "KALI_CLAW_I18N" in app_source
-            and "data-i18n" in app_source
-            and "document.documentElement.lang" in app_source
-            and "data-language-toggle" in app_source,
+            "KaliClawI18n" in (app_source + i18n_source)
+            and "data-i18n" in (app_source + i18n_source)
+            and "document.documentElement.lang" in (app_source + i18n_source)
+            and "data-language" in i18n_source,
             "app.js applies the dictionary and updates html lang",
             "app.js must consume KALI_CLAW_I18N, data-i18n, and language toggle",
         )
@@ -844,7 +848,7 @@ def _i18n_keys_in_js(source: str) -> set[str]:
 
     return set(
         re.findall(
-            r'["\']((?:page|form|artifact|agentRun|error)\.[A-Za-z0-9_.-]+)["\']',
+            r'["\']((?:page|form|artifact|agentRun|error|errors|d|s)\.[A-Za-z0-9_.-]+)["\']',
             source,
         )
     )

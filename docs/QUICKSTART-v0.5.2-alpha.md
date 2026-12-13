@@ -23,6 +23,13 @@ Optional:
 
 v0.5.2-alpha adds no new Python runtime dependency for interface-language switching.
 
+Local wheel:
+
+```text
+dist/kali_claw-0.5.2a1-py3-none-any.whl
+SHA-256: 4ab043f9bf1000fb0e16222b42a1a6c8b145937afe87a0c66c177e3de3dffc89
+```
+
 ## 2. Verify the version
 
 ```bash
@@ -124,6 +131,7 @@ The UI should display the localized message for these known categories.
 PYTHONPATH=src python3 -m kali_claw --version
 PYTHONPATH=src python3 -m unittest discover -s tests
 python3 scripts/verify_web_ui.py
+python3 scripts/verify_web_i18n.py
 PYTHONPATH=src python3 -m kali_claw web serve --help
 ```
 
@@ -138,6 +146,18 @@ v0.5.2-alpha additionally requires:
 7. Project, artifact, evidence, finding, and report data remain unchanged after switching.
 
 The authoritative contract is [WEB-UI-STATUS.md](product/WEB-UI-STATUS.md).
+
+Observed result:
+
+```text
+kali-claw 0.5.2a1
+Ran 194 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+```
 
 ## 9. Limitations
 

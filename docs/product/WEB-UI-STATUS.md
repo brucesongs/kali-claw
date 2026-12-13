@@ -350,17 +350,17 @@ Additional Web UI acceptance requirements:
 
 | Task package | Scope | Status |
 |---|---|---|
-| P3 | Version and delivery documentation | Complete in this branch |
-| P1 | Web backend and local API implementation | Parallel task package |
-| P2 | Browser frontend and i18n implementation | Parallel task package |
-| P4 | Integration tests and final verification | Parallel task package |
+| P1 | Bilingual frontend and language switching | Complete |
+| P2 | Bilingual acceptance checks | Complete |
+| P3 | Version and delivery documentation | Complete |
 
-Baseline verification from v0.5.1-alpha:
+Integrated verification:
 
-- Unit and integration tests: `Ran 179 tests / OK (skipped=13)`
+- Unit and integration tests: `Ran 194 tests / OK (skipped=13)`
 - Web UI acceptance: `python3 scripts/verify_web_ui.py` — `24/24 passed`
-- JavaScript syntax: `node --check app.js` and `node --check markdown.js` — passed
-- Wheel: `kali_claw-0.5.1a1-py3-none-any.whl` built and install-verified in a clean venv
-- Wheel SHA-256: `32349a8bb4ab23d1b13089ab18e7055055e602832e9efe914d2aa1b710940c4a`
+- Bilingual UI acceptance: `python3 scripts/verify_web_i18n.py` — `36/36 passed`
+- JavaScript syntax: `node --check app.js`, `node --check markdown.js`, and `node --check i18n.js` — passed
+- Wheel: `kali_claw-0.5.2a1-py3-none-any.whl` built and install-verified in a clean venv
+- Wheel SHA-256: `4ab043f9bf1000fb0e16222b42a1a6c8b145937afe87a0c66c177e3de3dffc89`
 
-The v0.5.2-alpha i18n implementation is not claimed complete by this documentation task. Final status is assigned only after P1, P2, and P4 are integrated and rerun. This document remains the authoritative contract for v0.5.2-alpha Web UI scope and acceptance.
+This document remains the authoritative contract for v0.5.2-alpha Web UI scope and acceptance.

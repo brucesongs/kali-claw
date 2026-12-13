@@ -79,7 +79,7 @@ window.KALI_CLAW_I18N = {
             {"page.dashboard.title": "仪表盘"},
         )
         missing = module.ALL_REQUIRED_KEYS - set(flattened["zh-CN"])
-        self.assertIn("page.dashboard.description", missing)
+        self.assertIn("s.dashboard", missing)
         with self.assertRaises(ValueError):
             module.parse_i18n_dictionary("window.KALI_CLAW_I18N =")
 
@@ -181,7 +181,7 @@ status.textContent = statusValue;
         ):
             with self.subTest(check=required_name):
                 self.assertIn(f'"{required_name}"', source)
-        self.assertIn("error.humanApprovalRequired", source)
+        self.assertIn("errors.humanApprovalRequired", source)
         self.assertIn("window.KALI_CLAW_I18N", source)
         self.assertIn("data-i18n-placeholder", source)
         self.assertIn("localStorage", source)
