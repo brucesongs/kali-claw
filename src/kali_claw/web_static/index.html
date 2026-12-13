@@ -1,309 +1,294 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="referrer" content="no-referrer" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" />
-    <title>kali-claw Web Workbench</title>
-    <link rel="stylesheet" href="/static/styles.css" />
-  </head>
-  <body>
-    <header class="app-header">
-      <div class="brand-row">
-        <div class="brand">
-          <span class="brand-mark">KC</span>
-          <div>
-            <h1>kali-claw Web Workbench</h1>
-            <p>Full-cycle penetration testing workbench</p>
-          </div>
-        </div>
-        <div class="session-panel">
-          <span id="session-state" class="status-pill">Session: checking</span>
-          <button id="refresh-all" class="secondary-button" type="button">Refresh</button>
-        </div>
-      </div>
-
-      <nav class="app-nav" aria-label="Workbench pages">
-        <button type="button" class="nav-link is-active" data-view="dashboard">Dashboard</button>
-        <button type="button" class="nav-link" data-view="project-overview">Project Overview</button>
-        <button type="button" class="nav-link" data-view="stage-board">Stage Board</button>
-        <button type="button" class="nav-link" data-view="scope">Scope</button>
-        <button type="button" class="nav-link" data-view="evidence">Evidence</button>
-        <button type="button" class="nav-link" data-view="artifact">Artifact</button>
-        <button type="button" class="nav-link" data-view="finding">Finding</button>
-        <button type="button" class="nav-link" data-view="report">Report</button>
-        <button type="button" class="nav-link" data-view="agent-run">Agent Run</button>
-      </nav>
-    </header>
-
-    <main class="app-shell">
-      <div id="global-message" class="message is-hidden" role="status" aria-live="polite"></div>
-
-      <section id="view-dashboard" class="app-view" aria-labelledby="dashboard-title">
-        <div class="view-header">
-          <div>
-            <h2 id="dashboard-title">Dashboard</h2>
-            <p>Select or create an authorized engagement, then drive the workbench from a single place.</p>
-          </div>
-          <label class="project-select-label" for="project-select">
-            <span>Active project</span>
-            <select id="project-select" aria-label="Active project"></select>
-          </label>
-        </div>
-
-        <div class="metric-grid" id="dashboard-metrics">
-          <article class="metric-card"><span class="metric-label">Projects</span><strong id="metric-projects">0</strong></article>
-          <article class="metric-card"><span class="metric-label">Current stage</span><strong id="metric-current-stage">—</strong></article>
-          <article class="metric-card"><span class="metric-label">Evidence</span><strong id="metric-evidence">0</strong></article>
-          <article class="metric-card"><span class="metric-label">Findings</span><strong id="metric-findings">0</strong></article>
-        </div>
-
-        <div class="panel-grid">
-          <section class="panel">
-            <h3>Create project</h3>
-            <form id="create-project-form" autocomplete="off" novalidate>
-              <div class="form-grid">
-                <label><span>Project name *</span><input name="name" required maxlength="120" /></label>
-                <label><span>Client *</span><input name="client" required maxlength="120" /></label>
-                <label>
-                  <span>Target type *</span>
-                  <select name="target_type" required>
-                    <option value="web">web</option>
-                    <option value="network">network</option>
-                    <option value="cloud">cloud</option>
-                    <option value="mobile">mobile</option>
-                    <option value="iot">iot</option>
-                    <option value="internal">internal</option>
-                    <option value="wireless">wireless</option>
-                    <option value="other">other</option>
-                  </select>
-                </label>
-                <label><span>Emergency contact *</span><input name="emergency_contact" required maxlength="120" /></label>
-                <label class="stacked"><span>Authorization document content *</span><textarea name="authorization_content" rows="5" required placeholder="Paste the signed authorization document text"></textarea></label>
-                <label><span>Window start *</span><input name="start_time" type="datetime-local" required /></label>
-                <label><span>Window end *</span><input name="end_time" type="datetime-local" required /></label>
-              </div>
-              <label class="stacked"><span>Authorized scope, one entry per line *</span><textarea name="assets" rows="5" required placeholder="example.com&#10;https://app.example.com"></textarea></label>
-              <label class="stacked"><span>Prohibited actions, one per line</span><textarea name="prohibited_actions" rows="3" placeholder="No destructive changes"></textarea></label>
-              <button type="submit" class="primary-button">Create project</button>
-            </form>
-          </section>
-
-          <section class="panel">
-            <h3>Project queue</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Project</th><th>Client</th><th>Stage</th><th>Authorization</th></tr></thead>
-                <tbody id="project-table-body"><tr><td colspan="4" class="empty-cell">No project selected</td></tr></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <section id="view-project-overview" class="app-view is-hidden" aria-labelledby="overview-title">
-        <div class="view-header">
-          <div>
-            <h2 id="overview-title">Project Overview</h2>
-            <p id="overview-subtitle">Authorization, workflow state, and next required action.</p>
-          </div>
-          <span id="overview-project" class="status-pill">No project</span>
-        </div>
-        <div id="overview-content" class="empty-state">Select a project from Dashboard.</div>
-      </section>
-
-      <section id="view-stage-board" class="app-view is-hidden" aria-labelledby="stage-title">
-        <div class="view-header">
-          <div>
-            <h2 id="stage-title">Stage Board</h2>
-            <p>Artifact-driven stages follow PTES and the DJCP assessment flow.</p>
-          </div>
-          <button type="button" class="secondary-button" data-goto-view="agent-run">Go to Agent Run</button>
-        </div>
-        <ol id="stage-list" class="stage-list"><li class="empty-state">No project selected.</li></ol>
-      </section>
-
-      <section id="view-scope" class="app-view is-hidden" aria-labelledby="scope-title">
-        <div class="view-header">
-          <div>
-            <h2 id="scope-title">Scope</h2>
-            <p>Every target must pass the backend scope check before an agent run.</p>
-          </div>
-          <span id="scope-project" class="status-pill">No project</span>
-        </div>
-        <div class="panel-grid">
-          <section class="panel">
-            <h3>Authorized assets</h3>
-            <ul id="scope-assets" class="scope-list"><li class="empty-state">No project selected.</li></ul>
-          </section>
-          <section class="panel">
-            <h3>Prohibited actions</h3>
-            <ul id="scope-prohibited" class="scope-list danger-list"><li class="empty-state">No project selected.</li></ul>
-          </section>
-        </div>
-        <section class="panel">
-          <h3>Scope check</h3>
-          <form id="scope-check-form" autocomplete="off" novalidate>
-            <div class="inline-form">
-              <label><span>Target *</span><input name="target" required maxlength="4096" /></label>
-              <button type="submit" class="primary-button">Check target</button>
-            </div>
-          </form>
-          <div id="scope-check-result" class="result-box" aria-live="polite">No check result.</div>
-        </section>
-      </section>
-
-      <section id="view-evidence" class="app-view is-hidden" aria-labelledby="evidence-title">
-        <div class="view-header">
-          <div>
-            <h2 id="evidence-title">Evidence</h2>
-            <p>Append-only execution records with hashes and human approval references.</p>
-          </div>
-          <span id="evidence-project" class="status-pill">No project</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>ID</th><th>Stage</th><th>Skill</th><th>Tool</th><th>Target</th><th>Judgement</th><th>SHA-256</th></tr></thead>
-            <tbody id="evidence-table-body"><tr><td colspan="7" class="empty-cell">No evidence</td></tr></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="view-artifact" class="app-view is-hidden" aria-labelledby="artifact-title">
-        <div class="view-header">
-          <div>
-            <h2 id="artifact-title">Artifact</h2>
-            <p>Submit a required artifact through the broker, not by writing project files directly.</p>
-          </div>
-          <span id="artifact-project" class="status-pill">No project</span>
-        </div>
-        <section class="panel">
-          <form id="artifact-form" autocomplete="off" novalidate>
-            <div class="form-grid">
-              <label>
-                <span>Stage *</span>
-                <select id="artifact-stage" name="stage" required></select>
-              </label>
-              <label>
-                <span>Destination *</span>
-                <select id="artifact-destination" name="destination" required></select>
-              </label>
-            </div>
-            <label class="stacked"><span>Artifact content *</span><textarea id="artifact-content" name="content" rows="10" required></textarea></label>
-            <label class="stacked approval-field is-hidden" id="artifact-approval-field">
-              <span>Human approval reference *</span>
-              <input id="artifact-human-approval" name="human_approval" maxlength="4096" placeholder="Authorization ticket / reviewer / timestamp" />
-              <small>Required for exploitation and post-exploitation.</small>
-            </label>
-            <button type="submit" class="primary-button">Submit artifact</button>
-          </form>
-          <div id="artifact-result" class="result-box" aria-live="polite">No artifact submission.</div>
-        </section>
-      </section>
-
-      <section id="view-finding" class="app-view is-hidden" aria-labelledby="finding-title">
-        <div class="view-header">
-          <div>
-            <h2 id="finding-title">Finding</h2>
-            <p>Maintain a finding registry that can be traced to evidence.</p>
-          </div>
-          <span id="finding-project" class="status-pill">No project</span>
-        </div>
-        <div class="panel-grid">
-          <section class="panel">
-            <h3>Create finding</h3>
-            <form id="finding-form" autocomplete="off" novalidate>
-              <label><span>Title *</span><input name="title" required maxlength="240" /></label>
-              <div class="form-grid">
-                <label>
-                  <span>Severity *</span>
-                  <select name="severity" required>
-                    <option value="critical">critical</option>
-                    <option value="high">high</option>
-                    <option value="medium" selected>medium</option>
-                    <option value="low">low</option>
-                    <option value="informational">informational</option>
-                  </select>
-                </label>
-                <label><span>Affected target *</span><input name="target" required maxlength="4096" /></label>
-                <label><span>Evidence ID</span><input name="evidence_id" maxlength="64" placeholder="EV-0001" /></label>
-              </div>
-              <label class="stacked"><span>Description *</span><textarea name="description" rows="5" required></textarea></label>
-              <label class="stacked"><span>Remediation *</span><textarea name="remediation" rows="4" required></textarea></label>
-              <button type="submit" class="primary-button">Create finding</button>
-            </form>
-          </section>
-          <section class="panel">
-            <h3>Finding registry</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Title</th><th>Severity</th><th>Target</th><th>Evidence</th></tr></thead>
-                <tbody id="finding-table-body"><tr><td colspan="4" class="empty-cell">No findings</td></tr></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <section id="view-report" class="app-view is-hidden" aria-labelledby="report-title">
-        <div class="view-header">
-          <div>
-            <h2 id="report-title">Report</h2>
-            <p>Generate and inspect the final report. Markdown is rendered only after HTML escaping.</p>
-          </div>
-          <span id="report-project" class="status-pill">No project</span>
-        </div>
-        <div class="panel">
-          <div class="panel-toolbar">
-            <button id="generate-report" class="primary-button" type="button">Generate report</button>
-            <span id="report-status" class="status-pill">Not generated</span>
-          </div>
-          <article id="report-preview" class="report-preview empty-state">No report generated.</article>
-        </div>
-      </section>
-
-      <section id="view-agent-run" class="app-view is-hidden" aria-labelledby="agent-run-title">
-        <div class="view-header">
-          <div>
-            <h2 id="agent-run-title">Agent Run</h2>
-            <p>Start a stage run, then follow the backend job until it completes.</p>
-          </div>
-          <span id="run-project" class="status-pill">No project</span>
-        </div>
-        <div class="panel-grid">
-          <section class="panel">
-            <h3>New run</h3>
-            <form id="agent-run-form" autocomplete="off" novalidate>
-              <div class="form-grid">
-                <label><span>Stage *</span><select id="run-stage" name="stage" required></select></label>
-                <label><span>Agent *</span><select name="agent_name" required><option value="stub">stub</option><option value="claude-code">claude-code</option><option value="manual">manual</option></select></label>
-                <label><span>Skill</span><input name="skill" maxlength="120" placeholder="Recommended by backend" /></label>
-                <label><span>Target *</span><input name="target" required maxlength="4096" /></label>
-                <label><span>Timeout seconds</span><input name="timeout_seconds" type="number" min="1" max="86400" value="1800" /></label>
-              </div>
-              <label class="stacked approval-field is-hidden" id="run-approval-field">
-                <span>Human approval reference *</span>
-                <input id="run-human-approval" name="human_approval" maxlength="4096" placeholder="Authorization ticket / reviewer / timestamp" />
-                <small>Required for exploitation and post-exploitation.</small>
-              </label>
-              <button type="submit" class="primary-button">Start agent run</button>
-            </form>
-          </section>
-          <section class="panel">
-            <h3>Job status</h3>
-            <div id="job-result" class="result-box">No active job.</div>
-          </section>
-        </div>
-      </section>
-    </main>
-
-    <footer class="app-footer">
-      <span>kali-claw v0.5.1-alpha</span>
-      <span>Local workbench · authorization and scope are enforced by the backend</span>
-    </footer>
-
-    <script src="/static/markdown.js" defer></script>
-    <script src="/static/app.js" defer></script>
-  </body>
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/>
+<meta content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" http-equiv="Content-Security-Policy"/>
+<title data-i18n-title="s.kali-claw-web-workbench"></title>
+<link href="/static/styles.css" rel="stylesheet"/>
+</head>
+<body>
+<header class="app-header">
+<div class="brand-row">
+<div class="brand">
+<span class="brand-mark" data-i18n="s.kc"></span>
+<div>
+<h1 data-i18n="s.kali-claw-web-workbench"></h1>
+<p data-i18n="s.full-cycle-penetration-testing-workbench"></p>
+</div>
+</div>
+<div class="session-panel"><div class="language-switch" data-i18n-aria-label="s.language" role="group"><button class="language-button is-active" data-i18n="s.chinese" data-language="zh-CN" type="button"></button><button class="language-button" data-i18n="s.english" data-language="en-US" type="button"></button></div>
+<span class="status-pill" data-i18n="s.session-checking" data-i18n-once="true" id="session-state"></span>
+<button class="secondary-button" data-i18n="s.refresh" id="refresh-all" type="button"></button>
+</div>
+</div>
+<nav class="app-nav" data-i18n-aria-label="s.workbench-pages">
+<button class="nav-link is-active" data-i18n="s.dashboard" data-view="dashboard" type="button"></button>
+<button class="nav-link" data-i18n="s.project-overview" data-view="project-overview" type="button"></button>
+<button class="nav-link" data-i18n="s.stage-board" data-view="stage-board" type="button"></button>
+<button class="nav-link" data-i18n="s.scope" data-view="scope" type="button"></button>
+<button class="nav-link" data-i18n="s.evidence" data-view="evidence" type="button"></button>
+<button class="nav-link" data-i18n="s.artifact" data-view="artifact" type="button"></button>
+<button class="nav-link" data-i18n="s.finding" data-view="finding" type="button"></button>
+<button class="nav-link" data-i18n="s.report" data-view="report" type="button"></button>
+<button class="nav-link" data-i18n="s.agent-run" data-view="agent-run" type="button"></button>
+</nav>
+</header>
+<main class="app-shell">
+<div aria-live="polite" class="message is-hidden" id="global-message" role="status"></div>
+<section aria-labelledby="dashboard-title" class="app-view" id="view-dashboard">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.dashboard" id="dashboard-title"></h2>
+<p data-i18n="s.select-or-create-an-authorized-engagement-then-drive-the-workbench-from-a-single-place"></p>
+</div>
+<label class="project-select-label" for="project-select">
+<span data-i18n="s.active-project"></span>
+<select data-i18n-aria-label="s.active-project" id="project-select"></select>
+</label>
+</div>
+<div class="metric-grid" id="dashboard-metrics">
+<article class="metric-card"><span class="metric-label" data-i18n="s.projects"></span><strong data-i18n="s.0" id="metric-projects"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.current-stage"></span><strong data-i18n="s.empty" id="metric-current-stage"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.evidence"></span><strong data-i18n="s.0" id="metric-evidence"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.findings"></span><strong data-i18n="s.0" id="metric-findings"></strong></article>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<h3 data-i18n="s.create-project"></h3>
+<form autocomplete="off" id="create-project-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.project-name"></span><input maxlength="120" name="name" required=""/></label>
+<label><span data-i18n="s.client"></span><input maxlength="120" name="client" required=""/></label>
+<label>
+<span data-i18n="s.target-type"></span>
+<select name="target_type" required="">
+<option data-i18n="s.web" value="web"></option>
+<option data-i18n="s.network" value="network"></option>
+<option data-i18n="s.cloud" value="cloud"></option>
+<option data-i18n="s.mobile" value="mobile"></option>
+<option data-i18n="s.iot" value="iot"></option>
+<option data-i18n="s.internal" value="internal"></option>
+<option data-i18n="s.wireless" value="wireless"></option>
+<option data-i18n="s.other" value="other"></option>
+</select>
+</label>
+<label><span data-i18n="s.emergency-contact"></span><input maxlength="120" name="emergency_contact" required=""/></label>
+<label class="stacked"><span data-i18n="s.authorization-document-content"></span><textarea data-i18n-placeholder="s.paste-the-signed-authorization-document-text" name="authorization_content" required="" rows="5"></textarea></label>
+<label><span data-i18n="s.window-start"></span><input name="start_time" required="" type="datetime-local"/></label>
+<label><span data-i18n="s.window-end"></span><input name="end_time" required="" type="datetime-local"/></label>
+</div>
+<label class="stacked"><span data-i18n="s.authorized-scope-one-entry-per-line"></span><textarea data-i18n-placeholder="s.example-com-https-app-example-com" name="assets" required="" rows="5"></textarea></label>
+<label class="stacked"><span data-i18n="s.prohibited-actions-one-per-line"></span><textarea data-i18n-placeholder="s.no-destructive-changes" name="prohibited_actions" rows="3"></textarea></label>
+<button class="primary-button" data-i18n="s.create-project" type="submit"></button>
+</form>
+</section>
+<section class="panel">
+<h3 data-i18n="s.project-queue"></h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.project"></th><th data-i18n="s.client"></th><th data-i18n="s.stage"></th><th data-i18n="s.authorization"></th></tr></thead>
+<tbody id="project-table-body"><tr><td class="empty-cell" colspan="4" data-i18n="s.no-project-selected"></td></tr></tbody>
+</table>
+</div>
+</section>
+</div>
+</section>
+<section aria-labelledby="overview-title" class="app-view is-hidden" id="view-project-overview">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.project-overview" id="overview-title"></h2>
+<p data-i18n="s.authorization-workflow-state-and-next-required-action" id="overview-subtitle"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="overview-project"></span>
+</div>
+<div class="empty-state" data-i18n="s.select-a-project-from-dashboard" id="overview-content"></div>
+</section>
+<section aria-labelledby="stage-title" class="app-view is-hidden" id="view-stage-board">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.stage-board" id="stage-title"></h2>
+<p data-i18n="s.artifact-driven-stages-follow-ptes-and-the-djcp-assessment-flow"></p>
+</div>
+<button class="secondary-button" data-goto-view="agent-run" data-i18n="s.go-to-agent-run" type="button"></button>
+</div>
+<ol class="stage-list" id="stage-list"><li class="empty-state" data-i18n="s.no-project-selected"></li></ol>
+</section>
+<section aria-labelledby="scope-title" class="app-view is-hidden" id="view-scope">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.scope" id="scope-title"></h2>
+<p data-i18n="s.every-target-must-pass-the-backend-scope-check-before-an-agent-run"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="scope-project"></span>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<h3 data-i18n="s.authorized-assets"></h3>
+<ul class="scope-list" id="scope-assets"><li class="empty-state" data-i18n="s.no-project-selected"></li></ul>
+</section>
+<section class="panel">
+<h3 data-i18n="s.prohibited-actions"></h3>
+<ul class="scope-list danger-list" id="scope-prohibited"><li class="empty-state" data-i18n="s.no-project-selected"></li></ul>
+</section>
+</div>
+<section class="panel">
+<h3 data-i18n="s.scope-check"></h3>
+<form autocomplete="off" id="scope-check-form" novalidate="">
+<div class="inline-form">
+<label><span data-i18n="s.target"></span><input maxlength="4096" name="target" required=""/></label>
+<button class="primary-button" data-i18n="s.check-target" type="submit"></button>
+</div>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-check-result" data-i18n-once="true" id="scope-check-result"></div>
+</section>
+</section>
+<section aria-labelledby="evidence-title" class="app-view is-hidden" id="view-evidence">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.evidence" id="evidence-title"></h2>
+<p data-i18n="s.append-only-execution-records-with-hashes-and-human-approval-references"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="evidence-project"></span>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.id"></th><th data-i18n="s.stage"></th><th data-i18n="s.skill"></th><th data-i18n="s.tool"></th><th data-i18n="s.target"></th><th data-i18n="s.judgement"></th><th data-i18n="s.sha-256"></th></tr></thead>
+<tbody id="evidence-table-body"><tr><td class="empty-cell" colspan="7" data-i18n="s.no-evidence"></td></tr></tbody>
+</table>
+</div>
+</section>
+<section aria-labelledby="artifact-title" class="app-view is-hidden" id="view-artifact">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.artifact" id="artifact-title"></h2>
+<p data-i18n="s.submit-a-required-artifact-through-the-broker-not-by-writing-project-files-directly"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="artifact-project"></span>
+</div>
+<section class="panel">
+<form autocomplete="off" id="artifact-form" novalidate="">
+<div class="form-grid">
+<label>
+<span data-i18n="s.stage"></span>
+<select id="artifact-stage" name="stage" required=""></select>
+</label>
+<label>
+<span data-i18n="s.destination"></span>
+<select id="artifact-destination" name="destination" required=""></select>
+</label>
+</div>
+<label class="stacked"><span data-i18n="s.artifact-content"></span><textarea id="artifact-content" name="content" required="" rows="10"></textarea></label>
+<label class="stacked approval-field is-hidden" id="artifact-approval-field">
+<span data-i18n="s.human-approval-reference"></span>
+<input data-i18n-placeholder="s.authorization-ticket-reviewer-timestamp" id="artifact-human-approval" maxlength="4096" name="human_approval"/>
+<small data-i18n="s.required-for-exploitation-and-post-exploitation"></small>
+</label>
+<button class="primary-button" data-i18n="s.submit-artifact" type="submit"></button>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-artifact-submission" data-i18n-once="true" id="artifact-result"></div>
+</section>
+</section>
+<section aria-labelledby="finding-title" class="app-view is-hidden" id="view-finding">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.finding" id="finding-title"></h2>
+<p data-i18n="s.maintain-a-finding-registry-that-can-be-traced-to-evidence"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="finding-project"></span>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<h3 data-i18n="s.create-finding"></h3>
+<form autocomplete="off" id="finding-form" novalidate="">
+<label><span data-i18n="s.title"></span><input maxlength="240" name="title" required=""/></label>
+<div class="form-grid">
+<label>
+<span data-i18n="s.severity"></span>
+<select name="severity" required="">
+<option data-i18n="s.critical" value="critical"></option>
+<option data-i18n="s.high" value="high"></option>
+<option data-i18n="s.medium" selected="" value="medium"></option>
+<option data-i18n="s.low" value="low"></option>
+<option data-i18n="s.informational" value="informational"></option>
+</select>
+</label>
+<label><span data-i18n="s.affected-target"></span><input maxlength="4096" name="target" required=""/></label>
+<label><span data-i18n="s.evidence-id"></span><input data-i18n-placeholder="s.ev-0001" maxlength="64" name="evidence_id"/></label>
+</div>
+<label class="stacked"><span data-i18n="s.description"></span><textarea name="description" required="" rows="5"></textarea></label>
+<label class="stacked"><span data-i18n="s.remediation"></span><textarea name="remediation" required="" rows="4"></textarea></label>
+<button class="primary-button" data-i18n="s.create-finding" type="submit"></button>
+</form>
+</section>
+<section class="panel">
+<h3 data-i18n="s.finding-registry"></h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.title"></th><th data-i18n="s.severity"></th><th data-i18n="s.target"></th><th data-i18n="s.evidence"></th></tr></thead>
+<tbody id="finding-table-body"><tr><td class="empty-cell" colspan="4" data-i18n="s.no-findings"></td></tr></tbody>
+</table>
+</div>
+</section>
+</div>
+</section>
+<section aria-labelledby="report-title" class="app-view is-hidden" id="view-report">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.report" id="report-title"></h2>
+<p data-i18n="s.generate-and-inspect-the-final-report-markdown-is-rendered-only-after-html-escaping"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="report-project"></span>
+</div>
+<div class="panel">
+<div class="panel-toolbar">
+<button class="primary-button" data-i18n="s.generate-report" id="generate-report" type="button"></button>
+<span class="status-pill" data-i18n="s.not-generated" data-i18n-once="true" id="report-status"></span>
+</div>
+<article class="report-preview empty-state" data-i18n="s.no-report-generated" data-i18n-once="true" id="report-preview"></article>
+</div>
+</section>
+<section aria-labelledby="agent-run-title" class="app-view is-hidden" id="view-agent-run">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.agent-run" id="agent-run-title"></h2>
+<p data-i18n="s.start-a-stage-run-then-follow-the-backend-job-until-it-completes"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="run-project"></span>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<h3 data-i18n="s.new-run"></h3>
+<form autocomplete="off" id="agent-run-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.stage"></span><select id="run-stage" name="stage" required=""></select></label>
+<label><span data-i18n="s.agent"></span><select name="agent_name" required=""><option data-i18n="s.stub" value="stub"></option><option data-i18n="s.claude-code" value="claude-code"></option><option data-i18n="s.manual" value="manual"></option></select></label>
+<label><span data-i18n="s.skill"></span><input data-i18n-placeholder="s.recommended-by-backend" maxlength="120" name="skill"/></label>
+<label><span data-i18n="s.target"></span><input maxlength="4096" name="target" required=""/></label>
+<label><span data-i18n="s.timeout-seconds"></span><input max="86400" min="1" name="timeout_seconds" type="number" value="1800"/></label>
+</div>
+<label class="stacked approval-field is-hidden" id="run-approval-field">
+<span data-i18n="s.human-approval-reference"></span>
+<input data-i18n-placeholder="s.authorization-ticket-reviewer-timestamp" id="run-human-approval" maxlength="4096" name="human_approval"/>
+<small data-i18n="s.required-for-exploitation-and-post-exploitation"></small>
+</label>
+<button class="primary-button" data-i18n="s.start-agent-run" type="submit"></button>
+</form>
+</section>
+<section class="panel">
+<h3 data-i18n="s.job-status"></h3>
+<div class="result-box" data-i18n="s.no-active-job" data-i18n-once="true" id="job-result"></div>
+</section>
+</div>
+</section>
+</main>
+<footer class="app-footer">
+<span data-i18n="s.kali-claw-v0-5-2-alpha"></span>
+<span data-i18n="s.local-workbench-authorization-and-scope-are-enforced-by-the-backend"></span>
+</footer>
+<script defer="" src="/static/markdown.js"></script>
+<script defer="" src="/static/i18n.js"></script><script defer="" src="/static/app.js"></script>
+</body>
 </html>

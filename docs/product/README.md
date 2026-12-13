@@ -6,9 +6,12 @@
 
 | 文档 | 内容 |
 |---|---|
+| [../USER-GUIDE-v0.5.2-alpha.md](../USER-GUIDE-v0.5.2-alpha.md) | v0.5.2-alpha Web UI 中英文切换产品使用手册 |
+| [../QUICKSTART-v0.5.2-alpha.md](../QUICKSTART-v0.5.2-alpha.md) | v0.5.2-alpha Web UI 中英文切换快速开始 |
+| [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.2-alpha Web UI 范围、语言契约、API、安全边界与验收 |
+| [../releases/RELEASE-v0.5.2-alpha.md](../releases/RELEASE-v0.5.2-alpha.md) | v0.5.2-alpha 发布说明 |
 | [../USER-GUIDE-v0.5.1-alpha.md](../USER-GUIDE-v0.5.1-alpha.md) | v0.5.1-alpha Web UI 产品使用手册 |
 | [../QUICKSTART-v0.5.1-alpha.md](../QUICKSTART-v0.5.1-alpha.md) | v0.5.1-alpha Web UI 快速开始 |
-| [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.1-alpha Web UI 范围、API、安全边界与验收 |
 | [../releases/RELEASE-v0.5.1-alpha.md](../releases/RELEASE-v0.5.1-alpha.md) | v0.5.1-alpha 发布说明 |
 | [../USER-GUIDE-v0.5.0-alpha.md](../USER-GUIDE-v0.5.0-alpha.md) | v0.5.0-alpha CLI 产品使用手册 |
 | [PRODUCT-POSITIONING.md](PRODUCT-POSITIONING.md) | 产品定位、核心用户、价值边界 |

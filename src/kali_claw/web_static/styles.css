@@ -101,6 +101,38 @@ textarea {
   gap: 10px;
 }
 
+.language-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(18, 26, 43, 0.78);
+}
+
+.language-button {
+  min-width: 64px;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.language-button:hover,
+.language-button:focus-visible {
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.language-button.is-active {
+  color: #04121f;
+  background: var(--accent);
+  font-weight: 700;
+}
+
 .app-nav {
   display: flex;
   gap: 4px;
