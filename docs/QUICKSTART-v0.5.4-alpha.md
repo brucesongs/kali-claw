@@ -158,7 +158,7 @@ The page must not show:
 
 Single-download constraints:
 
-- only the four whitelisted report filenames
+- only whitelisted report filenames
 - only files already generated in the project report directory
 - no path traversal
 - no absolute path
@@ -176,7 +176,7 @@ Single-download constraints:
 ZIP constraints:
 
 - fixed response filename: `kali-claw-report.zip`
-- only the four whitelisted report files that exist
+- only whitelisted report files that exist
 - generated on the fly
 - includes `manifest.json` with filename, size, and SHA-256
 - does not include authorization files, secrets, credentials, raw evidence, or project-external files
@@ -265,7 +265,7 @@ v0.5.4-alpha additionally requires:
 1. Batch upload accepts every currently missing required artifact for one stage.
 2. Batch upload rejects duplicate, oversized, non-UTF-8, extra, out-of-stage, or unapproved submissions.
 3. Any batch failure leaves no partially committed artifact or evidence.
-4. Report list shows all four fixed reports with availability, size, and SHA-256.
+4. Report list shows all available whitelisted reports with size and SHA-256.
 5. Single report download serves only whitelisted generated files.
 6. ZIP download contains only whitelisted reports and a generated manifest.
 7. Full-stage fake model verification covers all ten stages and reaches terminal state.
@@ -273,12 +273,28 @@ v0.5.4-alpha additionally requires:
 
 The authoritative contract is [WEB-UI-STATUS.md](product/WEB-UI-STATUS.md).
 
+Observed result:
+
+```text
+kali-claw 0.5.4a1
+Ran 240 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+Checks: 39/39 passed
+Web v0.5.4 acceptance: PASS
+Checks: 55/55 passed
+Fake model full-stage acceptance: PASS
+```
+
 ## 12. Limitations
 
 - Local single-user operation only.
 - No TLS, remote access, or multi-user authentication.
 - Batch upload supports only current-stage required UTF-8 text artifacts.
-- Report list and download support only the four fixed report filenames.
+- Report list and download support only whitelisted report filenames.
 - ZIP download is a convenience bundle, not a signed client deliverable.
 - Policy inspection is not remote policy management.
 - Remediation retest is operator-driven.

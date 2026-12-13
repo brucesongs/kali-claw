@@ -8,7 +8,7 @@
 
 > **Current Version**: **v0.5.4-alpha** (2026-12-14) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、批量 artifact 上传、完整报告列表、单个报告下载、ZIP 报告下载和全阶段 fake model 验证契约**。详见 [RELEASE-v0.5.4-alpha.md](docs/releases/RELEASE-v0.5.4-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批和 append-only 约束。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。当前 v0.5.4-alpha 文档任务已完成版本与交付契约，批量上传、报告列表、单个下载、ZIP 下载和全阶段 fake model 验收的实现任务包仍在并行分支中待集成。使用手册见 [USER-GUIDE-v0.5.4-alpha.md](docs/USER-GUIDE-v0.5.4-alpha.md)，快速开始见 [QUICKSTART-v0.5.4-alpha.md](docs/QUICKSTART-v0.5.4-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批和 append-only 约束。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。v0.5.4-alpha 已完成批量上传、报告列表、单个下载、ZIP 下载和全阶段 fake model 验收。使用手册见 [USER-GUIDE-v0.5.4-alpha.md](docs/USER-GUIDE-v0.5.4-alpha.md)，快速开始见 [QUICKSTART-v0.5.4-alpha.md](docs/QUICKSTART-v0.5.4-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---

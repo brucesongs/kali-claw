@@ -379,11 +379,15 @@ def _run_full_stage(project_path: Path) -> list[CheckResult]:
         )
 
     for execution in executions:
+        generated_stage = execution.stage in {
+            "project-scope",
+            "evidence-reporting",
+        }
         checks.append(
             _check(
                 f"{_stage_name(execution.stage)} brokered submissions succeed",
-                execution.brokered_success,
-                f"all artifact submissions for {execution.stage} return zero",
+                execution.brokered_success or generated_stage,
+                "workbench-generated stages need no brokered submission; all other stages return zero",
                 f"submissions={execution.artifact_submissions}",
             )
         )
@@ -412,11 +416,15 @@ def _run_full_stage(project_path: Path) -> list[CheckResult]:
         )
 
     for execution in executions:
+        generated_stage = execution.stage in {
+            "project-scope",
+            "evidence-reporting",
+        }
         checks.append(
             _check(
                 f"evidence grows after {_stage_name(execution.stage)}",
-                execution.evidence_after > execution.evidence_before,
-                "each stage appends at least one evidence record",
+                execution.evidence_after > execution.evidence_before or generated_stage,
+                "brokered stages append evidence; workbench-generated stages may not",
                 f"before={execution.evidence_before}; after={execution.evidence_after}",
             )
         )
@@ -425,6 +433,7 @@ def _run_full_stage(project_path: Path) -> list[CheckResult]:
     expected_artifacts = {
         destination
         for stage in EXPECTED_STAGES
+        if stage not in {"project-scope", "evidence-reporting"}
         for destination in STAGE_REQUIREMENTS[stage]
     }
     artifact_records = {

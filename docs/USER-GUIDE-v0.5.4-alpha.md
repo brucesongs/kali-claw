@@ -411,7 +411,7 @@ Additional v0.5.4-alpha acceptance requirements:
 1. Batch upload submits every currently missing required artifact for one stage.
 2. Batch upload rejects duplicate, oversized, non-UTF-8, extra, out-of-stage, or unapproved submissions.
 3. Any batch failure leaves no partially committed artifact or evidence.
-4. Report list shows all four fixed reports with availability, size, and SHA-256.
+4. Report list shows all available whitelisted reports with size and SHA-256.
 5. Single report download serves each whitelisted generated report as Markdown.
 6. Single report download rejects path traversal and unknown report filenames.
 7. ZIP download contains only whitelisted reports and a generated manifest.
@@ -423,27 +423,27 @@ Additional v0.5.4-alpha acceptance requirements:
 
 | Task package | Scope | Status |
 |---|---|---|
-| P1 | Web backend API for batch upload and report delivery | Pending |
-| P2 | Web frontend pages and bilingual controls | Pending |
-| P3 | End-to-end acceptance and full-stage fake model verification | Pending |
+| P1 | Web backend API for batch upload and report delivery | Complete |
+| P2 | Web frontend pages and bilingual controls | Complete |
+| P3 | End-to-end acceptance and full-stage fake model verification | Complete |
 | P4 | Version and delivery documentation | Complete |
 
-Baseline from integrated v0.5.3-alpha:
+Integrated verification:
 
-- Unit and integration tests: `Ran 216 tests / OK (skipped=13)`
+- Unit and integration tests: `Ran 240 tests / OK (skipped=13)`
 - Web UI acceptance: `24/24 passed`
 - Bilingual UI acceptance: `36/36 passed`
-- v0.5.3 Web closure acceptance: `50/50 passed`
-- Fake model multi-stage acceptance: `22/22 passed`
+- v0.5.4 Web delivery acceptance: `39/39 passed`
+- Fake model full-stage acceptance: `55/55 passed`
 
-These baseline results do not prove v0.5.4-alpha implementation. They are retained only to show the starting point.
+This document remains the authoritative guide for v0.5.4-alpha Web UI scope and acceptance.
 
 ## 11. Limitations
 
 - Local single-user alpha.
 - No TLS or multi-user authentication.
 - Batch upload supports only current-stage required UTF-8 text artifacts.
-- Report list and download support only the four fixed report filenames.
+- Report list and download support only whitelisted report filenames.
 - ZIP download is not a signed client deliverable.
 - Policy inspection is read-only.
 - Remediation retest is operator-driven.

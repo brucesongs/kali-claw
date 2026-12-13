@@ -79,11 +79,11 @@ class VerifyWebV054Tests(unittest.TestCase):
         self.assertEqual(module.REPORTS_PATH, "/api/projects/{project_id}/reports")
         self.assertEqual(
             module.REPORT_DOWNLOAD_PATH,
-            "/api/projects/{project_id}/reports/{report_id}/download",
+            "/api/projects/{project_id}/reports/{filename}",
         )
         self.assertEqual(
             module.REPORT_ZIP_PATH,
-            "/api/projects/{project_id}/reports/{report_id}/zip",
+            "/api/projects/{project_id}/reports/download",
         )
         self.assertEqual(module.BASE64_FIELD, "content_base64")
 

@@ -54,7 +54,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.3-alpha"
+WEB_VERSION_TARGET = "v0.5.4-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -865,6 +865,11 @@ class WebServer:
         self, payload: Mapping[str, Any]
     ) -> tuple[list[BatchArtifactItem], list[BatchItemError]]:
         value = payload.get("artifacts")
+        default_stage = (
+            payload.get("stage").strip()
+            if isinstance(payload.get("stage"), str)
+            else None
+        )
         if not isinstance(value, list):
             raise WebError("artifacts must be an array")
         if not value:
@@ -878,6 +883,8 @@ class WebServer:
         errors: list[BatchItemError] = []
         for index, item in enumerate(value):
             stage = item.get("stage") if isinstance(item, dict) else None
+            if stage is None:
+                stage = default_stage
             destination = item.get("destination") if isinstance(item, dict) else None
             stage = stage.strip() if isinstance(stage, str) else None
             destination = destination.strip() if isinstance(destination, str) else None
@@ -897,7 +904,8 @@ class WebServer:
                     raise WebError("artifact content cannot be empty")
                 if len(content) > MAX_BATCH_ARTIFACT_BYTES:
                     raise WebError("artifact content exceeds the 4 MiB limit")
-                stage = _string(item, "stage")
+                if stage is None:
+                    stage = _string(payload, "stage")
                 destination = _string(item, "destination")
                 approval = _string(item, "human_approval", required=False) or None
                 if stage in HIGH_RISK_STAGES and not approval:

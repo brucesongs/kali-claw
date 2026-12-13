@@ -32,6 +32,16 @@ All notable changes to kali-claw are documented in this file.
 - Web backend、frontend、验收与集成任务包在并行分支中实现；集成完成前，文档不宣称功能已实现或验收已通过。
 - 集成后必须通过版本检查、全量测试、既有 Web UI / 双语 / v0.5.3 验收，并新增批量上传、报告列表、单个下载、ZIP 下载和全阶段 fake model 验收。
 
+### 集成验证
+
+- 单元测试：`Ran 240 tests / OK (skipped=13)`。
+- Web UI 端到端验收：`scripts/verify_web_ui.py` 为 24/24 通过。
+- 双语界面验收：`scripts/verify_web_i18n.py` 为 36/36 通过。
+- v0.5.4 Web 交付验收：`scripts/verify_web_v054.py` 为 39/39 通过。
+- 全阶段 fake model 验收：`scripts/verify_fake_model_full_stage.py` 为 55/55 通过。
+- JavaScript 语法检查：`app.js`、`i18n.js`、`markdown.js` 通过。
+- wheel：`kali_claw-0.5.4a1-py3-none-any.whl` 已构建；独立 venv 安装后版本、Web UI、双语资源和 `/healthz` 冒烟通过。
+
 ### 版本策略
 
 - 每次对外交付的功能更新递增最后一位：`v0.5.4-alpha → v0.5.5-alpha`。

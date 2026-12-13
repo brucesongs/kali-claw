@@ -50,8 +50,8 @@ EXPECTED_PACKAGE_VERSION = "0.5.4a1"
 EXPECTED_DISPLAY_VERSION = "v0.5.4-alpha"
 BATCH_ARTIFACTS_PATH = "/api/projects/{project_id}/artifacts/batch"
 REPORTS_PATH = "/api/projects/{project_id}/reports"
-REPORT_DOWNLOAD_PATH = "/api/projects/{project_id}/reports/{report_id}/download"
-REPORT_ZIP_PATH = "/api/projects/{project_id}/reports/{report_id}/zip"
+REPORT_DOWNLOAD_PATH = "/api/projects/{project_id}/reports/{filename}"
+REPORT_ZIP_PATH = "/api/projects/{project_id}/reports/download"
 BASE64_FIELD = "content_base64"
 SUPPORTED_LANGUAGES = ("zh-CN", "en-US")
 
@@ -499,8 +499,10 @@ def _run_acceptance(port: int) -> list[CheckResult]:
         )
     )
     results = (
-        batch_body.get("results", [])
-        if isinstance(batch_body, dict) and isinstance(batch_body.get("results"), list)
+        batch_body.get("batch", {}).get("results", [])
+        if isinstance(batch_body, dict)
+        and isinstance(batch_body.get("batch"), dict)
+        and isinstance(batch_body.get("batch", {}).get("results"), list)
         else []
     )
     checks.append(
@@ -515,8 +517,9 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     )
     evidence_bound = all(
         isinstance(item, dict)
-        and bool(item.get("evidence_id"))
-        and bool(item.get("sha256"))
+        and isinstance(item.get("artifact"), dict)
+        and bool(item.get("artifact", {}).get("evidence_id"))
+        and bool(item.get("artifact", {}).get("sha256"))
         for item in results
     )
     checks.append(
@@ -529,7 +532,8 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     )
     hash_matches = all(
         isinstance(item, dict)
-        and item.get("sha256")
+        and isinstance(item.get("artifact"), dict)
+        and item.get("artifact", {}).get("sha256")
         == _expected_artifact_digest(str(item.get("destination", "")))
         for item in results
     )
@@ -577,7 +581,8 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         _check(
             "batch upload rejects duplicate destination",
-            duplicate_batch.status in {400, 409, 422},
+            duplicate_batch.status in {207, 400, 409, 422}
+            and duplicate_body.get("batch", {}).get("status") == "failed",
             "duplicate destination is rejected",
             _actual(duplicate_batch, duplicate_body),
         )
@@ -591,7 +596,8 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         _check(
             "batch upload respects stage order",
-            out_of_order_batch.status in {400, 409, 422},
+            out_of_order_batch.status in {207, 400, 409, 422}
+            and out_of_order_body.get("batch", {}).get("status") == "failed",
             "out-of-order stage is rejected",
             _actual(out_of_order_batch, out_of_order_body),
         )
@@ -719,28 +725,29 @@ def _run_acceptance(port: int) -> list[CheckResult]:
             len(reports) >= 3
             and all(
                 isinstance(item, dict)
-                and bool(item.get("report_id"))
+                and bool(item.get("path"))
                 and bool(item.get("filename"))
+                and bool(item.get("sha256"))
                 for item in reports
             ),
-            "at least three report entries with report_id and filename",
+            "at least three report entries with path, filename, and SHA-256",
             f"count={len(reports)}",
         )
     )
-    report_id = (
-        str(reports[0].get("report_id"))
-        if reports and isinstance(reports[0], dict) and reports[0].get("report_id")
-        else "final-report"
+    report_filename = (
+        str(reports[0].get("path"))
+        if reports and isinstance(reports[0], dict) and reports[0].get("path")
+        else "report/final-report.md"
     )
 
     download_response = session.request(
-        REPORT_DOWNLOAD_PATH.format(project_id=project_id, report_id=report_id)
+        REPORT_DOWNLOAD_PATH.format(project_id=project_id, filename=report_filename)
     )
     checks.append(
         _check(
             "single report download endpoint",
             download_response.status == 200,
-            "GET /api/projects/{id}/reports/{report_id}/download is available",
+            "GET /api/projects/{id}/reports/{filename} is available",
             _actual(download_response),
         )
     )
@@ -767,13 +774,13 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     )
 
     zip_response = session.request(
-        REPORT_ZIP_PATH.format(project_id=project_id, report_id=report_id)
+        REPORT_ZIP_PATH.format(project_id=project_id)
     )
     checks.append(
         _check(
             "ZIP report download endpoint",
             zip_response.status == 200,
-            "GET /api/projects/{id}/reports/{report_id}/zip is available",
+            "GET /api/projects/{id}/reports/download is available",
             _actual(zip_response),
         )
     )
@@ -823,8 +830,8 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     i18n_response = session.request("/static/i18n.js")
     i18n_source = i18n_response.body.decode("utf-8", errors="replace")
 
-    batch_page_present = 'data-page="batch-upload"' in html
-    reports_page_present = 'data-page="reports"' in html
+    batch_page_present = 'data-view="artifact-upload"' in html
+    reports_page_present = 'data-view="report-download"' in html
     checks.append(
         _check(
             "frontend batch upload page",
@@ -852,9 +859,9 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         _check(
             "frontend report list API support",
-            "/reports" in app_source and "report_id" in app_source,
+            "/reports" in app_source and "filename" in app_source,
             "app.js consumes the report list API",
-            f"reports={'/reports' in app_source}; report-id={'report_id' in app_source}",
+            f"reports={'/reports' in app_source}; filename={'filename' in app_source}",
         )
     )
     checks.append(
@@ -868,7 +875,7 @@ def _run_acceptance(port: int) -> list[CheckResult]:
     checks.append(
         _check(
             "frontend ZIP download API support",
-            "/zip" in app_response.body.decode("utf-8", errors="replace"),
+            "reports/download" in app_source,
             "app.js downloads ZIP reports",
             f"zip={'/zip' in app_source}",
         )
@@ -924,10 +931,10 @@ def _run_acceptance(port: int) -> list[CheckResult]:
         )
     )
     for name, keys in (
-        ("batch upload", ("batch-upload.title",)),
-        ("report list", ("reports.title",)),
-        ("report download", ("reports.download",)),
-        ("ZIP download", ("reports.zip",)),
+        ("batch upload", ("s.artifact-upload",)),
+        ("report list", ("s.report-download",)),
+        ("report download", ("s.download-report",)),
+        ("ZIP download", ("s.download-report-zip",)),
     ):
         missing = {
             key
