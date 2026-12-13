@@ -219,7 +219,7 @@
 <div class="view-header">
 <div>
 <h2 data-i18n="s.artifact-upload" id="artifact-upload-title"></h2>
-<p data-i18n="s.upload-a-local-file-as-base64-or-continue-using-text-submission"></p>
+<p data-i18n="s.select-multiple-local-files-and-submit-them-as-one-base64-batch"></p>
 </div>
 <span class="status-pill" data-i18n="s.no-project" id="artifact-upload-project"></span>
 </div>
@@ -229,17 +229,29 @@
 <label><span data-i18n="s.source-mode"></span><select id="artifact-upload-mode" name="mode"><option data-i18n="s.local-file" value="file"></option><option data-i18n="s.text-input" value="text"></option></select></label>
 <label><span data-i18n="s.stage"></span><select id="artifact-upload-stage" name="stage" required=""></select></label>
 <label><span data-i18n="s.destination"></span><select id="artifact-upload-destination" name="destination" required=""></select></label>
-<label><span data-i18n="s.select-local-file"></span><input accept=".md,.json,.txt,.log,.xml,.yaml,.yml,.csv" id="artifact-upload-file" name="file" type="file"/></label>
+<label><span data-i18n="s.select-local-files"></span><input accept=".md,.json,.txt,.log,.xml,.yaml,.yml,.csv" id="artifact-upload-file" multiple="" name="file" type="file"/></label>
 </div>
 <label class="stacked"><span data-i18n="s.artifact-content"></span><textarea id="artifact-upload-content" name="content" rows="8"></textarea></label>
 <div aria-live="polite" class="result-box" data-i18n="s.no-file-selected" data-i18n-once="true" id="artifact-upload-file-result"></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.filename"></th><th data-i18n="s.size"></th><th data-i18n="s.destination"></th><th data-i18n="s.status"></th></tr></thead>
+<tbody id="artifact-upload-file-table-body"><tr><td class="empty-cell" colspan="4" data-i18n="s.no-files-selected"></td></tr></tbody>
+</table>
+</div>
 <label class="stacked approval-field is-hidden" id="artifact-upload-approval-field">
 <span data-i18n="s.human-approval-reference"></span>
 <input data-i18n-placeholder="s.authorization-ticket-reviewer-timestamp" id="artifact-upload-human-approval" maxlength="4096" name="human_approval"/>
 <small data-i18n="s.required-for-exploitation-and-post-exploitation"></small>
 </label>
-<button class="primary-button" data-i18n="s.upload-artifact" type="submit"></button>
+<button class="primary-button" data-i18n="s.upload-artifact-batch" type="submit"></button>
 </form>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.filename"></th><th data-i18n="s.status"></th><th data-i18n="s.artifact-path"></th><th data-i18n="s.sha-256"></th><th data-i18n="s.evidence-id"></th></tr></thead>
+<tbody id="artifact-upload-result-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-upload-result"></td></tr></tbody>
+</table>
+</div>
 <div aria-live="polite" class="result-box" data-i18n="s.no-upload-result" data-i18n-once="true" id="artifact-upload-result"></div>
 </section>
 </section>
@@ -345,14 +357,21 @@
 <div class="view-header">
 <div>
 <h2 data-i18n="s.report-download" id="report-download-title"></h2>
-<p data-i18n="s.download-the-final-report-through-the-browser-download-dialog"></p>
+<p data-i18n="s.list-all-report-files-download-one-file-or-download-a-zip-archive"></p>
 </div>
 <span class="status-pill" data-i18n="s.no-project" id="report-download-project"></span>
 </div>
 <section class="panel">
 <div class="panel-toolbar">
-<button class="primary-button" data-i18n="s.download-report" id="download-report" type="button"></button>
+<button class="secondary-button" data-i18n="s.refresh-report-list" id="refresh-reports" type="button"></button>
+<button class="primary-button" data-i18n="s.download-report-zip" id="download-report" type="button"></button>
 <span class="status-pill" data-i18n="s.not-started" id="report-download-status"></span>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.filename"></th><th data-i18n="s.size"></th><th data-i18n="s.sha-256"></th><th data-i18n="s.updated-at"></th><th data-i18n="s.download"></th></tr></thead>
+<tbody id="report-list-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-report-files"></td></tr></tbody>
+</table>
 </div>
 <div aria-live="polite" class="result-box" data-i18n="s.no-download-result" data-i18n-once="true" id="report-download-result"></div>
 </section>

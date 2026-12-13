@@ -59,7 +59,7 @@ class WebV053FrontendTests(unittest.TestCase):
         expected = (
             "/api/projects/${encodeURIComponent(projectId)}/policy",
             "/api/projects/${encodeURIComponent(projectId)}/retests",
-            "/api/projects/${encodeURIComponent(projectId)}/report/download",
+            "/api/projects/${encodeURIComponent(projectId)}/reports/download",
             "/api/projects/${encodeURIComponent(projectId)}/artifacts",
         )
         for path in expected:
