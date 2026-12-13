@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" />
     <title>kali-claw Web Workbench</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
     <header class="app-header">
@@ -80,7 +80,7 @@
                   </select>
                 </label>
                 <label><span>Emergency contact *</span><input name="emergency_contact" required maxlength="120" /></label>
-                <label><span>Authorization file path *</span><input name="authorization_file" required maxlength="4096" placeholder="/absolute/path/authorization.pdf" /></label>
+                <label class="stacked"><span>Authorization document content *</span><textarea name="authorization_content" rows="5" required placeholder="Paste the signed authorization document text"></textarea></label>
                 <label><span>Window start *</span><input name="start_time" type="datetime-local" required /></label>
                 <label><span>Window end *</span><input name="end_time" type="datetime-local" required /></label>
               </div>
@@ -303,7 +303,7 @@
       <span>Local workbench · authorization and scope are enforced by the backend</span>
     </footer>
 
-    <script src="markdown.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="/static/markdown.js" defer></script>
+    <script src="/static/app.js" defer></script>
   </body>
 </html>

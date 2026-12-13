@@ -90,6 +90,13 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 
 All tests must pass. Skipped tests must be reported as skipped, not as passed.
 
+Observed:
+
+```text
+Ran 179 tests
+OK (skipped=13)
+```
+
 ### Web UI smoke
 
 ```bash
@@ -116,6 +123,25 @@ A complete implementation must additionally pass:
 16. No false-positive result for unavailable boundaries.
 
 The authoritative acceptance list is [WEB-UI-STATUS.md](../product/WEB-UI-STATUS.md).
+
+Observed Web UI acceptance:
+
+```bash
+python3 scripts/verify_web_ui.py
+```
+
+```text
+Checks: 24/24 passed
+Web UI acceptance: PASS
+```
+
+JavaScript syntax checks passed for `app.js` and `markdown.js`. The wheel `kali_claw-0.5.1a1-py3-none-any.whl` was built, installed in a clean venv, and served the local Web UI with its packaged static assets.
+
+Wheel SHA-256:
+
+```text
+32349a8bb4ab23d1b13089ab18e7055055e602832e9efe914d2aa1b710940c4a
+```
 
 ## 5. Security boundaries
 

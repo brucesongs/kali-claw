@@ -358,6 +358,11 @@ def build_parser() -> argparse.ArgumentParser:
     web_serve = web_commands.add_parser("serve", help="Serve the local Web workbench API")
     web_serve.add_argument("--root", default=".", help="Project workspace root")
     web_serve.add_argument(
+        "--project-root",
+        default=None,
+        help="Alias for --root",
+    )
+    web_serve.add_argument(
         "--host", default="127.0.0.1", help="Loopback bind address (default: 127.0.0.1)"
     )
     web_serve.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
@@ -717,7 +722,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 if args.host not in {"127.0.0.1", "localhost", "::1"}:
                     raise CLIError("Web workbench may only bind to a loopback host")
                 server = WebServer(
-                    root=args.root,
+                    root=args.project_root or args.root,
                     host=args.host,
                     port=args.port,
                 )

@@ -193,7 +193,8 @@ class WebServer:
 
             def do_GET(self) -> None:  # noqa: N802 - stdlib naming
                 try:
-                    if self.path.split("?", 1)[0].startswith("/api/"):
+                    request_path = self.path.split("?", 1)[0]
+                    if request_path.startswith("/api/") or request_path == "/healthz":
                         status, payload, set_cookie = server._api_get(
                             self.path, self.headers
                         )
@@ -287,7 +288,7 @@ class WebServer:
     ) -> tuple[int, dict[str, Any], str | None]:
         self._validate_request_host(headers)
         path = unquote(raw_path.split("?", 1)[0]).rstrip("/")
-        if path == "/api/health":
+        if path in {"/api/health", "/healthz"}:
             return (
                 200,
                 {"status": "ok", "version": WEB_VERSION_TARGET, "loopback": True},
@@ -330,6 +331,17 @@ class WebServer:
             if action == "status":
                 project = self._project_path(project_id)
                 return 200, {"status": build_status(project).to_dict()}, None
+            if action == "stage-board":
+                project = self._project_path(project_id)
+                return (
+                    200,
+                    {
+                        "project_id": project_id,
+                        "current_stage": build_status(project).current_stage,
+                        "stages": self._stage_catalog(),
+                    },
+                    None,
+                )
             if action == "evidence":
                 project = self._project_path(project_id)
                 records = EvidenceStore(project)._load_index()["records"]
@@ -377,7 +389,7 @@ class WebServer:
             raise WebError("unknown endpoint")
         project = self._project_path(project_id)
 
-        if action == "scope/check":
+        if action in {"scope/check", "scope-check"}:
             target = _string(payload, "target")
             project_document = load_project(project)
             return 200, {
@@ -411,15 +423,20 @@ class WebServer:
             )
             refresh_status(project)
             return 201, {"finding": finding}
-        if action == "report/generate":
+        if action in {"report/generate", "report", "reports"}:
             generated = generate_report(project)
             refresh_status(project)
+            markdown = generated.final_report.read_text(encoding="utf-8")
+            report_path = _relative_project_path(project, generated.final_report)
             return 201, {
+                "markdown": markdown,
+                "path": report_path,
+                "report_path": report_path,
                 "report": {
                     "project_id": project_id,
-                    "final_report": _relative_project_path(
-                        project, generated.final_report
-                    ),
+                    "path": report_path,
+                    "report_path": report_path,
+                    "final_report": report_path,
                     "executive_summary": _relative_project_path(
                         project, generated.executive_summary
                     ),
@@ -438,9 +455,10 @@ class WebServer:
                     "retest_results": _relative_project_path(
                         project, generated.retest_results
                     ),
+                    "markdown": markdown,
                 }
             }
-        if action == "agent-runs":
+        if action in {"agent-runs", "runs"}:
             job = self._submit_agent_job(project, project_id, payload)
             return 202, {"job": self._job_summary(job)}
 
@@ -676,7 +694,16 @@ class WebServer:
         project_id: str,
         payload: Mapping[str, Any],
     ) -> AgentJob:
-        agent = _string(payload, "agent", required=False) or "manual"
+        human_approval = _string(payload, "human_approval", required=False)
+        stage = _string(payload, "stage")
+        if stage in HIGH_RISK_STAGES and not human_approval:
+            raise _HTTPError(
+                400,
+                "human approval is required for exploitation and post-exploitation",
+            )
+        agent = _string(payload, "agent", required=False) or _string(
+            payload, "agent_name", required=False
+        ) or "manual"
         if agent not in AGENT_ADAPTERS:
             raise WebError(f"unknown agent: {agent}")
         timeout = payload.get("timeout_seconds", 1800)
@@ -689,7 +716,7 @@ class WebServer:
         job = AgentJob(
             job_id=f"JOB-{uuid.uuid4().hex[:12]}",
             project_id=project_id,
-            stage=_string(payload, "stage"),
+            stage=stage,
             agent=agent,
             status="queued",
             created_at=_iso_now(),

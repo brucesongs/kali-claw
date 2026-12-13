@@ -606,20 +606,20 @@ report/
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-结果（2026-12-12 发布验证）：
+结果（2026-12-13 发布验证）：
 
 ```text
-Ran 159 tests
+Ran 179 tests
 OK (skipped=13)
 ```
 
-说明：9 个测试因当前执行环境禁止绑定回环端口而 skipped；发布文档不把它们计为 passed。
+说明：13 个测试因当前执行环境限制而 skipped；发布文档不把它们计为 passed。
 
 打包冒烟：
 
-- `pyproject.toml` 定义 `kali-claw` console script
-- 历史版本 wheel 构建与独立 venv 安装通过
-- 2026-12-12 会话网络受限，无法在线解析 setuptools；本次未重复打包冒烟
+- `pyproject.toml` 定义 `kali-claw` console script 并包含 `web_static` package data
+- `kali_claw-0.5.1a1-py3-none-any.whl` 构建通过
+- 独立 venv 安装后 `kali-claw --version`、`web --help`、`/healthz`、前端 HTML 和静态资源加载通过
 
 端到端 Stub 冒烟（2026-12-12 发布验证）：
 

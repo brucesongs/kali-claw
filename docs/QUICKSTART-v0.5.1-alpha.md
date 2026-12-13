@@ -23,6 +23,13 @@ Optional:
 
 The Web UI has no additional Python runtime dependency in v0.5.1-alpha.
 
+Local wheel:
+
+```text
+dist/kali_claw-0.5.1a1-py3-none-any.whl
+SHA-256: 32349a8bb4ab23d1b13089ab18e7055055e602832e9efe914d2aa1b710940c4a
+```
+
 ## 2. Verify the version
 
 ```bash
@@ -129,10 +136,20 @@ The generated report is a draft. It is not a formal PTES or DJCP deliverable unt
 ```bash
 PYTHONPATH=src python3 -m kali_claw --version
 PYTHONPATH=src python3 -m unittest discover -s tests
+python3 scripts/verify_web_ui.py
 PYTHONPATH=src python3 -m kali_claw web serve --help
 ```
 
-A complete v0.5.1-alpha implementation must also pass the Web UI acceptance list in [WEB-UI-STATUS.md](product/WEB-UI-STATUS.md).
+Observed result:
+
+```text
+Ran 179 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+```
+
+The complete v0.5.1-alpha acceptance list is [WEB-UI-STATUS.md](product/WEB-UI-STATUS.md).
 
 ## 11. Limitations
 

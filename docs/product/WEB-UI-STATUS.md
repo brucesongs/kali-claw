@@ -247,9 +247,17 @@ Additional Web UI acceptance requirements:
 
 | Task package | Scope | Status |
 |---|---|---|
-| P4 | Version and delivery documentation | Complete in this branch |
-| P1 | Web backend and local API | Pending parallel implementation |
-| P2 | Browser frontend | Pending parallel implementation |
-| P3 | Web integration tests | Pending parallel implementation |
+| P4 | Version and delivery documentation | Complete |
+| P1 | Web backend and local API | Complete |
+| P2 | Browser frontend | Complete |
+| P3 | Web integration tests | Complete |
 
-This document will be updated after the implementation task packages are integrated. Until then, it is the authoritative contract for v0.5.1-alpha Web UI scope and acceptance.
+Integrated verification:
+
+- Unit and integration tests: `Ran 179 tests / OK (skipped=13)`
+- Web UI acceptance: `python3 scripts/verify_web_ui.py` — `24/24 passed`
+- JavaScript syntax: `node --check app.js` and `node --check markdown.js` — passed
+- Wheel: `kali_claw-0.5.1a1-py3-none-any.whl` built and install-verified in a clean venv
+- Wheel SHA-256: `32349a8bb4ab23d1b13089ab18e7055055e602832e9efe914d2aa1b710940c4a`
+
+This document remains the authoritative contract for v0.5.1-alpha Web UI scope and acceptance.

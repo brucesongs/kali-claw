@@ -183,6 +183,33 @@ def check(
     return CheckResult(name=name, passed=passed, expected=expected, actual=actual)
 
 
+def _wait_for_job(
+    session: HttpSession, response: HttpResponse, timeout: float = 10.0
+) -> dict[str, Any]:
+    """Poll an accepted agent job until it reaches a terminal state."""
+
+    body = _safe_json(response)
+    job = body.get("job", body) if isinstance(body, dict) else {}
+    if not isinstance(job, dict):
+        return {}
+    job_id = str(job.get("job_id", ""))
+    if not job_id:
+        return job
+    deadline = time.monotonic() + timeout
+    current: dict[str, Any] = job
+    while time.monotonic() < deadline:
+        record = session.request(f"/api/jobs/{job_id}")
+        document = _safe_json(record)
+        candidate = document.get("job", document) if isinstance(document, dict) else {}
+        if not isinstance(candidate, dict):
+            break
+        current = candidate
+        if current.get("status") in {"succeeded", "failed", "cancelled", "canceled"}:
+            return current
+        time.sleep(0.05)
+    return current
+
+
 def _iso_utc(value: datetime) -> str:
     return value.isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -200,7 +227,7 @@ def _authorization_document(root: Path) -> tuple[Path, dict[str, Any]]:
         "client": "kali-claw",
         "target_type": "web",
         "scope": ["example.com"],
-        "authorization_file": "authorization.md",
+        "authorization_content": document.read_text(encoding="utf-8"),
         "start_time": _iso_utc(now - timedelta(minutes=5)),
         "end_time": _iso_utc(now + timedelta(hours=2)),
         "emergency_contact": "local-test-operator",
@@ -494,18 +521,20 @@ def _run_acceptance(port: int) -> list[CheckResult]:
             method="POST",
             payload={"stage": "recon", "agent": "manual", "target": "example.com"},
         )
-        manual_body = _safe_json(manual)
+        manual_job = _wait_for_job(session, manual)
         manual_run = (
-            manual_body.get("run", manual_body) if isinstance(manual_body, dict) else {}
+            manual_job.get("result", manual_job)
+            if isinstance(manual_job, dict)
+            else {}
         )
         checks.append(
             check(
                 "manual run",
-                manual.status in {200, 201}
+                manual.status in {200, 201, 202}
                 and manual_run.get("agent") == "manual"
                 and manual_run.get("status") == "pending-human-action",
                 "manual task without artifact completion",
-                _actual(manual, manual_body),
+                _actual(manual, manual_job),
             )
         )
 
@@ -550,8 +579,13 @@ def _run_acceptance(port: int) -> list[CheckResult]:
 
         response = session.request(evidence_path)
         body = _safe_json(response)
-        evidence_document = body.get("evidence", body) if isinstance(body, dict) else {}
-        records = evidence_document.get("records", body.get("records"))
+        evidence_value = body.get("evidence", body) if isinstance(body, dict) else body
+        if isinstance(evidence_value, dict):
+            records = evidence_value.get("records", [])
+        elif isinstance(evidence_value, list):
+            records = evidence_value
+        else:
+            records = []
         checks.append(
             check(
                 "evidence list",
@@ -584,17 +618,17 @@ def _run_acceptance(port: int) -> list[CheckResult]:
                 method="POST",
                 payload={"stage": stage, "agent": "stub", "target": "example.com"},
             )
-            body = _safe_json(response)
-            run = body.get("run", body) if isinstance(body, dict) else {}
+            job = _wait_for_job(session, response)
+            run = job.get("result", job) if isinstance(job, dict) else {}
             checks.append(
                 check(
                     f"stub run {stage}",
-                    response.status in {200, 201}
+                    response.status in {200, 201, 202}
                     and run.get("agent") == "stub"
                     and run.get("status") == "success"
                     and run.get("stage_complete") is True,
                     f"deterministic stub completion for {stage}",
-                    _actual(response, body),
+                    _actual(response, job),
                 )
             )
 
@@ -632,16 +666,16 @@ def _run_acceptance(port: int) -> list[CheckResult]:
                     "human_approval": "web-ui-acceptance-approval",
                 },
             )
-            body = _safe_json(response)
-            run = body.get("run", body) if isinstance(body, dict) else {}
+            job = _wait_for_job(session, response)
+            run = job.get("result", job) if isinstance(job, dict) else {}
             checks.append(
                 check(
                     f"approved {stage} run",
-                    response.status in {200, 201}
+                    response.status in {200, 201, 202}
                     and run.get("status") == "success"
                     and run.get("stage_complete") is True,
                     f"approved deterministic completion for {stage}",
-                    _actual(response, body),
+                    _actual(response, job),
                 )
             )
 

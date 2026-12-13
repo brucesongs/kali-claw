@@ -37,9 +37,9 @@ class WebFrontendStaticTests(unittest.TestCase):
         for page in required_pages:
             with self.subTest(page=page):
                 self.assertIn(page, self.index)
-        self.assertIn('href="styles.css"', self.index)
-        self.assertIn('src="markdown.js"', self.index)
-        self.assertIn('src="app.js"', self.index)
+        self.assertIn('href="/static/styles.css"', self.index)
+        self.assertIn('src="/static/markdown.js"', self.index)
+        self.assertIn('src="/static/app.js"', self.index)
         self.assertNotIn('src="http', self.index)
         self.assertNotIn('href="http', self.index)
 

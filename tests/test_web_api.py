@@ -269,10 +269,14 @@ class WebAPITests(unittest.TestCase):
             [item["finding_id"] for item in findings.json()["findings"]], [finding_id]
         )
 
-        rejected = self.submit_job(project_id, "exploitation")
-        rejected_result = self.wait_for_job(rejected["job_id"])
-        self.assertEqual(rejected_result["status"], "failed")
-        self.assertIn("human approval is required", rejected_result["error"])
+        rejected = self.request(
+            "POST",
+            f"/api/projects/{project_id}/agent-runs",
+            {"stage": "exploitation", "agent": "stub"},
+            headers=self.session_headers,
+        )
+        self.assertEqual(rejected.status, 400, rejected.body)
+        self.assertIn("human approval is required", rejected.json()["error"])
 
         for stage in ("exploitation", "post-exploitation"):
             job = self.submit_job(

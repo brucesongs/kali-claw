@@ -37,6 +37,13 @@ All notable changes to kali-claw are documented in this file.
 - 自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位：`v0.5.1-alpha → v0.5.2-alpha → v0.5.3-alpha`。
 - Python package version 同步使用 `a1` 后缀：`0.5.1a1 → 0.5.2a1 → 0.5.3a1`。
 
+### 验证
+
+- 单元测试：`Ran 179 tests / OK (skipped=13)`。
+- Web UI 端到端验收：`scripts/verify_web_ui.py` 为 24/24 通过。
+- `node --check`：`app.js` 与 `markdown.js` 通过。
+- wheel：`kali_claw-0.5.1a1-py3-none-any.whl` 已构建；独立 venv 安装后版本、Web UI、静态资源和 `/healthz` 冒烟通过。
+
 ### 已知限制
 
 - Web UI 仍为 alpha，本机单用户，不支持远程部署。
