@@ -1,6 +1,6 @@
 # kali-claw 域覆盖矩阵
 
-> **版本**: 0.4.2 | **生成日期**: 2026-12-03 | **SKILL 总数**: 139 / **域数**: 22
+> **版本**: 0.5.4a1 | **生成日期**: 2026-12-14 | **SKILL 总数**: 140 / **域数**: 22
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 | 域 | SKILL 数 | Defense Triple 完整 | 豁免 | SKILL 清单 |
@@ -13,10 +13,10 @@
 | hardware-ot | 8 | 8/8 (100%) | — | cps-attack, embedded-rtos-security, firmware-reverse, hardware-security, hardware-side-channel-advanced, ics-fieldbus-attack, iot-pentest, scada-ics-security |
 | network-attack | 8 | 8/8 (100%) | — | dns-attacks, email-protocol-attack, network-pentest, network-sniffing-mitm, network-tunneling-proxy, protocol-state-exploitation, voip-sip-attack, vpn-attack |
 | identity-attack | 7 | 7/7 (100%) | — | ad-cs-abuse, ad-ldap-attack, hsm-attack, identity-provider-attack, pam-privilege-attack, password-attack, secret-management-attack |
+| osint-recon | 7 | 7/7 (100%) | — | darkweb-intel, osint, recon-osint, social-intelligence, threat-intel-platform-attack, username-enumeration, username-profiling |
 | research-meta | 7 | 1/1 (100%) | 6 | article-writing, chronicle, codebase-onboarding, data-scraper-agent, deep-research, exa-search, knowledge-ops |
 | wireless-telecom | 7 | 7/7 (100%) | — | 5g-6g-telecom-attack-advanced, 5g-telecom-attack, bluetooth-rfid-nfc, hf-vhf-radio-attack, satellite-leo-security, sdr-rf-attack, wifi-pentest |
 | exploit-development | 6 | 6/6 (100%) | — | binary-reverse, concurrency-exploitation, exploit-development, malware-analysis-advanced, patch-to-poc-pipeline, reverse-engineering-advanced |
-| osint-recon | 6 | 6/6 (100%) | — | darkweb-intel, osint, recon-osint, social-intelligence, threat-intel-platform-attack, username-profiling |
 | post-exploit-evasion | 5 | 5/5 (100%) | — | av-edr-evasion, game-anticheat-bypass, payload-generation, post-exploitation, privilege-escalation |
 | crypto-attack | 4 | 4/4 (100%) | — | crypto-attacks, post-quantum-migration-attack, pqc-implementation-attack, quantum-crypto-attack |
 | data-attack | 4 | 4/4 (100%) | — | data-exfiltration-attack, data-loss-prevention-bypass, data-platform-attack, database-attack |

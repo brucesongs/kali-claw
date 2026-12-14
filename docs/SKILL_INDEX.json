@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "generated_at": "2026-12-03T22:59:27+00:00",
-    "kali_claw_version": "0.4.2",
-    "total_skills": 139,
+    "generated_at": "2026-12-14T23:39:17+00:00",
+    "kali_claw_version": "0.5.4a1",
+    "total_skills": 140,
     "total_domains": 22,
     "skill_version": "0.2.0.2",
     "source": "regenerated from skills/ frontmatter by validation/gen-skill-handbook.py"
@@ -132,6 +132,7 @@
       "recon-osint",
       "social-intelligence",
       "threat-intel-platform-attack",
+      "username-enumeration",
       "username-profiling"
     ],
     "platform-attack": [
@@ -3242,6 +3243,27 @@
         "SKILL.md",
         "guides/uav-drone-security-playbook.md",
         "guides/usage-and-assessment.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "username-enumeration": {
+      "name": "username-enumeration",
+      "description": "Cross-validate account existence for a username with Sherlock (breadth) and Maigret (depth), producing machine-readable, evidence-bound results with explicit false-positive control.",
+      "version": "0.2.0.2",
+      "domain": "osint-recon",
+      "category": "general",
+      "mitre": "TA0043-Reconnaissance",
+      "owasp": "",
+      "last_reviewed": "2026-12-15",
+      "files": [
+        "SKILL.md",
+        "guides/dual-tool-cross-validation.md",
+        "guides/false-positive-control.md",
         "payloads.md",
         "test-cases.md"
       ],

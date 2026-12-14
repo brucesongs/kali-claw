@@ -1,11 +1,11 @@
 # kali-claw SKILL-Phase 矩阵
 
-> 生成日期：2026-12-05 | SKILL 总数：139 | 国际框架：PTES | 国内框架：等级保护测评
+> 生成日期：2026-12-15 | SKILL 总数：140 | 国际框架：PTES | 国内框架：等级保护测评
 > 数据源：`docs/SKILL_INDEX.json`。本文件由 `scripts/build_product_skill_matrix.py` 生成，请勿手工编辑。
 
 ## 1. 结论
 
-- **139/139** 个 SKILL 已完成产品阶段归属，没有孤立 SKILL。
+- **140/140** 个 SKILL 已完成产品阶段归属，没有孤立 SKILL。
 - PTES **7/7** 个阶段均有技能支撑。
 - 等级保护测评 **5/5** 个流程阶段均有技能支撑。
 - CyberGym / PoC 复现能力归属 `vuln-verification`，是全流程中的一个模块。
@@ -17,12 +17,12 @@
 
 | 阶段 | SKILL 数 |
 |---|---:|
-| 资产测绘 | 81 |
+| 资产测绘 | 82 |
 | 证据与报告 | 23 |
 | 利用验证 | 95 |
 | 后渗透与影响验证 | 38 |
 | 项目与授权 | 6 |
-| 信息收集 | 30 |
+| 信息收集 | 31 |
 | 整改与复测 | 7 |
 | 威胁建模 | 8 |
 | 漏洞分析 | 87 |
@@ -34,7 +34,7 @@
 | 阶段 | SKILL 数 |
 |---|---:|
 | Exploitation | 104 |
-| Intelligence Gathering | 96 |
+| Intelligence Gathering | 97 |
 | Post Exploitation | 47 |
 | Pre-engagement Interactions | 15 |
 | Reporting | 33 |
@@ -46,7 +46,7 @@
 | 阶段 | SKILL 数 |
 |---|---:|
 | 分析与报告编制 | 32 |
-| 现场测评 | 129 |
+| 现场测评 | 130 |
 | 方案编制 | 23 |
 | 测评准备 | 15 |
 | 整改复测 | 16 |
@@ -55,7 +55,7 @@
 
 | 阶段 | SKILL 数 |
 |---|---:|
-| discovery | 10 |
+| discovery | 11 |
 | impact-validation | 32 |
 | orchestration | 9 |
 | reporting | 11 |
@@ -202,6 +202,7 @@
 | threat-intel-platform-attack | osint-recon | recon, asset-mapping, threat-model | intelligence-gathering, threat-modeling | plan-development, field-assessment | discovery | `asset-inventory.json` | 否 |
 | tool-mastery | assessment-workflow | workflow-support | pre-engagement, intelligence-gathering, threat-modeling, vulnerability-analysis, exploitation, post-exploitation, reporting | preparation, plan-development, field-assessment, analysis-reporting, remediation-retest | orchestration | `stage-run.json` | 否 |
 | uav-drone-security | mobility-vehicle | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
+| username-enumeration | osint-recon | recon, asset-mapping | intelligence-gathering | field-assessment | discovery | `asset-inventory.json` | 否 |
 | username-profiling | osint-recon | recon, asset-mapping, threat-model | intelligence-gathering, threat-modeling | plan-development, field-assessment | discovery | `asset-inventory.json` | 否 |
 | verification-loop | agent-meta | vuln-verification, remediation-retest | vulnerability-analysis, reporting | field-assessment, remediation-retest | verification | `verification-result.json` | 否 |
 | voip-sip-attack | network-attack | recon, asset-mapping, vuln-analysis, exploitation, post-exploitation | intelligence-gathering, vulnerability-analysis, exploitation, post-exploitation | field-assessment | impact-validation | `impact-evidence.md` | 是 |

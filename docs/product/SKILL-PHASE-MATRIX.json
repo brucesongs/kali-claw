@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_date": "2026-12-05",
+  "generated_date": "2026-12-15",
   "source": "docs/SKILL_INDEX.json",
-  "total_skills": 139,
+  "total_skills": 140,
   "standards": {
     "international": "PTES",
     "domestic": "DJCP"
@@ -3250,6 +3250,27 @@
       "execution_role": "verification",
       "primary_artifact": "verification-result.json",
       "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "username-enumeration",
+      "domain": "osint-recon",
+      "category": "general",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-15",
+      "product_stages": [
+        "recon",
+        "asset-mapping"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "discovery",
+      "primary_artifact": "asset-inventory.json",
+      "human_approval_required": false,
       "source": "docs/SKILL_INDEX.json"
     },
     {

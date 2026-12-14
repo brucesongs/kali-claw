@@ -1,6 +1,6 @@
 # kali-claw SKILL 使用手册
 
-> **版本**: 0.4.2 | **生成日期**: 2026-12-03 | **SKILL 总数**: 139 / **域数**: 22
+> **版本**: 0.5.4a1 | **生成日期**: 2026-12-14 | **SKILL 总数**: 140 / **域数**: 22
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 ---
@@ -21,7 +21,7 @@
 - [identity-attack](#identity-attack) (7 个 SKILL)
 - [mobility-vehicle](#mobility-vehicle) (4 个 SKILL)
 - [network-attack](#network-attack) (8 个 SKILL)
-- [osint-recon](#osint-recon) (6 个 SKILL)
+- [osint-recon](#osint-recon) (7 个 SKILL)
 - [platform-attack](#platform-attack) (4 个 SKILL)
 - [post-exploit-evasion](#post-exploit-evasion) (5 个 SKILL)
 - [red-team-ops](#red-team-ops) (4 个 SKILL)
@@ -1199,6 +1199,18 @@
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
 **文件** (6): SKILL.md, guides/real-world-incident-case-studies.md, guides/threat-intel-platform-attack-playbook.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
+
+---
+
+### username-enumeration
+
+**版本**: 0.2.0.2 | **域**: osint-recon | **MITRE**: TA0043-Reconnaissance | reviewed 2026-12-15
+
+> Cross-validate account existence for a username with Sherlock (breadth) and Maigret (depth), producing machine-readable, evidence-bound results with explicit false-positive control.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (5): SKILL.md, guides/dual-tool-cross-validation.md, guides/false-positive-control.md, payloads.md, test-cases.md
 
 ---
 
