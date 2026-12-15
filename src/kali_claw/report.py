@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .assets import AssetError, coverage_for_project
 from .project import load_project, write_text
 from .schemas import validate_evidence_document
 from .state import build_status
@@ -27,6 +28,7 @@ class GeneratedReport:
     artifact_trail: Path
     remediation_plan: Path
     retest_results: Path
+    asset_coverage: Path | None = None
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -113,6 +115,61 @@ def _finding_section(finding: dict[str, Any], evidence: dict[str, dict[str, Any]
 """
 
 
+def _asset_coverage_markdown(coverage: dict[str, Any] | None, error: str | None) -> str:
+    """Render the asset coverage section; never fails when no graph was recorded."""
+    if coverage is None:
+        reason = (
+            f"The recorded asset graph could not be read: {error}"
+            if error
+            else "No asset graph was recorded for this project."
+        )
+        return (
+            "# Asset Coverage\n\n"
+            f"{reason}\n\n"
+            "Run `kali-claw asset add` to compute endpoint coverage.\n"
+        )
+
+    percent = coverage["coverage_percent"]
+    percent_text = f"{percent}%" if percent is not None else "n/a"
+    untested = coverage["untested_endpoints"]
+    rows = (
+        "\n".join(f"| `{item['asset_id']}` | {item['value']} |" for item in untested)
+        if untested
+        else "| — | No untested in-scope endpoints |"
+    )
+    warnings = ""
+    dangling = coverage["dangling_anchor_asset_ids"]
+    out_of_scope = coverage["anchored_out_of_scope_asset_ids"]
+    if dangling or out_of_scope:
+        lines = ["", "## Anchor Warnings", ""]
+        lines.extend(f"- Anchor points at an unknown asset: `{item}`" for item in dangling)
+        lines.extend(
+            f"- Anchor points at an out-of-scope asset: `{item}`" for item in out_of_scope
+        )
+        warnings = "\n".join(lines) + "\n"
+
+    return f"""# Asset Coverage
+
+| Metric | Value |
+|---|---:|
+| In-scope endpoints | {coverage['denominator']} |
+| Tested endpoints | {coverage['numerator']} |
+| Coverage | {percent_text} |
+| Total assets | {coverage['asset_count']} |
+| Out-of-scope assets | {coverage['out_of_scope_assets']} |
+| Anchors | {coverage['anchor_count']} |
+
+Coverage counts in-scope endpoints that carry at least one evidence or finding
+anchor. Running a tool is not counted as testing an endpoint.
+
+## Untested In-Scope Endpoints
+
+| Asset ID | Endpoint |
+|---|---|
+{rows}
+{warnings}"""
+
+
 def _artifact_path(record: dict[str, Any]) -> str | None:
     artifact = record.get("artifact")
     if isinstance(artifact, dict) and isinstance(artifact.get("path"), str):
@@ -176,6 +233,16 @@ def generate_report(project_path: str | Path) -> GeneratedReport:
     report_dir = path / "report"
     technical_dir = report_dir / "technical-findings"
     technical_dir.mkdir(parents=True, exist_ok=True)
+
+    asset_coverage_error: str | None = None
+    try:
+        asset_coverage_document = coverage_for_project(path)
+    except AssetError as exc:
+        asset_coverage_document = None
+        asset_coverage_error = str(exc)
+    asset_coverage = _asset_coverage_markdown(asset_coverage_document, asset_coverage_error)
+    asset_coverage_path = report_dir / "asset-coverage.md"
+    write_text(asset_coverage_path, asset_coverage)
 
     high = sum(item.get("risk") == "high" for item in findings)
     medium = sum(item.get("risk") == "medium" for item in findings)
@@ -285,6 +352,10 @@ This report summarizes the current authorized assessment state. It does not clai
 
 {_body(evidence_index)}
 
+## Asset Coverage
+
+{_body(asset_coverage)}
+
 ## Remediation Plan
 
 {_body(remediation)}
@@ -327,4 +398,5 @@ This report summarizes the current authorized assessment state. It does not clai
         artifact_trail=artifact_trail_path,
         remediation_plan=remediation_path,
         retest_results=retest_results_path,
+        asset_coverage=asset_coverage_path,
     )

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS, TARGET_TYPES
+from .untrusted import UntrustedBoundary
 
 
 class SkillSelectionError(ValueError):
@@ -228,8 +229,15 @@ def build_stage_prompt(
     target: str,
     human_approval: str | None = None,
     recommendation: SkillRecommendation | None = None,
+    boundary: UntrustedBoundary | None = None,
 ) -> str:
-    """Build a structured prompt for one authorized workflow stage."""
+    """Build a structured prompt for one authorized workflow stage.
+
+    The prompt always declares the untrusted-output boundary. A caller that
+    frames untrusted content before the run passes the same boundary so the
+    prompt and the framed content share one nonce; otherwise a fresh boundary
+    is generated for this prompt.
+    """
 
     _validate_stage(stage)
     if not skill.strip():
@@ -244,6 +252,7 @@ def build_stage_prompt(
     approval = human_approval or ("required" if stage in HIGH_RISK_STAGES else "not-required")
     reason = selected.reason if selected.skill == skill else "operator override"
     target_type = str(project["target"]["type"])
+    active_boundary = boundary if boundary is not None else UntrustedBoundary.new()
 
     return f"""# kali-claw Stage Prompt
 
@@ -282,6 +291,7 @@ def build_stage_prompt(
 4. Write only project-relative artifacts.
 5. Stop and request human review when authorization or impact is unclear.
 
+{active_boundary.prompt_block()}
 ## Output Requirements
 
 - Complete every required artifact listed above.

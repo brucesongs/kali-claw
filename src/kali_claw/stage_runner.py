@@ -17,6 +17,7 @@ from .schemas import HIGH_RISK_STAGES
 from .skills import SkillRecommendation, build_stage_prompt, select_skill
 from .scope import is_target_in_scope
 from .state import ProjectStatusSnapshot, artifacts_for_stage, authorization_state, build_status, refresh_status
+from .untrusted import UntrustedBoundary
 
 
 class StageRunError(ValueError):
@@ -64,6 +65,7 @@ def run_stage(
     timeout_seconds: int = 1800,
     human_approval: str | None = None,
     policy: SandboxPolicy | None = None,
+    boundary: UntrustedBoundary | None = None,
 ) -> StageRunResult:
     path = Path(project_path).expanduser()
     project = load_project(path)
@@ -91,6 +93,11 @@ def run_stage(
     selected_target = target or str(project["target"]["assets"][0])
     if not is_target_in_scope(selected_target, project["target"]["assets"]):
         raise StageRunError(f"target is outside the authorized scope: {selected_target}")
+    # One nonce per run: the prompt and every framed piece of untrusted output
+    # must agree, and the nonce is never derived from tool output. A caller that
+    # frames untrusted content before the run may pass the boundary it used.
+    active_boundary = boundary if boundary is not None else UntrustedBoundary.new()
+
     adapter = get_agent_adapter(agent_name)(policy)
     request = AgentRequest(
         stage=stage,
@@ -103,6 +110,7 @@ def run_stage(
             target=selected_target,
             human_approval=human_approval,
             recommendation=recommendation,
+            boundary=active_boundary,
         ),
         target=selected_target,
         timeout_seconds=timeout_seconds,

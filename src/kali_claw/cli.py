@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 from typing import Sequence
 
 from . import __version__
 from .agents import AGENT_ADAPTERS
 from .artifacts import ArtifactError, submit_artifact
+from .assets import ASSET_TYPES, AssetError, AssetGraph, render_mermaid, render_tree
 from .evidence import EvidenceStore
 from .fake_model import DEFAULT_FAKE_MODEL_API_KEY, FakeModelServer
 from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
@@ -294,6 +296,62 @@ def build_parser() -> argparse.ArgumentParser:
     )
     finding_add.add_argument("--description", default="", help="Finding description")
 
+    asset = commands.add_parser("asset", help="Manage the computed asset graph and coverage")
+    asset_commands = asset.add_subparsers(dest="asset_command", required=True)
+
+    asset_add = asset_commands.add_parser("add", help="Import raw asset observations in batch")
+    asset_add.add_argument("--project", default=".", help="Project directory")
+    asset_add.add_argument(
+        "--observation",
+        action="append",
+        default=[],
+        help="Raw observation value, e.g. https://api.example.com/login; repeat as needed",
+    )
+    asset_add.add_argument(
+        "--type",
+        dest="asset_type",
+        choices=list(ASSET_TYPES),
+        help="Type hint applied to every --observation value",
+    )
+    asset_add.add_argument(
+        "--from-file",
+        help="JSON file with an array of observations (strings or objects)",
+    )
+    asset_add.add_argument(
+        "--source", default="operator", help="Observation source, e.g. a skill name"
+    )
+    asset_add.add_argument("--format", choices=("text", "json"), default="text")
+
+    asset_list = asset_commands.add_parser("list", help="List computed assets")
+    asset_list.add_argument("--project", default=".", help="Project directory")
+    asset_list.add_argument(
+        "--type", dest="asset_type", choices=list(ASSET_TYPES), help="Filter by asset type"
+    )
+    asset_list.add_argument(
+        "--in-scope-only", action="store_true", help="Only list in-scope assets"
+    )
+    asset_list.add_argument("--format", choices=("text", "json"), default="text")
+
+    asset_graph = asset_commands.add_parser("graph", help="Export the asset graph")
+    asset_graph.add_argument("--project", default=".", help="Project directory")
+    asset_graph.add_argument(
+        "--format", choices=("text", "json", "mermaid"), default="text"
+    )
+
+    asset_coverage = asset_commands.add_parser("coverage", help="Show endpoint test coverage")
+    asset_coverage.add_argument("--project", default=".", help="Project directory")
+    asset_coverage.add_argument("--format", choices=("text", "json"), default="text")
+
+    asset_anchor = asset_commands.add_parser(
+        "anchor", help="Bind an evidence or finding record to an asset"
+    )
+    asset_anchor.add_argument("--project", default=".", help="Project directory")
+    asset_anchor.add_argument("--asset-id", required=True, help="Asset ID from `asset list`")
+    anchor_record = asset_anchor.add_mutually_exclusive_group(required=True)
+    anchor_record.add_argument("--evidence", help="Evidence ID, e.g. EV-0001")
+    anchor_record.add_argument("--finding", help="Finding ID, e.g. F-0001")
+    asset_anchor.add_argument("--note", help="Optional anchor note")
+
     report = commands.add_parser("report", help="Manage project reports")
     report_commands = report.add_subparsers(dest="report_command", required=True)
     report_generate = report_commands.add_parser("generate", help="Generate a draft report")
@@ -398,6 +456,53 @@ def _print_status(snapshot: ProjectStatusSnapshot) -> None:
     print(f"Findings: {snapshot.finding_count}")
     print(f"Report ready: {'yes' if snapshot.report_ready else 'no'}")
     print(f"Next action: {snapshot.next_action}")
+
+
+def _load_observation_file(path: str) -> list:
+    try:
+        document = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CLIError(f"observation file is not readable JSON: {path}") from exc
+    if isinstance(document, dict):
+        document = document.get("observations")
+    if not isinstance(document, list):
+        raise CLIError("observation file must contain an array of observations")
+    return document
+
+
+def _asset_observations(args) -> list:
+    observations: list = []
+    if args.from_file:
+        observations.extend(_load_observation_file(args.from_file))
+    for value in args.observation:
+        entry = {"value": value}
+        if args.asset_type:
+            entry["type"] = args.asset_type
+        observations.append(entry)
+    if not observations:
+        raise CLIError("at least one --observation or --from-file entry is required")
+    return observations
+
+
+def _print_asset_coverage(coverage: dict) -> None:
+    percent = coverage["coverage_percent"]
+    print(f"In-scope endpoints: {coverage['denominator']}")
+    print(f"Tested endpoints: {coverage['numerator']}")
+    print(f"Coverage: {f'{percent}%' if percent is not None else 'n/a'}")
+    print(f"Total assets: {coverage['asset_count']}")
+    print(f"Out-of-scope assets: {coverage['out_of_scope_assets']}")
+    print(f"Anchors: {coverage['anchor_count']}")
+    untested = coverage["untested_endpoints"]
+    if untested:
+        print("Untested in-scope endpoints:")
+        for item in untested:
+            print(f"  - {item['asset_id']}")
+    else:
+        print("Untested in-scope endpoints: none")
+    for asset_id in coverage["dangling_anchor_asset_ids"]:
+        print(f"warning: anchor points at an unknown asset: {asset_id}")
+    for asset_id in coverage["anchored_out_of_scope_asset_ids"]:
+        print(f"warning: anchor points at an out-of-scope asset: {asset_id}")
 
 
 def run_cli(argv: Sequence[str] | None = None) -> int:
@@ -627,6 +732,86 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Evidence: {', '.join(finding['evidence_ids'])}")
                 return 0
 
+        if args.top_command == "asset":
+            if args.asset_command == "add":
+                graph = AssetGraph(args.project)
+                result = graph.add_observations(
+                    _asset_observations(args), source=args.source
+                )
+                if args.format == "json":
+                    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+                else:
+                    print(f"Observations added: {result['observations']}")
+                    print(f"Created assets: {len(result['created'])}")
+                    for asset_id in result["created"]:
+                        print(f"  + {asset_id}")
+                    print(f"Updated assets: {len(result['updated'])}")
+                    print(f"Asset count: {result['asset_count']}")
+                    for conflict in result["conflicts"]:
+                        print(
+                            f"warning: kept parent {conflict['kept_parent_id']} "
+                            f"for {conflict['asset_id']}"
+                        )
+                return 0
+
+            if args.asset_command == "list":
+                assets = AssetGraph(args.project).view()
+                if args.asset_type:
+                    assets = [item for item in assets if item.get("type") == args.asset_type]
+                if args.in_scope_only:
+                    assets = [item for item in assets if item.get("in_scope")]
+                if args.format == "json":
+                    print(json.dumps(assets, ensure_ascii=False, indent=2, sort_keys=True))
+                else:
+                    print(f"Assets: {len(assets)}")
+                    for item in assets:
+                        print(
+                            f"{item['asset_id']} | {item['type']} | {item['value']} | "
+                            f"parent={item.get('parent_id') or '-'} | "
+                            f"in_scope={'yes' if item.get('in_scope') else 'no'} | "
+                            f"anchors={len(item.get('anchors') or [])}"
+                        )
+                return 0
+
+            if args.asset_command == "graph":
+                graph = AssetGraph(args.project)
+                if args.format == "json":
+                    print(
+                        json.dumps(
+                            graph.graph_document(), ensure_ascii=False, indent=2, sort_keys=True
+                        )
+                    )
+                elif args.format == "mermaid":
+                    print(render_mermaid(graph.view()))
+                else:
+                    print(render_tree(graph.view()))
+                return 0
+
+            if args.asset_command == "coverage":
+                coverage = AssetGraph(args.project).coverage()
+                if args.format == "json":
+                    print(json.dumps(coverage, ensure_ascii=False, indent=2, sort_keys=True))
+                else:
+                    _print_asset_coverage(coverage)
+                return 0
+
+            if args.asset_command == "anchor":
+                record_type = "evidence" if args.evidence else "finding"
+                record_id = args.evidence or args.finding
+                result = AssetGraph(args.project).anchor(
+                    asset_id=args.asset_id,
+                    record_type=record_type,
+                    record_id=record_id,
+                    note=args.note,
+                )
+                anchor = result["anchor"]
+                print(
+                    f"Anchored {anchor['record_type']} {anchor['record_id']} "
+                    f"-> {anchor['asset_id']}"
+                )
+                print(f"Created: {'yes' if result['created'] else 'no (already anchored)'}")
+                return 0
+
         if args.top_command == "report":
             if args.report_command == "generate":
                 generated = generate_report(args.project)
@@ -751,6 +936,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
     except (
         CLIError,
         ArtifactError,
+        AssetError,
         ProjectError,
         SkillSelectionError,
         StageRunError,
