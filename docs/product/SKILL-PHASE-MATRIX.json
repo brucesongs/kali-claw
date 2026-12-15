@@ -3278,7 +3278,7 @@
       "domain": "osint-recon",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-15",
       "product_stages": [
         "recon",
         "asset-mapping",

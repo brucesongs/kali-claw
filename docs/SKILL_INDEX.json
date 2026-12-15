@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-14T23:39:17+00:00",
+    "generated_at": "2026-12-15T00:13:43+00:00",
     "kali_claw_version": "0.5.4a1",
     "total_skills": 140,
     "total_domains": 22,
@@ -3280,7 +3280,7 @@
       "category": "general",
       "mitre": "TA0043-Reconnaissance",
       "owasp": "",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-15",
       "files": [
         "SKILL.md",
         "guides/maigret-username-dossier.md",

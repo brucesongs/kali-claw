@@ -31,7 +31,7 @@ metadata:
     - cross-platform
     - breach-correlation
     - pivot
-  last_reviewed: "2026-09-04"
+  last_reviewed: "2026-12-15"
 ---
 
 
@@ -42,6 +42,8 @@ metadata:
 > **Supplementary Files**:
 > - `payloads.md` — Maigret command catalogue: basic search, report formats (HTML/PDF/XMind/JSON/CSV/TXT/graph), tag filtering, recursive `--parse`, `--permute` variants, keyword highlighting, proxy/Tor/I2P routing, AI summary, database self-check, and cross-tool workflow with Sherlock/Holehe/WhatsMyName
 > - `test-cases.md` — Structured test cases (default scan, full scan, tag-filtered scan, recursive parse, permutation, report export, proxy routing, AI summary, false-positive validation, OPSEC verification) with severity levels and summary tables
+
+> **Schema correction (2026-12-15)**: Maigret's `--json ndjson` and `--json simple` reports contain **claimed sites only**, and every record's `status` field is an **object**, not a string — filter with `.status.status`, `.status.site_name`, `.status.url`, `.status.confidence`, `.status.ids`. An empty JSON report means "no claimed sites", not "no accounts": blocked and errored checks are invisible there. Use `--csv` (the only machine-readable full matrix) plus `--print-errors` to tell a real miss from a blocked check. See [Reporting Formats](#reporting-formats).
 
 ## Summary
 
@@ -55,7 +57,7 @@ Username Profiling skill domain covering osint operations.
 
 ## Description
 
-Build a complete dossier on a person using only a username. Maigret checks 3,000+ websites for accounts owned by the target, extracts every piece of public information from profile pages and site APIs (display name, avatar, bio, location, links to other accounts), and recursively pivots into newly discovered usernames or IDs — all without any API keys.
+Build a complete dossier on a person using only a username. Maigret checks 10,000+ websites for accounts owned by the target (the top 500 by rank by default; `-a` scans the whole database), extracts every piece of public information from profile pages and site APIs (display name, avatar, bio, location, links to other accounts), and recursively pivots into newly discovered usernames or IDs — all without any API keys.
 
 This skill is the depth-first complement to broad OSINT collection. Where `osint` casts a wide passive net across domains, emails, and subdomains, username profiling drills into one human identity and follows it across the internet until the picture stops growing.
 
@@ -69,11 +71,11 @@ This skill is the depth-first complement to broad OSINT collection. Where `osint
 
 - **Pre-engagement target profiling**: From a single leaked forum handle, recover the target's GitHub, LinkedIn, Twitter, personal blog, and any other account that shares the username — building a complete human attack surface before touching systems.
 - **Red team social engineering prep**: Given a target employee's handle discovered in a breach, identify their hobby forums, dating profiles, and gaming accounts to craft convincing phishing pretexts.
-- **Investigative journalism / due diligence**: Verify whether a single online persona maps to one human across 3,000+ platforms — uncover alt accounts, prior usernames, and inconsistent location claims.
-- **Brand impersonation detection**: Run a brand name or executive handle through 3,000+ sites to surface impersonator accounts, fake reviews, and typosquatted profiles.
+- **Investigative journalism / due diligence**: Verify whether a single online persona maps to one human across 10,000+ platforms — uncover alt accounts, prior usernames, and inconsistent location claims.
+- **Brand impersonation detection**: Run a brand name or executive handle through 10,000+ sites to surface impersonator accounts, fake reviews, and typosquatted profiles.
 - **Missing persons / Trace Labs CTFs**: From a known handle, recursively pivot into newly discovered usernames, emails, and profile photos to geolocate a subject.
 - **Insider threat indicator gathering**: Pivot from a suspect's current username to historical accounts that may reveal motivation, grievances, or capability signals.
-- **Username hygiene audit (defense)**: Audit your own executive team's handles across 3,000+ sites to identify forgotten accounts that should be closed or hardened.
+- **Username hygiene audit (defense)**: Audit your own executive team's handles across 10,000+ sites to identify forgotten accounts that should be closed or hardened.
 
 ## Core Tools
 
@@ -82,7 +84,7 @@ This skill is the depth-first complement to broad OSINT collection. Where `osint
 | Capability | Command Example |
 |------------|-----------------|
 | Default scan (top 500 sites by traffic) | `maigret <username>` |
-| Full scan (all 3,000+ sites) | `maigret <username> -a` |
+| Full scan (all 10,000+ sites) | `maigret <username> -a` |
 | Generate HTML report | `maigret <username> --html` |
 | Generate PDF report | `maigret <username> --pdf` |
 | Generate XMind 8 mindmap | `maigret <username> --xmind` |
@@ -91,10 +93,10 @@ This skill is the depth-first complement to broad OSINT collection. Where `osint
 | Filter by country tag | `maigret <username> --tags us` |
 | Highlight keyword-matching sites | `maigret <username> --keywords python rust` |
 | Recursive parse from a profile URL | `maigret --parse <URL>` |
-| Generate username permutations | `maigret "john doe" --permute` |
+| Generate username permutations | `maigret john doe --permute` |
 | Multi-username batch | `maigret user1 user2 user3 -a` |
 | AI-assisted summary | `maigret <username> --ai` |
-| Machine-readable exports | `maigret <username> --csv` / `--txt` / `--json ndjson` |
+| Machine-readable exports | `maigret <username> --csv` (full matrix) / `--txt` / `--json ndjson` (claimed only) |
 
 ### Companion Tools
 
@@ -105,7 +107,7 @@ This skill is the depth-first complement to broad OSINT collection. Where `osint
 | **Holehe** | Email → registered service detection (120+ services) | `holehe <email>` |
 | **Namechk** | Quick web-based username availability check | `curl https://namechk.com/<username>` |
 | **Blackbird** | OSINT username search with API integrations | `blackbird --username <username>` |
-| **jq** | Parse Maigret JSON / NDJSON exports | `jq '.[] | select(.status=="Claimed")' report_ndjson.json` |
+| **jq** | Parse Maigret JSON / NDJSON exports | `jq 'select(.status.status=="Claimed")' reports/report_<username>_ndjson.json` |
 
 ## Methodology
 
@@ -117,7 +119,7 @@ Seed Username   →  Broad Enumeration →  Recursive Pivot →  Cross-Tool     
 & Context          (Maigret -a)         (--parse / IDs)    Verification        Synthesis
    │                  │                    │                  │                  │
    ▼                  ▼                    ▼                  ▼                  ▼
-Known handle,     3,000+ sites,       Re-run Maigret    Sherlock, Holehe,   Merge findings,
+Known handle,     10,000+ sites,      Re-run Maigret    Sherlock, Holehe,   Merge findings,
 variants,         tag filtering,       on discovered     WhatsMyName         remove false
 country,          HTML + graph         usernames,         cross-validate      positives,
 language hints    report               emails, IDs                             produce report
@@ -138,7 +140,7 @@ Known context:
 Seed variants:
   - johndoe123 (primary)
   - john.doe, j.doe, jdoe (permutation candidates)
-  - "john doe" (input to --permute)
+  - john doe (two positional arguments to --permute)
 ```
 
 **Phase 2: Broad Enumeration**
@@ -155,10 +157,13 @@ maigret johndoe123 -a \
   --keywords security crypto linux \
   --timeout 15
 
-# Outputs in ./reports/johndoe123/:
-#   - report_johndoe123.html      (browsable dossier)
-#   - graph_johndoe123.html       (D3 relationship graph)
-#   - report_johndoe123_ndjson.json (machine-readable, one line per site)
+# Outputs land flat in ./reports/ and the names are generated from the
+# username — discover them instead of assuming a path:
+#   - report_johndoe123_plain.html   (browsable dossier)
+#   - report_johndoe123_graph.html   (D3 relationship graph)
+#   - report_johndoe123_ndjson.json  (CLAIMED sites only, one JSON object per line)
+#   - report_johndoe123.csv          (full result matrix, every site checked)
+ls -1t reports/
 ```
 
 **Phase 3: Recursive Pivot**
@@ -166,9 +171,11 @@ maigret johndoe123 -a \
 Feed discovered usernames, emails, or profile URLs back into Maigret.
 
 ```bash
-# Extract newly discovered usernames from the NDJSON report
-jq -r 'select(.status=="Claimed") | .extracted.usernames[]?' \
-  reports/johndoe123/report_johndoe123_ndjson.json \
+# Extract newly discovered usernames from the NDJSON report.
+# NDJSON holds claimed sites only; discovered handles live in .status.ids
+# (identifier -> value) and .ids_usernames (handle -> identifier type).
+jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+  reports/report_johndoe123_ndjson.json \
   | sort -u > discovered_usernames.txt
 
 # Re-run Maigret on each discovered username
@@ -255,7 +262,7 @@ Aggregate findings into a single human-readable dossier.
 | **Pivot surface reduction** | Don't reuse the same username across corporate and personal platforms — Maigret's `--permute` exploits `john.doe` → `jdoe` patterns. |
 | **Profile metadata hygiene** | Maigret extracts bio, location, links — audit your team's public profiles for inadvertent technology stack or location leaks. |
 | **Impersonation monitoring** | Set a recurring Maigret run on brand and executive names to detect typosquatted accounts early. |
-| **OPSEC for investigators** | Maigret exposes your IP to 3,000+ sites — always use Tor, a rotating proxy, or a dedicated VPS. Don't run from your corporate egress. |
+| **OPSEC for investigators** | Maigret exposes your IP to 10,000+ sites — always use Tor, a rotating proxy, or a dedicated VPS. Don't run from your corporate egress. |
 | **False-positive awareness** | Auto-generated profile pages (e.g., SEO stubs) trigger false "Claimed" — manually verify any account before acting on it. |
 
 ## Practical Steps
@@ -274,9 +281,10 @@ pip3 install 'maigret[pdf]'   # optional: enables --pdf
 # Default scan (top 500 sites by traffic) + HTML report
 maigret johndoe123 --html
 
-# Open the dossier
-open reports/johndoe123/report_johndoe123.html   # macOS
-xdg-open reports/johndoe123/report_johndoe123.html   # Linux
+# Open the dossier — report file names are generated, so discover them first
+ls -1t reports/ | head -5
+open reports/report_johndoe123_plain.html   # macOS
+xdg-open reports/report_johndoe123_plain.html   # Linux
 ```
 
 ### Exercise 2: Full-Coverage Scan with Pivot
@@ -293,13 +301,15 @@ maigret johndoe123 -a \
   --retries 2
 
 # Step 2: Extract every claimed site
-jq -r 'select(.status=="Claimed") | "\(.site_username)  \(.url)"' \
-  reports/johndoe123/report_johndoe123_ndjson.json \
+# `status` is an object: use .status.status / .status.username / .status.url
+jq -r 'select(.status.status=="Claimed") | "\(.status.username)  \(.status.url)"' \
+  reports/report_johndoe123_ndjson.json \
   | sort > claimed_sites.txt
 
 # Step 3: Extract any usernames discovered inside profile pages
-jq -r 'select(.status=="Claimed") | .extracted.usernames[]? // empty' \
-  reports/johndoe123/report_johndoe123_ndjson.json \
+# There is no .extracted.usernames array — handles come from .ids_usernames
+jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+  reports/report_johndoe123_ndjson.json \
   | sort -u > discovered_usernames.txt
 
 # Step 4: Recurse on each discovered username (limit to top 5 to avoid runaway)
@@ -324,16 +334,18 @@ maigret --parse https://github.com/johndoe123 --html --graph
 Goal: catch variant handles (`johndoe`, `j.doe`, `jdoe`, `johndoe123`) from a real name.
 
 ```bash
-# --permute takes a space-separated name and generates likely usernames
-maigret "john doe" --permute --html --tags us
+# --permute requires at least two positional usernames. It does NOT split a
+# single quoted string on spaces, so pass the name parts as separate arguments.
+maigret john doe --permute --html --tags us
 
-# Maigret runs each permutation across the site list and consolidates the report
-# Review reports/john%20doe/ for consolidated findings
+# Maigret runs each permutation across the site list and consolidates the report.
+# File names are generated from the username — discover them rather than guess:
+ls -1t reports/
 ```
 
 ### Exercise 5: Stealth Scan via Tor
 
-Goal: avoid leaking your real IP to 3,000+ sites.
+Goal: avoid leaking your real IP to 10,000+ sites.
 
 ```bash
 # Start Tor first (Maigret does not manage the daemon)
@@ -382,23 +394,25 @@ sherlock johndoe123 --json --output sherlock_johndoe123.json
 # WhatsMyName (different site list)
 whatsmyname -u johndoe123 --format json --output wmn_johndoe123.json
 
-# Sites Maigret claims but Sherlock doesn't — manual verification candidates
-jq -r '.site' reports/johndoe123/report_johndoe123_ndjson.json \
+# Sites Maigret claims but Sherlock doesn't — manual verification candidates.
+# NDJSON is claimed-only, so every line is a Maigret hit. `.sitename` is the raw
+# site key; `.site` is the whole site-definition object, not a name.
+jq -r '.sitename' reports/report_johndoe123_ndjson.json \
   | sort -u > maigret_sites.txt
 jq -r 'keys[]' sherlock_johndoe123.json | sort -u > sherlock_sites.txt
 comm -23 maigret_sites.txt sherlock_sites.txt > maigret_only.txt
 
 # Manually inspect each URL in maigret_only.txt
 while read site; do
-  url=$(jq -r --arg s "$site" 'select(.site==$site and .status=="Claimed") | .url' \
-    reports/johndoe123/report_johndoe123_ndjson.json | head -1)
+  url=$(jq -r --arg s "$site" 'select(.sitename==$s and .status.status=="Claimed") | .status.url' \
+    reports/report_johndoe123_ndjson.json | head -1)
   echo "Verify: $url"
 done < maigret_only.txt
 ```
 
 ### Exercise 8: Tag-Filtered Niche Search
 
-Goal: when you only need photo-sharing or dating site hits, avoid scanning 3,000 sites.
+Goal: when you only need photo-sharing or dating site hits, avoid scanning 10,000 sites.
 
 ```bash
 # Photo-sharing sites only
@@ -424,27 +438,44 @@ Goal: integrate Maigret into a custom OSINT pipeline.
 
 ```python
 import asyncio
-from maigret import maigret
+import logging
+
+from maigret import search as maigret_search
 from maigret.sites import MaigretDatabase
 
+logger = logging.getLogger("maigret")
+
+
+def load_sites(top: int = 500, tags: list[str] | None = None) -> dict:
+    """Load the bundled site database with the same filtering the CLI uses."""
+    db = MaigretDatabase().load_from_path("maigret/resources/data.json")
+    if tags:
+        return db.ranked_sites_dict(top=top, tags=tags)
+    return db.ranked_sites_dict(top=top)
+
+
 async def investigate(username: str) -> dict:
-    db = MaigretDatabase()
-    db.load_default_db()
-    sites = db.ranked_sites_top_only()
-    results = await maigret(
+    """Return claimed sites only: {site_name: {"status", "url", "ids"}}."""
+    results = await maigret_search(
         username=username,
-        site_list=sites,
-        timeout=20,
-        max_connections=20,
+        site_dict=load_sites(),
+        logger=logger,
+        timeout=30,
+        is_parsing_enabled=True,  # populates ids_data through socid_extractor
     )
     return {
-        site_name: result.status
+        site_name: {
+            "status": str(result["status"].status),
+            "url": result["url_user"],
+            "ids": result.get("ids_data") or {},
+        }
         for site_name, result in results.items()
+        if result["status"].is_found()
     }
 
+
 findings = asyncio.run(investigate("johndoe123"))
-claimed = {k: v for k, v in findings.items() if v.get("status") == "Claimed"}
-print(f"Found {len(claimed)} claimed accounts")
+print(f"Found {len(findings)} claimed accounts")
 ```
 
 ## Reporting Formats
@@ -457,12 +488,80 @@ Maigret supports seven report formats — choose based on the audience.
 | PDF | `--pdf` (needs `pip install 'maigret[pdf]'`) | Printable report, executive briefing |
 | XMind 8 mindmap | `--xmind` | Analyst-friendly relationship map (NOT compatible with XMind 2022+) |
 | Interactive D3 graph | `--graph` | Live exploration of identity links in a browser |
-| NDJSON | `--json ndjson` | Downstream scripting, one line per site result |
-| Simple JSON | `--json simple` | Single nested object, all results in one document |
-| CSV | `--csv` | Spreadsheet import, sortable/filterable |
+| NDJSON | `--json ndjson` | Downstream scripting, one JSON object per **claimed** site |
+| Simple JSON | `--json simple` | Single object keyed by site name, **claimed** sites only |
+| CSV | `--csv` | **Only** machine-readable full matrix — every site checked |
 | TXT | `--txt` | Plain-text summary, terminal-friendly |
 
 > The web UI (`maigret:web` Docker image, port 5000) generates every format on demand from a single search — useful for collaborative investigations.
+
+### Maigret Report Schema (corrected 2026-12-15)
+
+`--json ndjson` and `--json simple` are **claimed-only** exports — a site that
+came back `Available`, `Unknown` or `Illegal` never appears in them. Never read
+a short or empty JSON report as "no accounts found": that is exactly what a
+blocked or rate-limited scan looks like. Use `--csv` and `--print-errors` to
+tell a real miss from a check that could not complete.
+
+One NDJSON line per claimed site:
+
+```json
+{
+  "sitename": "GitHub",
+  "username": "johndoe123",
+  "url_main": "https://github.com",
+  "url_user": "https://github.com/johndoe123",
+  "http_status": 200,
+  "is_similar": false,
+  "rank": 42,
+  "ids_usernames": {"jdoe_dev": "username"},
+  "ids_links": ["https://johndoe.dev"],
+  "status": {
+    "username": "johndoe123",
+    "site_name": "GitHub",
+    "url": "https://github.com/johndoe123",
+    "status": "Claimed",
+    "ids": {
+      "fullname": "John Doe",
+      "bio": "Backend engineer @ Acme.",
+      "location": "San Francisco",
+      "links": ["https://johndoe.dev"],
+      "image": "https://avatars.githubusercontent.com/u/12345"
+    },
+    "confidence": "high",
+    "tags": ["dev", "us"],
+    "keywords": ["python"],
+    "keyword_match_status": "Keyword Found"
+  }
+}
+```
+
+Field rules:
+
+| You want | Use | Not |
+|----------|-----|-----|
+| Status string | `.status.status` | `.status` (that is an object) |
+| Site name | `.status.site_name`, or `.sitename` in ndjson | `.site_name`, `.site` (site-definition object) |
+| Profile URL | `.status.url`, or `.url_user` | `.url` (absent at top level) |
+| Username on site | `.status.username`, or `.username` | `.site_username` |
+| Extracted identifiers | `.status.ids` | `.extracted.*` (does not exist) |
+| Discovered handles | `.ids_usernames // {} \| keys[]?` | `.extracted.usernames[]` |
+| Site tags | `.status.tags[]?` | `.tags[]` |
+| Keyword hits | `.status.keywords` + `.status.keyword_match_status` | `.keywords_matched` |
+| Confidence | `.status.confidence` | — |
+| Similar-name guess | `.is_similar` (`true` = unconfirmed) | — |
+| Response time | not exported | `.response_time_ms` |
+
+`--json simple` is a single object keyed by site name and its entries carry **no**
+`sitename` key — iterate with `to_entries[]` or `keys[]`, never `.[]`.
+
+Status vocabulary is `Claimed`, `Available`, `Unknown`, `Illegal`. `Unknown` and
+`Illegal` are **not** "not found" — they mean the check could not be completed.
+CSV columns are exactly `username,name,url_main,url_user,exists,http_status,error_reason`;
+`error_reason` is what separates a block from a miss.
+
+Report file names are generated from the username and are not guaranteed —
+discover them with `ls -1t reports/` instead of hardcoding a path.
 
 ## Proxies & Stealth
 
@@ -475,7 +574,7 @@ Maigret supports seven report formats — choose based on the audience.
 | Cloudflare bypass (FlareSolverr) | `--cloudflare-bypass` | Run `docker run -d -p 8191:8191 ghcr.io/flaresolverr/flaresolverr` first |
 
 **OPSEC rules**:
-- Never run from your corporate egress IP — 3,000+ sites will see it.
+- Never run from your corporate egress IP — 10,000+ sites will see it.
 - Rotate proxies between usernames to avoid fingerprinting.
 - For `.onion` and `.i2p` targets, Tor/I2P is mandatory, not optional.
 - `--timeout 30 --retries 2` over Tor — slower but more reliable.
@@ -503,7 +602,7 @@ Maigret supports seven report formats — choose based on the audience.
 
 - **Lawful use only**: Maigret's MIT license and the repo's disclaimer explicitly place legal compliance (GDPR, CCPA, etc.) on the operator. Username profiling of a person without a lawful basis can be illegal in many jurisdictions.
 - **Authorization scope**: Penetration testing engagements authorize the target organization's systems — they do *not* automatically authorize profiling individual employees on personal platforms. Confirm scope with the client before running Maigret on named individuals.
-- **Rate / footprint awareness**: A full `-a` scan hits 3,000+ sites from one IP in minutes. This can trigger ISP-level rate limiting, downstream WAF blocks, and operator-identifiable traffic patterns. Always tunnel through Tor or a dedicated VPS.
+- **Rate / footprint awareness**: A full `-a` scan hits 10,000+ sites from one IP in minutes. This can trigger ISP-level rate limiting, downstream WAF blocks, and operator-identifiable traffic patterns. Always tunnel through Tor or a dedicated VPS.
 - **Don't act on unverified findings**: Auto-generated profile stubs, archived accounts, and impersonators all produce "Claimed" results. Manually verify before publishing a dossier, confronting a subject, or escalating.
 - **Data minimization**: Maigret output can contain sensitive personal data. Encrypt at rest, restrict access, and delete when the engagement closes.
 

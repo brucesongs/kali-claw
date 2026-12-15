@@ -13,7 +13,7 @@ Maigret is deceptively easy to run: `maigret <username> --html` produces a dossi
 1. **Coverage** — did you scan all relevant sites, or just the top 500?
 2. **Pivot** — did you follow discovered identities to their next accounts?
 3. **Verification** — did you rule out the false positives Maigret is known for?
-4. **OPSEC** — did you expose your IP, your client's IP, or correlation patterns to 3,000 sites?
+4. **OPSEC** — did you expose your IP, your client's IP, or correlation patterns to 10,000+ sites?
 5. **Synthesis** — did you turn a JSON dump into a coherent human story?
 
 This guide walks through all five, in order, with the exact commands and decision points.
@@ -83,7 +83,7 @@ If you have only a single username, proceed to Phase 2. If you have a real name 
 | Scenario | Flag | Wall-clock | Use When |
 |----------|------|------------|----------|
 | Quick triage | (default, top 500) | ~5 min | Just want to know if the handle is widely used |
-| Full coverage | `-a` (3,000+) | ~30-60 min | Building a real dossier |
+| Full coverage | `-a` (all 10,000+) | ~30-60 min | Building a real dossier |
 | Niche category | `--tags photo,dating` | ~5-15 min | Only one platform category matters |
 | Country focus | `--tags us` | ~15-30 min | Subject is US-based |
 
@@ -111,19 +111,35 @@ maigret <username> -a \
 ### 4.3 Immediate triage on the output
 
 ```bash
+# Report names are generated from the username — discover, don't hardcode.
+NDJSON=$(ls -1t reports/report_*_ndjson.json | head -1)
+CSV=$(ls -1t reports/report_*.csv | head -1)
+
 # How many accounts claimed?
-jq -r 'select(.status=="Claimed")' reports/<username>_ndjson.json | wc -l
+# `status` is an OBJECT — the string lives at .status.status.
+# Use -c (compact) so each record is exactly one output line for wc -l.
+jq -c 'select(.status.status=="Claimed")' "$NDJSON" | wc -l
 
 # Which sites claim the account?
-jq -r 'select(.status=="Claimed") | .site_name' reports/<username>_ndjson.json | sort | uniq -c | sort -rn
+jq -r 'select(.status.status=="Claimed") | .status.site_name' "$NDJSON" \
+  | sort | uniq -c | sort -rn
 
 # What pivot identities were discovered?
-jq -r 'select(.status=="Claimed") | .extracted.usernames[]? // empty' \
-  reports/<username>_ndjson.json | sort -u > phase2_usernames.txt
-jq -r 'select(.status=="Claimed") | .extracted.emails[]? // empty' \
-  reports/<username>_ndjson.json | sort -u > phase2_emails.txt
-jq -r 'select(.status=="Claimed") | .extracted.phones[]? // empty' \
-  reports/<username>_ndjson.json | sort -u > phase2_phones.txt
+# There are no .extracted.usernames / .emails / .phones arrays. Identifiers come
+# from .status.ids (a dict keyed by identifier type) and from .ids_usernames /
+# .ids_links on the raw record.
+jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+  "$NDJSON" | sort -u > phase2_usernames.txt
+jq -r 'select(.status.status=="Claimed") | .status.ids // {} | to_entries[]
+       | select(.key | test("email";"i")) | .value' \
+  "$NDJSON" | sort -u > phase2_emails.txt
+jq -r 'select(.status.status=="Claimed") | .status.ids // {} | to_entries[]
+       | select(.key | test("phone";"i")) | .value' \
+  "$NDJSON" | sort -u > phase2_phones.txt
+
+# Sanity check — NDJSON is claimed-only. An empty file does NOT mean "no
+# accounts": it can equally mean every site blocked you. Read the CSV matrix.
+awk -F, 'NR>1 && $7!="" {print $2"\t"$5"\t"$7}' "$CSV"
 
 wc -l phase2_*.txt
 ```
@@ -157,8 +173,8 @@ head -5 phase2_usernames.txt | while read user; do
     --retries 2
 
   # Extract next layer of discovered usernames
-  jq -r 'select(.status=="Claimed") | .extracted.usernames[]? // empty' \
-    "reports/${user}_ndjson.json" 2>/dev/null >> phase3_usernames.txt
+  jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+    "reports/report_${user}_ndjson.json" 2>/dev/null >> phase3_usernames.txt
 done
 
 # Deduplicate against visited
@@ -191,8 +207,8 @@ After all recursion completes, build the unified identity graph:
 
 ```bash
 # Collect every (username, site) edge discovered
-cat reports/*/report_*_ndjson.json 2>/dev/null \
-  | jq -r 'select(.status=="Claimed") | "\(.site_username // .site_name)\t\(.site_name)\t\(.url)"' \
+cat reports/report_*_ndjson.json 2>/dev/null \
+  | jq -r 'select(.status.status=="Claimed") | "\(.status.username // .status.site_name)\t\(.status.site_name)\t\(.status.url)"' \
   | sort -u > identity_graph.tsv
 
 # Nodes (usernames)
@@ -246,14 +262,17 @@ whatsmyname -u <username> --format json --output wmn_<username>.json
 
 ```bash
 # Sites Maigret claims but Sherlock doesn't — manual verification candidates
-jq -r '.site' reports/<username>_ndjson.json | sort -u > maigret_sites.txt
+# NDJSON is claimed-only, so every line is a Maigret hit.
+# `.sitename` is the site key; `.site` is the whole site-definition object.
+jq -r '.sitename' "$(ls -1t reports/report_*_ndjson.json | head -1)" \
+  | sort -u > maigret_sites.txt
 jq -r 'keys[]' sherlock_<username>.json | sort -u > sherlock_sites.txt
 comm -23 maigret_sites.txt sherlock_sites.txt > maigret_only.txt
 
 # Manual verification loop
 while read site; do
-  url=$(jq -r --arg s "$site" 'select(.site==$s and .status=="Claimed") | .url' \
-    reports/<username>_ndjson.json | head -1)
+  url=$(jq -r --arg s "$site" 'select(.sitename==$s and .status.status=="Claimed") | .status.url' \
+    "$(ls -1t reports/report_*_ndjson.json | head -1)" | head -1)
   echo "[$site] Verify: $url"
 done < maigret_only.txt > verification_queue.txt
 
@@ -286,8 +305,8 @@ After verification, produce the authoritative list:
 
 ```bash
 # Join NDJSON with verification log
-jq -r 'select(.status=="Claimed") | [.site_name, .url] | @tsv' \
-  reports/<username>_ndjson.json \
+jq -r 'select(.status.status=="Claimed") | [.status.site_name, .status.url] | @tsv' \
+  "$(ls -1t reports/report_*_ndjson.json | head -1)" \
   | join -t $'\t' -1 1 -2 1 \
     <(awk -F'\t' '$3=="CONFIRMED" {print $1"\t"$3"\t"$4}' verification_log.tsv) \
   > confirmed_accounts.tsv
@@ -348,9 +367,10 @@ jq -r 'select(.status=="Claimed") | [.site_name, .url] | @tsv' \
 - Verification depth: 1 hour per platform manual review; deeper review available on request
 
 ## Source Artifacts
-- reports/<username>/report_<username>.html — Maigret HTML dossier
-- reports/<username>/graph_<username>.html — identity graph
-- reports/<username>_ndjson.json — machine-readable
+- reports/report_<username>_plain.html — Maigret HTML dossier
+- reports/report_<username>_graph.html — identity graph
+- reports/report_<username>_ndjson.json — machine-readable (claimed sites only)
+- reports/report_<username>.csv — full result matrix (every site checked)
 - sherlock_<username>.json — cross-verification
 - verification_log.tsv — manual verification record
 ```
@@ -428,21 +448,30 @@ for f in reports:
         if not line.strip(): continue
         try: rec = json.loads(line)
         except json.JSONDecodeError: continue
-        if rec.get("status") != "Claimed": continue
-        site = rec.get("site_name","")
-        url  = rec.get("url","")
-        user = rec.get("site_username") or ""
+        # `status` is an object, not a string — rec["status"]["status"] is the
+        # status string. rec["status"] is also where site_name / url / username
+        # / ids live; there is no top-level site_name, url, site_username or
+        # extracted key on a Maigret JSON record.
+        st = rec.get("status") or {}
+        if not isinstance(st, dict) or st.get("status") != "Claimed": continue
+        site = st.get("site_name") or rec.get("sitename") or ""
+        url  = st.get("url") or rec.get("url_user") or ""
+        user = st.get("username") or rec.get("username") or ""
         if user: usernames.add(user)
         if site: sites.add((site, url))
-        ext = rec.get("extracted", {}) or {}
-        bio = ext.get("bio") or ""
+        # Extracted identifiers live in .status.ids, keyed by identifier type.
+        ids = st.get("ids") or {}
+        bio = ids.get("bio") or ""
         account_edges.append((user, site, bio))
-        for e in ext.get("emails", []) or []:
-            emails.add(e); email_edges.append((user, e))
-        for p in ext.get("phones", []) or []:
-            phones.add(p); phone_edges.append((user, p))
-        for a in ext.get("images", []) or []:
-            avatars.add(a); avatar_edges.append((user, a))
+        for key, val in ids.items():
+            if not isinstance(val, str): continue
+            k = key.lower()
+            if "email" in k:
+                emails.add(val); email_edges.append((user, val))
+            elif "phone" in k:
+                phones.add(val); phone_edges.append((user, val))
+            elif k in ("image", "avatar", "photo"):
+                avatars.add(val); avatar_edges.append((user, val))
 
 out = CASEDIR / "parsed" / "graph"
 out.mkdir(parents=True, exist_ok=True)
@@ -589,7 +618,7 @@ for cid, members in resolved.items():
 
 ### Pruning the Graph
 
-A 3,000-site sweep produces a noisy graph. Prune before declaring victory:
+A 10,000-site sweep produces a noisy graph. Prune before declaring victory:
 
 ```cypher
 // Drop usernames with only one site (no corroborating signal)
@@ -646,7 +675,7 @@ An investigator who gets owned while investigating compromises the engagement, t
 
 ### Why OPSEC for Investigators?
 
-Every Maigret invocation sends your IP to 3,000+ sites. Several of those sites are themselves operated by adversaries — scammers, organized crime, nation-state personas — who log every visitor. A serious investigation requires treating your own infrastructure as a target and hardening it accordingly.
+Every Maigret invocation sends your IP to 10,000+ sites. Several of those sites are themselves operated by adversaries — scammers, organized crime, nation-state personas — who log every visitor. A serious investigation requires treating your own infrastructure as a target and hardening it accordingly.
 
 ### VM Isolation
 
@@ -858,18 +887,18 @@ maigret <username> -a --max-connections 5 --timeout 30 --retries 2
 
 ```bash
 # Encrypt at rest
-gpg --symmetric --cipher-algo AES256 reports/<username>_dossier.pdf
-gpg --symmetric --cipher-algo AES256 reports/<username>_ndjson.json
+gpg --symmetric --cipher-algo AES256 reports/report_<username>.pdf
+gpg --symmetric --cipher-algo AES256 reports/report_<username>_ndjson.json
 
 # Restrict permissions
-chmod 600 reports/<username>/*
+chmod 600 reports/report_<username>*
 
 # Shred on engagement close
-shred -uvz reports/<username>/*
-rm -rf reports/<username>/
+shred -uvz reports/report_<username>*
+rm -f reports/report_<username>*
 
 # Confirm
-ls reports/ | grep <username>   # should be empty
+ls reports/ | grep <username>   # should be empty (reports live flat in ./reports/)
 ```
 
 ### 8.4 Operator correlation

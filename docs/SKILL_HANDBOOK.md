@@ -1,6 +1,6 @@
 # kali-claw SKILL 使用手册
 
-> **版本**: 0.5.4a1 | **生成日期**: 2026-12-14 | **SKILL 总数**: 140 / **域数**: 22
+> **版本**: 0.5.4a1 | **生成日期**: 2026-12-15 | **SKILL 总数**: 140 / **域数**: 22
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 ---
@@ -1216,7 +1216,7 @@
 
 ### username-profiling
 
-**版本**: 0.2.0.2 | **域**: osint-recon | **MITRE**: TA0043-Reconnaissance | reviewed 2026-09-04
+**版本**: 0.2.0.2 | **域**: osint-recon | **MITRE**: TA0043-Reconnaissance | reviewed 2026-12-15
 
 > Build a complete dossier on a person using only a username.
 

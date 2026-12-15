@@ -117,29 +117,67 @@ Each tool emits a different JSON shape. You cannot merge them as-is. Below are t
 
 ### 3.1 Maigret JSON
 
-Maigret emits one JSON file per username. Top-level structure:
+Maigret writes `reports/report_<username>_ndjson.json` (or `_simple.json`) into
+the folder given by `--folderoutput` (default `./reports`). File names are
+generated from the username and are not guaranteed — discover them with
+`ls -1t reports/`.
+
+Both JSON shapes contain **claimed sites only**. A site that returned
+`Available`, `Unknown` or `Illegal` never appears, so an empty JSON report is
+ambiguous: it means "no claimed sites", which includes "every site blocked us".
+Use `--csv` for the full matrix.
+
+`--json ndjson` — one JSON object per line:
 
 ```json
 {
+  "sitename": "GitHub",
   "username": "johndoe123",
-  "sites": {
-    "GitHub": {
-      "url": "https://github.com/johndoe123",
-      "status": "found",
-      "tags": ["coding", "tech"],
-      "extracted": {
-        "name": "John Doe",
-        "bio": "Backend engineer @ Acme",
-        "location": "Berlin, DE",
-        "image": "https://avatars.githubusercontent.com/u/12345",
-        "links": ["https://twitter.com/johndoe123"]
-      }
-    }
+  "url_main": "https://github.com",
+  "url_user": "https://github.com/johndoe123",
+  "http_status": 200,
+  "is_similar": false,
+  "rank": 42,
+  "ids_usernames": {"jdoe_dev": "username"},
+  "ids_links": ["https://johndoe.dev"],
+  "status": {
+    "username": "johndoe123",
+    "site_name": "GitHub",
+    "url": "https://github.com/johndoe123",
+    "status": "Claimed",
+    "ids": {
+      "fullname": "John Doe",
+      "bio": "Backend engineer @ Acme",
+      "location": "Berlin, DE",
+      "image": "https://avatars.githubusercontent.com/u/12345",
+      "links": ["https://twitter.com/johndoe123"]
+    },
+    "confidence": "high",
+    "tags": ["coding", "tech"],
+    "keywords": [],
+    "keyword_match_status": "No Keywords"
   }
 }
 ```
 
-Key fields: `username`, `sites.<site>.status`, `sites.<site>.extracted.*`.
+`--json simple` — one object keyed by site name; its entries have **no**
+`sitename` key, so iterate with `to_entries[]` / `keys[]`, never `.[]`.
+
+Key fields: `status.status` (the status string), `status.site_name`,
+`status.url`, `status.username`, `status.ids`, `status.tags`,
+`status.confidence`, plus raw `sitename`, `url_user`, `url_main`,
+`http_status`, `rank`, `is_similar`, `ids_usernames`, `ids_links`.
+
+There is **no** top-level `site_name`, `url`, `site_username`, `tags`,
+`extracted`, `keywords_matched` or `response_time_ms` key. `status` is an
+object, so `select(.status == "Claimed")` matches nothing and silently returns
+an empty result that reads like "no accounts found".
+
+Status vocabulary: `Claimed`, `Available`, `Unknown`, `Illegal`.
+
+CSV (`--csv`) is the only machine-readable full matrix. Columns are exactly
+`username,name,url_main,url_user,exists,http_status,error_reason`; `error_reason`
+is what separates a blocked check from a genuine miss.
 
 ### 3.2 Sherlock JSON
 
@@ -280,15 +318,23 @@ def canonical_site(raw: str) -> str:
 
 ```python
 STATUS_FOUND = {"found", "claimed", True, "yes"}
-STATUS_UNKNOWN = {"unknown", "unverified", None}
+STATUS_UNKNOWN = {"unknown", "unverified", "illegal", None}
 STATUS_NOT_FOUND = {"available", "notfound", "not found", False}
 
 def unify_status(raw) -> tuple[bool, float]:
     """Return (found_bool, confidence_0_to_1)."""
+    # Maigret capitalises its vocabulary (Claimed / Available / Unknown /
+    # Illegal) while Sherlock and WhatsMyName use lower case — normalise first
+    # so "Claimed" and "claimed" agree.
+    if isinstance(raw, str):
+        raw = raw.strip().lower()
     if raw in STATUS_FOUND:
         return True, 0.95
     if raw in STATUS_NOT_FOUND:
         return False, 0.95
+    # Unknown / Illegal mean the check could not complete (WAF block, parser
+    # mismatch, rate limit). They are NOT evidence of absence, so they must
+    # never be folded into STATUS_NOT_FOUND.
     return False, 0.2
 ```
 
@@ -307,30 +353,74 @@ from canonical_sites import canonical_site
 from models import AccountRecord
 from status import unify_status
 
+def _maigret_records(path: str):
+    """Yield (site_key, record) pairs from a Maigret JSON report.
+
+    Handles both `--json ndjson` (one object per line, each carrying a
+    `sitename` key) and `--json simple` (one object keyed by site name, whose
+    entries have no `sitename` key).
+    """
+    text = open(path, encoding="utf-8").read().strip()
+    if not text:
+        return
+    try:
+        whole = json.loads(text)
+    except json.JSONDecodeError:
+        whole = None
+    if isinstance(whole, dict):
+        for site_key, rec in whole.items():
+            if isinstance(rec, dict):
+                yield site_key, rec
+        return
+    if isinstance(whole, list):
+        for rec in whole:
+            if isinstance(rec, dict):
+                yield rec.get("sitename", ""), rec
+        return
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(rec, dict):
+            yield rec.get("sitename", ""), rec
+
+
 def parse_maigret(path: str, handle: str) -> list[AccountRecord]:
-    with open(path) as f:
-        data = json.load(f)
     now = datetime.now(timezone.utc).isoformat()
     out = []
-    for site_raw, info in data.get("sites", {}).items():
-        site = canonical_site(site_raw)
-        found, conf = unify_status(info.get("status"))
-        ext = info.get("extracted") or {}
+    for site_raw, rec in _maigret_records(path):
+        # `status` is an object: the status string is rec["status"]["status"],
+        # and site_name / url / username / ids / tags / confidence live there
+        # too. There is no top-level .extracted object.
+        st = rec.get("status") or {}
+        if not isinstance(st, dict):
+            continue
+        site = canonical_site(st.get("site_name") or site_raw or "")
+        found, conf = unify_status(st.get("status"))
+        ids = st.get("ids") or {}
+        tags = st.get("tags") or []
+        links = ids.get("links") or rec.get("ids_links") or ()
+        if not isinstance(links, (list, tuple)):
+            links = ()
         out.append(AccountRecord(
             record_id=f"maigret:{site}:{handle}",
             tool="maigret",
             site=site,
-            site_category=(info.get("tags") or ["unknown"])[0],
+            site_category=tags[0] if tags else "unknown",
             handle=handle,
-            url=info.get("url", ""),
-            http_status=info.get("http_status", 0),
+            url=st.get("url") or rec.get("url_user") or "",
+            http_status=rec.get("http_status", 0),
             found=found,
-            display_name=ext.get("name"),
-            bio=ext.get("bio"),
-            location=ext.get("location"),
-            avatar_url=ext.get("image"),
+            display_name=ids.get("fullname"),
+            bio=ids.get("bio"),
+            location=ids.get("location"),
+            avatar_url=ids.get("image"),
             avatar_phash=None,
-            external_links=tuple(ext.get("links") or ()),
+            external_links=tuple(links),
             discovered_at=now,
             confidence=conf,
         ))
@@ -407,6 +497,10 @@ RAW_DIR = Path("raw")
 NORM_DIR = Path("normalized")
 NORM_DIR.mkdir(exist_ok=True)
 
+# maigret.json must be the output of `maigret <handle> --json ndjson` (or
+# --json simple). Both are claimed-only, so every normalized Maigret record
+# will have found=True. Run with --csv as well if you need Available /
+# Unknown / Illegal rows in the normalized set.
 runs = [
     (RAW_DIR / "maigret.json", parse_maigret),
     (RAW_DIR / "sherlock.json", parse_sherlock),
@@ -1141,8 +1235,14 @@ Client (a fintech) provides a single handle: `ghostfox` — observed in a phishi
 mkdir -p raw normalized graph reports
 cd ~/cases/case-ghostfox
 
-maigret ghostfox --json --output raw/maigret.json \
+# Maigret writes into a folder and names files itself — there is no --output
+# flag, and --json requires a value (simple | ndjson).
+maigret ghostfox --json ndjson --folderoutput raw \
   --proxy socks5://127.0.0.1:9050 --timeout 15
+
+# The generated report name is not guaranteed; normalize it to what
+# normalize.py expects (RAW_DIR / "maigret.json").
+mv "$(ls -1t raw/report_ghostfox_ndjson.json | head -1)" raw/maigret.json
 
 python3 -m sherlock ghostfox --timeout 15 --json --output raw/sherlock.json \
   --proxy socks5://127.0.0.1:9050

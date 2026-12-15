@@ -2,7 +2,7 @@
 
 > Companion to `SKILL.md`. Every command here is reproducible on Kali Linux 2025-2 with `pip3 install maigret` (and optionally `pip3 install 'maigret[pdf]'`).
 >
-> Placeholder convention: `<username>` is the seed handle, `<URL>` is a profile URL, `<email>` is a discovered email.
+> Variable convention: `<username>` is the seed handle, `<URL>` is a profile URL, `<email>` is a discovered email.
 
 ---
 
@@ -47,7 +47,8 @@ maigret <username>      # first run auto-fetches site DB from GitHub (24h cache)
 # Default scan: top 500 sites ranked by traffic
 maigret <username>
 
-# Full scan: all 3,000+ sites (slow, ~30-60 min depending on connection)
+# Full scan: all 10,000+ sites (slow, ~30-60 min depending on connection)
+# Default (no -a) scans the top 500 sites by rank.
 maigret <username> -a
 
 # Multi-username batch (single report, multiple subjects)
@@ -108,42 +109,74 @@ maigret <username> -a --html --graph
 ### 3.3 Machine-Readable Exports
 
 ```bash
-# NDJSON — one JSON object per line per site result
+# NDJSON — one JSON object per line, CLAIMED sites only
 # Best for downstream scripting (jq, awk, grep)
 maigret <username> --json ndjson
 
-# Simple JSON — single nested document
+# Simple JSON — one object keyed by site name, CLAIMED sites only
 maigret <username> --json simple
 
-# CSV — spreadsheet import
+# CSV — the ONLY machine-readable full matrix (every site checked).
+# Columns: username,name,url_main,url_user,exists,http_status,error_reason
 maigret <username> --csv
 
 # Plain text — terminal-friendly summary
 maigret <username> --txt
+
+# Add --print-errors so blocked / errored checks surface in the console.
+# In CSV they appear as Unknown/Illegal rows with a populated error_reason —
+# never report those as "not found".
 ```
 
 ### 3.4 Parsing NDJSON Output
 
 ```bash
+# Report file names are generated from the username — discover, don't hardcode.
+NDJSON=$(ls -1t reports/report_*_ndjson.json | head -1)
+
+# Each line's `status` field is an OBJECT, not a string:
+#   .status.status / .status.site_name / .status.url
+#   .status.confidence / .status.ids / .status.tags / .status.keywords
+# Raw per-site fields on the same line: .sitename .url_user .url_main
+#   .http_status .rank .is_similar .ids_usernames .ids_links
+
 # All claimed sites
-jq -r 'select(.status=="Claimed") | "\(.site_name)\t\(.url)"' \
-  reports/<username>_ndjson.json | sort
+jq -r 'select(.status.status=="Claimed") | "\(.status.site_name)\t\(.status.url)"' \
+  "$NDJSON" | sort
 
 # All discovered usernames (for recursive pivot)
-jq -r 'select(.status=="Claimed") | .extracted.usernames[]? // empty' \
-  reports/<username>_ndjson.json | sort -u
+# There is no .extracted.usernames array — handles come from .ids_usernames
+jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+  "$NDJSON" | sort -u
 
 # All discovered emails
-jq -r 'select(.status=="Claimed") | .extracted.emails[]? // empty' \
-  reports/<username>_ndjson.json | sort -u
+# Extracted identifiers live in .status.ids (a dict), not in .extracted.emails
+jq -r 'select(.status.status=="Claimed") | .status.ids // {} | to_entries[]
+       | select(.key | test("email";"i")) | .value' \
+  "$NDJSON" | sort -u
 
 # Sites that mention specific keywords (matches --keywords highlight)
-jq -r 'select(.keywords_matched | length > 0) | "\(.site_name): \(.keywords_matched)"' \
-  reports/<username>_ndjson.json
+jq -r 'select(.status.keyword_match_status=="Keyword Found")
+       | "\(.status.site_name): \(.status.keywords)"' \
+  "$NDJSON"
 
-# Count of claimed / available / unknown per site category (if tagged)
-jq -r 'select(.status=="Claimed") | .tags[]?' \
-  reports/<username>_ndjson.json | sort | uniq -c | sort -rn
+# Count of claimed sites per site category (tags live under .status.tags)
+jq -r 'select(.status.status=="Claimed") | .status.tags[]?' \
+  "$NDJSON" | sort | uniq -c | sort -rn
+
+# Full matrix — claimed / available / unknown / illegal plus error reasons.
+# JSON cannot answer this: it contains claimed sites only.
+CSV=$(ls -1t reports/report_*.csv | head -1)
+python3 - "$CSV" <<'PY'
+import csv, sys, collections
+rows = list(csv.DictReader(open(sys.argv[1], newline="")))
+for status, n in collections.Counter(r["exists"] for r in rows).most_common():
+    print(f"{n:6d}  {status}")
+print("--- blocked / errored (NOT 'not found') ---")
+for r in rows:
+    if r["error_reason"]:
+        print(f'{r["name"]}\t{r["exists"]}\t{r["error_reason"]}')
+PY
 ```
 
 ---
@@ -161,15 +194,18 @@ maigret --parse https://www.reddit.com/user/<username> --html
 maigret --parse https://keybase.io/<username> --html
 
 # Full recursive workflow: extract discovered usernames, re-run Maigret
-jq -r 'select(.status=="Claimed") | .extracted.usernames[]? // empty' \
-  reports/<username>_ndjson.json | sort -u > discovered_usernames.txt
+jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+  "$(ls -1t reports/report_*_ndjson.json | head -1)" \
+  | sort -u > discovered_usernames.txt
 
 head -5 discovered_usernames.txt | while read user; do
   maigret "$user" --html --tags us --timeout 15
 done
 
-# Permute a real name into likely usernames and search each
-maigret "john doe" --permute --html --graph
+# Permute a real name into likely usernames and search each.
+# --permute needs at least two positional usernames; a single quoted string
+# counts as one username, so pass the name parts unquoted.
+maigret john doe --permute --html --graph
 
 # Highlight sites mentioning target-relevant keywords (e.g. tech stack)
 maigret <username> --keywords python rust linux docker kubernetes --html
@@ -274,20 +310,24 @@ sherlock <username> --json --output sherlock_<username>.json --timeout 10
 whatsmyname -u <username> --format json --output wmn_<username>.json
 
 # Step 4: Run Holehe (if an email was discovered via Maigret)
-email=$(jq -r 'select(.status=="Claimed") | .extracted.emails[]? // empty' \
-  reports/<username>_ndjson.json | head -1)
+email=$(jq -r 'select(.status.status=="Claimed") | .status.ids // {} | to_entries[]
+         | select(.key | test("email";"i")) | .value' \
+  "$(ls -1t reports/report_*_ndjson.json | head -1)" | head -1)
 [ -n "$email" ] && holehe "$email" > holehe_<username>.txt
 
 # Step 5: Diff Maigret vs Sherlock to find Maigret-only claims
 # (these need manual verification — most likely to be false positives)
-jq -r '.site' reports/<username>_ndjson.json | sort -u > maigret_sites.txt
+# NDJSON is claimed-only, so every line is a Maigret hit.
+# `.sitename` is the site key; `.site` is the whole site-definition object.
+jq -r '.sitename' "$(ls -1t reports/report_*_ndjson.json | head -1)" \
+  | sort -u > maigret_sites.txt
 jq -r 'keys[]' sherlock_<username>.json | sort -u > sherlock_sites.txt
 comm -23 maigret_sites.txt sherlock_sites.txt > maigret_only.txt
 wc -l maigret_only.txt   # number of manual verification candidates
 
 # Step 6: Merge claimed accounts from all sources
-jq -r 'select(.status=="Claimed") | "\(.site_name)\t\(.url)"' \
-  reports/<username>_ndjson.json > claimed_maigret.tsv
+jq -r 'select(.status.status=="Claimed") | "\(.status.site_name)\t\(.status.url)"' \
+  "$(ls -1t reports/report_*_ndjson.json | head -1)" > claimed_maigret.tsv
 jq -r 'to_entries[] | select(.value.status=="claimed") | "\(.key)\t\(.value.url)"' \
   sherlock_<username>.json > claimed_sherlock.tsv 2>/dev/null
 cat claimed_*.tsv | sort -u > claimed_all.tsv
@@ -376,46 +416,58 @@ blackbird --username <username>
 ```python
 """
 Async Maigret call from a custom OSINT pipeline.
-Useful when you want to feed results directly into a graph database
-or another tool without round-tripping through JSON files.
+Verified against the documented library API:
+https://maigret.readthedocs.io/en/latest/library-usage.html
 """
 import asyncio
-from maigret import maigret
+import logging
+
+from maigret import search as maigret_search
 from maigret.sites import MaigretDatabase
-from maigret.output import MaigretReport
+
+logger = logging.getLogger("maigret")
+
+
+def load_sites(top: int = 500, tags: list[str] | None = None) -> dict:
+    """Load the bundled site database with the same filtering the CLI uses."""
+    db = MaigretDatabase().load_from_path("maigret/resources/data.json")
+    if tags:
+        return db.ranked_sites_dict(top=top, tags=tags)
+    return db.ranked_sites_dict(top=top)
 
 
 async def investigate(
     username: str,
     *,
+    top: int = 500,
     tags: list[str] | None = None,
-    timeout: int = 20,
-    max_connections: int = 20,
+    timeout: int = 30,
 ) -> dict:
-    """Run Maigret on a username, return a dict of site_name -> status."""
-    db = MaigretDatabase()
-    db.load_default_db()
-    sites = db.ranked_sites_top_only() if not tags else db.ranked_sites_tags(tags)
-
-    results = await maigret(
+    """Run Maigret on one username and return claimed sites only."""
+    results = await maigret_search(
         username=username,
-        site_list=sites,
+        site_dict=load_sites(top=top, tags=tags),
+        logger=logger,
         timeout=timeout,
-        max_connections=max_connections,
+        is_parsing_enabled=True,
+        no_progressbar=True,
     )
-
     return {
         site_name: {
-            "status": str(result.status),
-            "url": result.site_url,
-            "extracted": result.extracted,
+            "status": str(result["status"].status),
+            "url": result["url_user"],
+            "http_status": result.get("http_status"),
+            "rank": result.get("rank"),
+            "ids": result.get("ids_data") or {},
+            "discovered_usernames": sorted((result.get("ids_usernames") or {}).values()),
         }
         for site_name, result in results.items()
+        if result["status"].is_found()
     }
 
 
-async def recursive_pivot(seed: str, depth: int = 2) -> dict:
-    """Run Maigret, extract discovered usernames, recurse up to depth times."""
+async def recursive_pivot(seed: str, depth: int = 2, max_new: int = 5) -> dict:
+    """Run Maigret, follow discovered usernames, stop at a fixed depth and cap."""
     visited: set[str] = {seed}
     all_findings: dict[str, dict] = {}
 
@@ -425,9 +477,9 @@ async def recursive_pivot(seed: str, depth: int = 2) -> dict:
         for user in queue:
             findings = await investigate(user)
             all_findings[user] = findings
-            for site_result in findings.values():
-                for discovered in site_result.get("extracted", {}).get("usernames", []):
-                    if discovered not in visited:
+            for site in findings.values():
+                for discovered in site["discovered_usernames"]:
+                    if discovered not in visited and len(next_queue) < max_new:
                         visited.add(discovered)
                         next_queue.append(discovered)
         queue = next_queue
@@ -440,8 +492,7 @@ async def recursive_pivot(seed: str, depth: int = 2) -> dict:
 if __name__ == "__main__":
     findings = asyncio.run(recursive_pivot("johndoe123", depth=2))
     for user, sites in findings.items():
-        claimed = [k for k, v in sites.items() if v["status"] == "Claimed"]
-        print(f"{user}: {len(claimed)} claimed accounts")
+        print(f"{user}: {len(sites)} claimed accounts")
 ```
 
 ---
@@ -516,11 +567,12 @@ curl --socks5-hostname 127.0.0.1:9050 https://ifconfig.me/json | jq '{ip, countr
 # (correlation across usernames → operator fingerprint)
 
 # 6. Clean up reports directory after engagement
-shred -uvz reports/<username>/*
-rm -rf reports/<username>/
+# Reports are written flat into ./reports/ — match by username prefix.
+shred -uvz reports/report_<username>*
+rm -f reports/report_<username>*
 
 # 7. Encrypt sensitive reports at rest
-gpg --symmetric --cipher-algo AES256 reports/<username>_dossier.pdf
+gpg --symmetric --cipher-algo AES256 reports/report_<username>.pdf
 ```
 
 ---
@@ -567,7 +619,8 @@ maigret <username> -a --tor-proxy socks5://127.0.0.1:9050 --html --timeout 30
 maigret --parse https://github.com/<username> --html --graph
 
 # ─── Username permutation ───
-maigret "first last" --permute --html --tags us
+# Two positional usernames required; a quoted string counts as one.
+maigret first last --permute --html --tags us
 
 # ─── Tag-filtered niche search ───
 maigret <username> --tags photo,dating --html
@@ -581,8 +634,8 @@ sherlock <username> --json --output check.json
 jq -r 'to_entries[] | select(.value.status=="claimed") | .key' check.json
 
 # ─── Extract claimed accounts from NDJSON ───
-jq -r 'select(.status=="Claimed") | "\(.site_name)\t\(.url)"' \
-  reports/<username>_ndjson.json | sort
+jq -r 'select(.status.status=="Claimed") | "\(.status.site_name)\t\(.status.url)"' \
+  "$(ls -1t reports/report_*_ndjson.json | head -1)" | sort
 ```
 
 ---
@@ -592,29 +645,49 @@ jq -r 'select(.status=="Claimed") | "\(.site_name)\t\(.url)"' \
 ### 16.1 JSON Output Parsing
 
 ```bash
+NDJSON=$(ls -1t reports/report_*_ndjson.json | head -1)
+
 # Pretty-print the first claimed record
-jq -c 'select(.status=="Claimed") | .' reports/<username>_ndjson.json | head -1 | jq .
+jq -c 'select(.status.status=="Claimed") | .' "$NDJSON" | head -1 | jq .
 
-# Summarize the report: claimed / available / unknown counts
-jq -r '.status' reports/<username>_ndjson.json \
-  | sort | uniq -c | sort -rn
+# Summarize the report: claimed / available / unknown / illegal counts.
+# JSON cannot do this — it is claimed-only. Use the CSV full matrix instead.
+CSV=$(ls -1t reports/report_*.csv | head -1)
+python3 -c "
+import csv, sys, collections
+rows = list(csv.DictReader(open(sys.argv[1], newline='')))
+for status, n in collections.Counter(r['exists'] for r in rows).most_common():
+    print(f'{n:6d}  {status}')
+" "$CSV"
 
-# Group claimed accounts by tag category
-jq -r 'select(.status=="Claimed") | .tags[]?' \
-  reports/<username>_ndjson.json | sort | uniq -c | sort -rn
+# Group claimed accounts by tag category (tags live under .status.tags)
+jq -r 'select(.status.status=="Claimed") | .status.tags[]?' \
+  "$NDJSON" | sort | uniq -c | sort -rn
 
-# Extract every (site, url, bio, location) tuple for spreadsheet import
-jq -r 'select(.status=="Claimed") | [.site_name, .url, (.extracted.bio // ""), (.extracted.location // "")] | @tsv' \
-  reports/<username>_ndjson.json > claimed_summary.tsv
+# Extract every (site, url, bio, location) tuple for spreadsheet import.
+# Identifiers come from .status.ids, not from an .extracted object.
+jq -r 'select(.status.status=="Claimed")
+       | [.status.site_name, .status.url,
+          (.status.ids.bio // ""), (.status.ids.location // "")] | @tsv' \
+  "$NDJSON" > claimed_summary.tsv
 
 # Find claimed sites with the longest bios (richest intel first)
-jq -r 'select(.status=="Claimed") | {site_name, bio: (.extracted.bio // ""), bio_len: ((.extracted.bio // "") | length)}' \
-  reports/<username>_ndjson.json \
+jq -r 'select(.status.status=="Claimed")
+       | {site_name: .status.site_name,
+          bio: (.status.ids.bio // ""),
+          bio_len: ((.status.ids.bio // "") | length)}' \
+  "$NDJSON" \
   | jq -s 'sort_by(-.bio_len) | .[0:10]'
 
-# Sites where response_time_ms was suspiciously fast (often a CDN stub)
-jq -r 'select(.status=="Claimed" and (.response_time_ms // 9999) < 100) | "\(.site_name)\t\(.url)"' \
-  reports/<username>_ndjson.json
+# Similar-name guesses rather than confirmed accounts (Maigret marks these [?])
+jq -r 'select(.status.status=="Claimed" and .is_similar==true)
+       | "\(.status.site_name)\t\(.status.url)"' \
+  "$NDJSON"
+
+# Response time is NOT exported to JSON — there is no .response_time_ms field.
+# Use .http_status to spot challenge / block pages instead.
+jq -r 'select(.status.status=="Claimed") | [.status.site_name, .http_status] | @tsv' \
+  "$NDJSON" | sort -k2 -n
 ```
 
 ### 16.2 Tag-Based Filtering
@@ -742,11 +815,11 @@ for ((d=0; d<DEPTH; d++)); do
     grep -qx "$u" "$VISITED" && continue
     echo "$u" >> "$VISITED"
     maigret "$u" -a --json ndjson --tags us --timeout 30 \
-      --output "reports/pivot_d${d}_${u}/" --no-color
+      --folderoutput "reports/pivot_d${d}_${u}" --no-color
     while read u2; do
       grep -qx "$u2" "$VISITED" || NEW_QUEUE+=("$u2")
-    done < <(jq -r 'select(.status=="Claimed") | .extracted.usernames[]? // empty' \
-              reports/pivot_d${d}_${u}/*_ndjson.json 2>/dev/null | sort -u)
+    done < <(jq -r 'select(.status.status=="Claimed") | .ids_usernames // {} | keys[]?' \
+              reports/pivot_d${d}_${u}/report_*_ndjson.json 2>/dev/null | sort -u)
   done < <(cat "$VISITED")
   printf '%s\n' "${NEW_QUEUE[@]}" > /tmp/next_queue.txt
   [ -s /tmp/next_queue.txt ] || break
@@ -757,8 +830,10 @@ done
 
 ```bash
 # Diff two runs of the same target (e.g., before and after a takedown request)
-jq -r 'select(.status=="Claimed") | .site_name' reports/run1_ndjson.json | sort -u > run1.sites
-jq -r 'select(.status=="Claimed") | .site_name' reports/run2_ndjson.json | sort -u > run2.sites
+jq -r 'select(.status.status=="Claimed") | .status.site_name' \
+  reports/report_run1_ndjson.json | sort -u > run1.sites
+jq -r 'select(.status.status=="Claimed") | .status.site_name' \
+  reports/report_run2_ndjson.json | sort -u > run2.sites
 
 # Sites that went away
 comm -23 run1.sites run2.sites > resolved.sites
@@ -780,7 +855,7 @@ cat new.sites        # new accounts since run 1
 TARGET=johndoe123
 
 maigret "$TARGET" -a --tor-proxy socks5://127.0.0.1:9050 \
-  --json ndjson --output "reports/maigret_${TARGET}.ndjson" &
+  --json ndjson --folderoutput reports --no-color &
 P1=$!
 
 sherlock "$TARGET" --json --output "reports/sherlock_${TARGET}.json" \
@@ -793,14 +868,16 @@ P3=$!
 
 wait $P1 $P2 $P3
 echo "All three finished."
-ls -lh reports/*.{ndjson,json} 2>/dev/null
+# Maigret names its own files (--folderoutput); Sherlock/WhatsMyName use --output.
+ls -lh reports/
+MAIGRET_NDJSON=$(ls -1t reports/report_${TARGET}_ndjson.json | head -1)
 ```
 
 ### 17.2 Result Merging with jq
 
 ```bash
 # Normalize each tool to a uniform TSV: (site, status)
-jq -r '[.site_name, .status] | @tsv' reports/maigret_${TARGET}.ndjson \
+jq -r '[.sitename, .status.status] | @tsv' "$MAIGRET_NDJSON" \
   | sort -u > parsed/maigret.tsv
 jq -r 'to_entries[] | [.key, .value.status] | @tsv' reports/sherlock_${TARGET}.json \
   | sort -u > parsed/sherlock.tsv
@@ -883,13 +960,13 @@ PY
 ```bash
 # Sites that Maigret has but Sherlock doesn't
 comm -23 \
-  <(jq -r '.site_name' reports/maigret_${TARGET}.ndjson | sort -u) \
+  <(jq -r '.sitename' "$(ls -1t reports/report_${TARGET}_ndjson.json | head -1)" | sort -u) \
   <(jq -r 'keys[]' reports/sherlock_${TARGET}.json | sort -u) \
   > parsed/maigret_only_sites.txt
 
 # Sites that Sherlock has but Maigret doesn't
 comm -13 \
-  <(jq -r '.site_name' reports/maigret_${TARGET}.ndjson | sort -u) \
+  <(jq -r '.sitename' "$(ls -1t reports/report_${TARGET}_ndjson.json | head -1)" | sort -u) \
   <(jq -r 'keys[]' reports/sherlock_${TARGET}.json | sort -u) \
   > parsed/sherlock_only_sites.txt
 
@@ -1602,12 +1679,12 @@ maigret "$TARGET" -a \
   --tags "$(jq -r .country_hint "$CASE_DIR/seed/context.json")" \
   --keywords $(jq -r '.tech_hints | join(" ")' "$CASE_DIR/seed/context.json") \
   --timeout 30 --max-connections 15 --retries 2 \
-  --output "$CASE_DIR/reports/" \
+  --folderoutput "$CASE_DIR/reports" \
   --no-color
 
 # Phase C: Parse
-jq -r 'select(.status=="Claimed") | [.site_name, .url] | @tsv' \
-  "$CASE_DIR"/reports/*_ndjson.json | sort -u > "$CASE_DIR/parsed/claimed.tsv"
+jq -r 'select(.status.status=="Claimed") | [.status.site_name, .status.url] | @tsv' \
+  "$CASE_DIR"/reports/report_*_ndjson.json | sort -u > "$CASE_DIR/parsed/claimed.tsv"
 
 # Phase E: Cross-verify
 sherlock "$TARGET" --json --output "$CASE_DIR/parsed/sherlock_${TARGET}.json"
@@ -1648,13 +1725,13 @@ echo "Engagement torn down. Encrypted deliverable: $CASE_DIR/final/dossier.pdf.g
 sudo service tor start && maigret <user> -a --tor-proxy socks5://127.0.0.1:9050 --html --graph --json ndjson
 
 # One-liner: claimed sites only, sorted
-jq -r 'select(.status=="Claimed") | "\(.site_name)\t\(.url)"' reports/*_ndjson.json | sort
+jq -r 'select(.status.status=="Claimed") | "\(.status.site_name)\t\(.status.url)"' reports/report_*_ndjson.json | sort
 
 # One-liner: discovered pivot emails
-jq -r 'select(.status=="Claimed") | .extracted.emails[]? // empty' reports/*_ndjson.json | sort -u
+jq -r 'select(.status.status=="Claimed") | .status.ids // {} | to_entries[] | select(.key|test("email";"i")) | .value' reports/report_*_ndjson.json | sort -u
 
 # One-liner: parallel triangulation
-( maigret <user> -a --json ndjson --output m.ndjson &
+( maigret <user> -a --json ndjson --folderoutput . &
   sherlock <user> --json --output s.json &
   whatsmyname -u <user> --format json --output w.json &
   wait )
@@ -1663,7 +1740,7 @@ jq -r 'select(.status=="Claimed") | .extracted.emails[]? // empty' reports/*_ndj
 diff <(curl -s https://api.ipify.org) <(curl -s --socks5-hostname 127.0.0.1:9050 https://api.ipify.org)
 
 # One-liner: weekly diff
-join -t $'\t' -v2 <(jq -r '[.site_name,.status]|@tsv' week_old.json | sort) <(jq -r '[.site_name,.status]|@tsv' week_new.json | sort) | awk -F'\t' '$2=="Claimed"'
+join -t $'\t' -v2 <(jq -r '[.sitename,.status.status]|@tsv' report_old_ndjson.json | sort) <(jq -r '[.sitename,.status.status]|@tsv' report_new_ndjson.json | sort) | awk -F'\t' '$2=="Claimed"'
 
 # One-liner: variant generation
 python3 -c "import itertools; [print(''.join(p)) for p in itertools.product(*[('aA4@','eE3','oO0')[i] if c in 'aeo' else (c,) for i,c in enumerate('johndoe')])]"
