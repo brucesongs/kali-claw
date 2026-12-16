@@ -593,6 +593,16 @@ class AssetGraph:
                 return asset
         raise AssetError(f"asset not found: {asset_id}")
 
+    def has_asset(self, asset_id: str) -> bool:
+        """Report whether ``asset_id`` exists in this graph."""
+
+        if not isinstance(asset_id, str) or not asset_id.strip():
+            return False
+        candidate = asset_id.strip()
+        return any(
+            str(asset.get("asset_id")) == candidate for asset in self.document["assets"]
+        )
+
     def _record_anchors(self) -> list[dict[str, Any]]:
         anchors: list[dict[str, Any]] = []
         for record in _read_records(

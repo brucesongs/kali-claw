@@ -121,6 +121,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--human-approval",
         help="Approval reference; required for exploitation and post-exploitation",
     )
+    evidence_add.add_argument(
+        "--asset-id",
+        help="Asset graph ID from `asset list`; binds this evidence to a computed asset",
+    )
+
+    evidence_show = evidence_commands.add_parser(
+        "show", help="Print one evidence record with its raw output framed as untrusted data"
+    )
+    evidence_show.add_argument("--project", default=".", help="Project directory")
+    evidence_show.add_argument(
+        "--id", dest="evidence_id", required=True, help="Evidence ID, e.g. EV-0001"
+    )
+    evidence_show.add_argument("--format", choices=("text", "json"), default="text")
 
     stage = commands.add_parser("stage", help="Inspect workflow stages")
     stage_commands = stage.add_subparsers(dest="stage_command", required=True)
@@ -295,6 +308,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Evidence ID; repeat as needed",
     )
     finding_add.add_argument("--description", default="", help="Finding description")
+    finding_add.add_argument(
+        "--asset-id",
+        help="Asset graph ID from `asset list`; binds this finding to a computed asset",
+    )
 
     asset = commands.add_parser("asset", help="Manage the computed asset graph and coverage")
     asset_commands = asset.add_subparsers(dest="asset_command", required=True)
@@ -552,11 +569,32 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                     started_at=args.started_at,
                     ended_at=args.ended_at,
                     human_approval=args.human_approval,
+                    asset_id=args.asset_id,
                 )
                 refresh_status(args.project)
                 print(f"Added evidence: {record['evidence_id']}")
                 print(f"Raw output: {record['raw_output_path']}")
                 print(f"SHA-256: {record['hash']}")
+                if record.get("asset_id"):
+                    print(f"Asset: {record['asset_id']}")
+                return 0
+
+            if args.evidence_command == "show":
+                result = EvidenceStore(args.project).show(args.evidence_id)
+                if args.format == "json":
+                    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+                    return 0
+                record = result["record"]
+                print(f"Evidence: {record['evidence_id']}")
+                print(f"Stage: {record['stage']}")
+                print(f"Tool: {record['tool']} {record['tool_version']}")
+                print(f"Command: {record['command']}")
+                print(f"Raw output: {record['raw_output_path']}")
+                print(f"SHA-256: {record['hash']} (verified)")
+                if record.get("asset_id"):
+                    print(f"Asset: {record['asset_id']}")
+                print()
+                print(result["framed_output"], end="")
                 return 0
 
         if args.top_command == "stage":
@@ -725,11 +763,14 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                     evidence_ids=args.evidence,
                     status=args.status,
                     description=args.description,
+                    asset_id=args.asset_id,
                 )
                 refresh_status(args.project)
                 print(f"Added finding: {finding['finding_id']}")
                 print(f"Risk: {finding['risk']}")
                 print(f"Evidence: {', '.join(finding['evidence_ids'])}")
+                if finding.get("asset_id"):
+                    print(f"Asset: {finding['asset_id']}")
                 return 0
 
         if args.top_command == "asset":

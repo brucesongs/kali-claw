@@ -86,6 +86,7 @@ WORKBENCH_SUBCOMMANDS = (
     "artifact submit",
     "tool run",
     "evidence add",
+    "evidence show",
     "finding add",
     "project status",
     "stage list",

@@ -13,7 +13,9 @@ from typing import Any
 
 from .project import load_project, utc_now, write_json
 from .scope import is_target_in_scope
+from .assets import AssetGraph
 from .schemas import HIGH_RISK_STAGES, SCHEMA_VERSION, STAGE_REQUIREMENTS, validate_evidence_document
+from .untrusted import UntrustedBoundary
 
 from . import __version__
 
@@ -132,6 +134,7 @@ class EvidenceStore:
         started_at: str | None = None,
         ended_at: str | None = None,
         human_approval: str | None = None,
+        asset_id: str | None = None,
     ) -> dict[str, Any]:
         started = _parse_utc(started_at, "started_at", utc_now())
         ended = _parse_utc(ended_at, "ended_at", utc_now())
@@ -149,6 +152,8 @@ class EvidenceStore:
 
         if stage in HIGH_RISK_STAGES and (human_approval is None or not human_approval.strip()):
             raise EvidenceError("human_approval is required for exploitation and post-exploitation evidence")
+
+        resolved_asset_id = self._resolve_asset_id(asset_id)
 
         index = self._load_index()
         evidence_id = self._next_evidence_id(index["records"])
@@ -172,12 +177,71 @@ class EvidenceStore:
             "judgement": judgement,
             "operator": operator.strip() or "kali-claw",
             "human_approval": human_approval.strip() if human_approval else None,
+            "asset_id": resolved_asset_id,
             "hash": file_sha256(destination),
         }
         validate_evidence_document(record)
         index["records"].append(record)
         self._save_index(index)
         return record
+
+    def _resolve_asset_id(self, asset_id: str | None) -> str | None:
+        """Return a validated asset-graph id, or None when no anchor was given."""
+
+        if asset_id is None:
+            return None
+        candidate = asset_id.strip()
+        if not candidate:
+            raise EvidenceError("asset_id cannot be empty")
+        if not AssetGraph(self.project_path).has_asset(candidate):
+            raise EvidenceError(
+                f"asset not found in the asset graph: {candidate}; "
+                "import observations with `asset add` first"
+            )
+        return candidate
+
+    def show(self, evidence_id: str) -> dict[str, Any]:
+        """Return one record with its raw output framed as untrusted data.
+
+        The stored file is never modified: the hash is recomputed and compared
+        with the index before the content is framed, so a tampered or truncated
+        raw output is refused instead of being handed to an agent.
+        """
+
+        identifier = evidence_id.strip()
+        if not identifier:
+            raise EvidenceError("evidence id is required")
+        index = self._load_index()
+        record = next(
+            (
+                item
+                for item in index["records"]
+                if str(item.get("evidence_id")) == identifier
+            ),
+            None,
+        )
+        if record is None:
+            raise EvidenceError(f"evidence record not found: {identifier}")
+        raw_path = self.project_path / str(record["raw_output_path"])
+        if not raw_path.is_file():
+            raise EvidenceError(f"raw output file is missing: {record['raw_output_path']}")
+        digest = file_sha256(raw_path)
+        if digest != str(record.get("hash")):
+            raise EvidenceError(
+                f"raw output hash mismatch for {identifier}: "
+                f"index records {record.get('hash')}, file computes {digest}"
+            )
+        boundary = UntrustedBoundary.new()
+        framed = boundary.wrap(
+            raw_path.read_text(encoding="utf-8", errors="replace"),
+            source=f"evidence {identifier}",
+        )
+        return {
+            "record": record,
+            "framed_output": framed,
+            "integrity": "verified",
+            "boundary_nonce": boundary.nonce,
+        }
 
     def add_artifact_record(
         self,

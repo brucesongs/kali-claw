@@ -176,6 +176,17 @@ Web UI v0.5.1-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-
 11. `scripts/verify_agent_boundary.py` 新增 4 个注入回归用例（越权提交、伪造结束标记、nonce 回显伪造等）
 12. 新增 `scripts/verify_asset_graph.py`：19 项断言
 
+**MVP Increment 11 — 证据加框读取与资产锚点写入侧**：
+
+1. 新增 `evidence show --id <EV-0000>`：读取一条证据时先重算并校验 SHA-256，再把原始输出加框为不可信数据后返回
+2. 原始输出文件永不被修改；哈希不匹配直接拒绝，不把被篡改的内容交给 agent
+3. 加框使用每次调用新生成的 nonce；存储内容中的伪造标记在加框前被中和
+4. 阶段 prompt 明确要求通过 `evidence show` 读取工具原始输出，禁止用 Read 直接打开 `evidence/` 下的文件
+5. `WORKBENCH_SUBCOMMANDS` 新增 `evidence show`，agent 工具面可直接调用
+6. `evidence add --asset-id` / `finding add --asset-id`：写入侧资产锚点，资产必须已存在于资产图
+7. 覆盖度直接统计记录自带的 `asset_id`；范围外资产的锚点只进入 `anchored_out_of_scope_asset_ids`，不进分母
+8. 新增 `scripts/verify_evidence_show.py`：9 项断言；`scripts/verify_asset_graph.py` 扩展至 23 项
+
 ## 2. 技术选型
 
 | 层 | 实现 |
@@ -429,6 +440,24 @@ PYTHONPATH=src python3 -m kali_claw asset anchor \
   --project projects/example-web-test \
   --asset-id "endpoint:https://api.example.com/login" \
   --evidence EV-0001
+```
+
+证据加框读取与资产锚点：
+
+```bash
+PYTHONPATH=src python3 -m kali_claw evidence show \
+  --project projects/example-web-test --id EV-0001
+
+PYTHONPATH=src python3 -m kali_claw evidence show \
+  --project projects/example-web-test --id EV-0001 --format json
+
+PYTHONPATH=src python3 -m kali_claw evidence add \
+  --project projects/example-web-test --stage recon \
+  --skill recon-osint --tool nmap --tool-version 7.94 \
+  --target example.com --command "nmap -sV example.com" \
+  --raw-output ./nmap.txt --result-summary "One host confirmed" \
+  --judgement asset-confirmed \
+  --asset-id "endpoint:https://api.example.com/login"
 ```
 
 ## 4. 已实现的产物
@@ -790,9 +819,23 @@ OK
 
 已知限制（本次增量）：
 
-- 不可信输出边界目前作用于阶段 prompt 与加框路径；`evidence/tool-runs/` 下的原始输出仍由 agent 自行读取，未经过加框，依赖 prompt 中"证据目录同样按数据处理"的约束
-- 资产锚点写在资产图内的 append-only 锚点日志中，`evidence add` / `finding add` 尚未提供 `--asset-id` 写入入口
+- 工具原始输出已有加框读取路径（`evidence show`），但 agent 仍可用 Read 直接打开 `evidence/` 下的文件；这一层目前是 prompt 约束，不是强制阻断
+- 资产锚点已支持写入侧入口（`evidence add --asset-id` / `finding add --asset-id`），图内 append-only 锚点日志仍保留用于 `asset anchor`
 - 资产观测日志只增不删，超大项目会持续增长
+
+当前增量验证（2026-12-16）：
+
+```text
+Ran 302 tests
+OK
+```
+
+- `scripts/verify_evidence_show.py`：9/9 通过
+- `scripts/verify_asset_graph.py`：23/23 通过
+- `scripts/verify_agent_boundary.py`：59 项检查，0 失败
+- `scripts/verify_delivery.py`：21/21 通过
+- `scripts/verify_fake_model_e2e.py`：通过
+- `ruff check`：本次改动文件全部通过
 
 ## 14. 下一增量
 

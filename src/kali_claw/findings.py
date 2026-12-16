@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .assets import AssetGraph
 from .project import load_project, utc_now, write_json
 from .scope import is_target_in_scope
 from .schemas import SCHEMA_VERSION
@@ -90,6 +91,7 @@ class FindingRegistry:
         evidence_ids: list[str],
         status: str = "candidate",
         description: str = "",
+        asset_id: str | None = None,
     ) -> dict[str, Any]:
         if not title.strip():
             raise FindingError("finding title is required")
@@ -108,6 +110,18 @@ class FindingRegistry:
             raise FindingError("at least one evidence ID is required")
         _validate_evidence_ids(self.project_path, evidence_ids)
 
+        resolved_asset_id = None
+        if asset_id is not None:
+            candidate = asset_id.strip()
+            if not candidate:
+                raise FindingError("asset_id cannot be empty")
+            if not AssetGraph(self.project_path).has_asset(candidate):
+                raise FindingError(
+                    f"asset not found in the asset graph: {candidate}; "
+                    "import observations with `asset add` first"
+                )
+            resolved_asset_id = candidate
+
         timestamp = utc_now()
         finding = {
             "finding_id": self._next_finding_id(),
@@ -115,6 +129,7 @@ class FindingRegistry:
             "risk": risk,
             "status": status,
             "asset": asset.strip(),
+            "asset_id": resolved_asset_id,
             "skill": skill.strip(),
             "description": description.strip(),
             "evidence_ids": evidence_ids,

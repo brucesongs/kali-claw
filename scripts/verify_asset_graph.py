@@ -560,6 +560,168 @@ def execute(keep: bool = False, verbose: bool = False) -> int:
             output if exit_code != 0 else "",
         )
 
+        # 20. the write side binds evidence to a computed asset
+        anchor_project = _init_project(root, "anchor")
+        cli(
+            [
+                "asset",
+                "add",
+                "--project",
+                str(anchor_project),
+                "--observation",
+                "https://api.example.com/login",
+                "--observation",
+                "https://evil.test/x",
+                "--source",
+                "recon-osint",
+            ]
+        )
+        anchor_raw = root / "anchor-nmap.txt"
+        anchor_raw.write_text("HOST UP\n", encoding="utf-8")
+        exit_code, output = cli(
+            [
+                "evidence",
+                "add",
+                "--project",
+                str(anchor_project),
+                "--stage",
+                "recon",
+                "--skill",
+                "recon-osint",
+                "--tool",
+                "nmap",
+                "--tool-version",
+                "7.94",
+                "--target",
+                "example.com",
+                "--command",
+                "nmap -sV example.com",
+                "--raw-output",
+                str(anchor_raw),
+                "--result-summary",
+                "One host confirmed",
+                "--judgement",
+                "asset-confirmed",
+                "--asset-id",
+                ENDPOINT,
+            ]
+        )
+        anchor_coverage = _coverage(anchor_project)
+        checker.check(
+            "evidence add --asset-id binds the asset and coverage counts it",
+            exit_code == 0
+            and "Asset: " + ENDPOINT in output
+            and ENDPOINT in anchor_coverage["tested_endpoints"]
+            and anchor_coverage["numerator"] == 1,
+            output,
+        )
+
+        # 21. an unknown asset id is refused on the write side
+        unknown_raw = root / "anchor-unknown.txt"
+        unknown_raw.write_text("HOST UP\n", encoding="utf-8")
+        exit_code, output = cli(
+            [
+                "evidence",
+                "add",
+                "--project",
+                str(anchor_project),
+                "--stage",
+                "recon",
+                "--skill",
+                "recon-osint",
+                "--tool",
+                "nmap",
+                "--tool-version",
+                "7.94",
+                "--target",
+                "example.com",
+                "--command",
+                "nmap -sV example.com",
+                "--raw-output",
+                str(unknown_raw),
+                "--result-summary",
+                "One host confirmed",
+                "--judgement",
+                "asset-confirmed",
+                "--asset-id",
+                "endpoint:https://nope.example.com/x",
+            ]
+        )
+        checker.check(
+            "evidence add refuses an unknown asset id",
+            exit_code == 2 and "asset not found" in output,
+            output,
+        )
+
+        # 22. an out-of-scope anchor never enters the denominator
+        out_of_scope_raw = root / "anchor-out-of-scope.txt"
+        out_of_scope_raw.write_text("HOST UP\n", encoding="utf-8")
+        exit_code, output = cli(
+            [
+                "evidence",
+                "add",
+                "--project",
+                str(anchor_project),
+                "--stage",
+                "recon",
+                "--skill",
+                "recon-osint",
+                "--tool",
+                "nmap",
+                "--tool-version",
+                "7.94",
+                "--target",
+                "example.com",
+                "--command",
+                "nmap -sV evil.test",
+                "--raw-output",
+                str(out_of_scope_raw),
+                "--result-summary",
+                "Out-of-scope host observed",
+                "--judgement",
+                "informational",
+                "--asset-id",
+                OUT_OF_SCOPE_ENDPOINT,
+            ]
+        )
+        out_of_scope_coverage = _coverage(anchor_project)
+        checker.check(
+            "an out-of-scope anchor never enters the denominator",
+            exit_code == 0
+            and out_of_scope_coverage["denominator"] == 1
+            and out_of_scope_coverage["numerator"] == 1
+            and OUT_OF_SCOPE_ENDPOINT in out_of_scope_coverage["anchored_out_of_scope_asset_ids"],
+            output,
+        )
+
+        # 23. findings carry the same write-side anchor
+        finding_evidence = _add_evidence(root, anchor_project)
+        exit_code, output = cli(
+            [
+                "finding",
+                "add",
+                "--project",
+                str(anchor_project),
+                "--title",
+                "Weak TLS configuration",
+                "--risk",
+                "medium",
+                "--asset",
+                "example.com",
+                "--skill",
+                "recon-osint",
+                "--evidence",
+                finding_evidence,
+                "--asset-id",
+                ENDPOINT,
+            ]
+        )
+        checker.check(
+            "finding add --asset-id binds the asset",
+            exit_code == 0 and "Asset: " + ENDPOINT in output,
+            output,
+        )
+
         if verbose:
             for name, ok, detail in checker.results:
                 print(f"[{name}] {detail}")
