@@ -31,6 +31,7 @@ from urllib.parse import unquote, urlparse
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .agents import AGENT_ADAPTERS
+from .assets import AssetGraph
 from .artifacts import ArtifactSubmitResult, submit_artifact
 from .evidence import EvidenceStore
 from .findings import FindingRegistry
@@ -425,6 +426,44 @@ class WebServer:
                     },
                     None,
                 )
+            if action == "assets":
+                project = self._project_path(project_id)
+                graph = AssetGraph(project)
+                assets = graph.view()
+                return (
+                    200,
+                    {
+                        "project_id": project_id,
+                        "assets": assets,
+                        "stats": self._asset_stats(graph, assets),
+                    },
+                    None,
+                )
+            if action == "assets/graph":
+                project = self._project_path(project_id)
+                graph = AssetGraph(project)
+                return 200, self._asset_graph_response(project_id, graph), None
+            if action == "assets/coverage":
+                project = self._project_path(project_id)
+                coverage = AssetGraph(project).coverage()
+                return 200, {"project_id": project_id, "coverage": coverage}, None
+            if action.startswith("evidence/"):
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                evidence_id = action[len("evidence/") :]
+                if (
+                    not evidence_id
+                    or "/" in evidence_id
+                    or "\\" in evidence_id
+                    or evidence_id in {".", ".."}
+                ):
+                    raise WebError("invalid evidence_id")
+                project = self._project_path(project_id)
+                return (
+                    200,
+                    self._evidence_detail(project_id, project, evidence_id),
+                    None,
+                )
             if action == "evidence":
                 project = self._project_path(project_id)
                 records = EvidenceStore(project)._load_index()["records"]
@@ -535,6 +574,11 @@ class WebServer:
                     target, project_document["target"]["assets"]
                 ),
             }
+        if action == "assets/anchor":
+            with self._project_write_lock(project):
+                anchored, created = self._anchor_asset(project, payload)
+            status = 201 if created else 200
+            return status, {"anchor": anchored, "created": created}
         if action == "artifacts/batch":
             batch = self._submit_artifact_batch(project, payload)
             refresh_status(project)
@@ -1313,6 +1357,158 @@ class WebServer:
                     raw_output_file=raw_output_path,
                     operator=operator,
                 )
+
+    def _asset_stats(
+        self, graph: AssetGraph, assets: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        anchors = graph.anchors()
+        evidence_anchor_count = sum(
+            1 for anchor in anchors if anchor.get("record_type") == "evidence"
+        )
+        finding_anchor_count = sum(
+            1 for anchor in anchors if anchor.get("record_type") == "finding"
+        )
+        known_ids = {str(item.get("asset_id")) for item in assets}
+        in_scope_by_id = {
+            str(item.get("asset_id")): bool(item.get("in_scope")) for item in assets
+        }
+        anchored_asset_ids = {str(anchor["asset_id"]) for anchor in anchors}
+        anchored_out_of_scope_ids = {
+            asset_id
+            for asset_id in anchored_asset_ids
+            if asset_id in in_scope_by_id and not in_scope_by_id[asset_id]
+        }
+        dangling_ids = anchored_asset_ids - known_ids
+        endpoints = [item for item in assets if item.get("type") == "endpoint"]
+        return {
+            "asset_count": len(assets),
+            "counts_by_type": graph.counts_by_type(assets),
+            "in_scope_assets": sum(bool(item.get("in_scope")) for item in assets),
+            "out_of_scope_assets": sum(
+                not bool(item.get("in_scope")) for item in assets
+            ),
+            "out_of_scope_endpoints": sum(
+                not bool(item.get("in_scope")) for item in endpoints
+            ),
+            "anchor_count": len(anchors),
+            "anchored_asset_count": len(anchored_asset_ids & known_ids),
+            "evidence_anchor_count": evidence_anchor_count,
+            "finding_anchor_count": finding_anchor_count,
+            "out_of_scope_anchor_count": sum(
+                1
+                for anchor in anchors
+                if str(anchor["asset_id"]) in in_scope_by_id
+                and not in_scope_by_id[str(anchor["asset_id"])]
+            ),
+            "anchored_out_of_scope_asset_ids": sorted(anchored_out_of_scope_ids),
+            "dangling_anchor_count": sum(
+                1 for anchor in anchors if str(anchor["asset_id"]) not in known_ids
+            ),
+            "dangling_anchor_asset_ids": sorted(dangling_ids),
+        }
+
+    def _asset_graph_response(
+        self, project_id: str, graph: AssetGraph
+    ) -> dict[str, Any]:
+        document = graph.graph_document()
+        assets = list(document["assets"])
+        known_ids = {str(item.get("asset_id")) for item in assets}
+        nodes: list[dict[str, Any]] = []
+        edges: list[dict[str, Any]] = []
+        for asset in assets:
+            asset_id = str(asset.get("asset_id"))
+            parent_id = asset.get("parent_id")
+            anchors = list(asset.get("anchors") or [])
+            nodes.append(
+                {
+                    "id": asset_id,
+                    "asset_id": asset_id,
+                    "type": str(asset.get("type")),
+                    "value": str(asset.get("value")),
+                    "parent_id": parent_id,
+                    "in_scope": bool(asset.get("in_scope")),
+                    "anchor_count": len(anchors),
+                    "anchors": anchors,
+                    "child_ids": list(asset.get("child_ids") or []),
+                }
+            )
+            if parent_id is not None and str(parent_id) in known_ids:
+                edges.append(
+                    {
+                        "source": str(parent_id),
+                        "target": asset_id,
+                        "relation": "parent",
+                    }
+                )
+        coverage = graph.coverage()
+        stats = self._asset_stats(graph, graph.view())
+        return {
+            "project_id": project_id,
+            "schema_version": document.get("schema_version"),
+            "generated_at": document.get("generated_at"),
+            "nodes": nodes,
+            "edges": edges,
+            "coverage": coverage,
+            "stats": stats,
+            "out_of_scope_anchors": {
+                "anchor_count": stats["out_of_scope_anchor_count"],
+                "asset_count": len(stats["anchored_out_of_scope_asset_ids"]),
+                "asset_ids": stats["anchored_out_of_scope_asset_ids"],
+                "dangling_anchor_count": stats["dangling_anchor_count"],
+                "dangling_asset_ids": stats["dangling_anchor_asset_ids"],
+            },
+        }
+
+    def _anchor_asset(
+        self, project: Path, payload: Mapping[str, Any]
+    ) -> tuple[dict[str, Any], bool]:
+        asset_id = _string(payload, "asset_id")
+        record_type = _string(payload, "record_type", required=False)
+        record_id = _string(payload, "record_id", required=False)
+        evidence_id = _string(payload, "evidence_id", required=False)
+        finding_id = _string(payload, "finding_id", required=False)
+
+        supplied_ids = [
+            value for value in (record_id, evidence_id, finding_id) if value
+        ]
+        if record_type and record_type not in {"evidence", "finding"}:
+            raise WebError("record_type must be 'evidence' or 'finding'")
+        if len(supplied_ids) > 1:
+            raise WebError("provide only one of record_id, evidence_id, finding_id")
+        if evidence_id:
+            if record_type and record_type != "evidence":
+                raise WebError("evidence_id requires record_type 'evidence'")
+            record_type = "evidence"
+            record_id = evidence_id
+        elif finding_id:
+            if record_type and record_type != "finding":
+                raise WebError("finding_id requires record_type 'finding'")
+            record_type = "finding"
+            record_id = finding_id
+        if not record_type or not record_id:
+            raise WebError("record_type and record_id are required")
+
+        result = AssetGraph(project).anchor(
+            asset_id=asset_id,
+            record_type=record_type,
+            record_id=record_id,
+            note=_string(payload, "note", required=False) or None,
+        )
+        return dict(result["anchor"]), bool(result["created"])
+
+    def _evidence_detail(
+        self, project_id: str, project: Path, evidence_id: str
+    ) -> dict[str, Any]:
+        result = EvidenceStore(project).show(evidence_id)
+        return {
+            "project_id": project_id,
+            "evidence_id": evidence_id,
+            "record": result["record"],
+            "framed_output": result["framed_output"],
+            "integrity": result["integrity"],
+            "boundary_nonce": result["boundary_nonce"],
+            "untrusted_output": True,
+        }
 
     def _final_report_download(self, project: Path) -> WebFileResponse:
         report_path = project / "report" / "final-report.md"
