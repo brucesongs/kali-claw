@@ -265,6 +265,12 @@ button:focus-visible {
   font-size: 1rem;
 }
 
+.panel-secondary-title {
+  margin: 18px 0 10px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 form {
   display: grid;
   gap: 14px;
@@ -548,6 +554,35 @@ tbody tr:last-child td {
 .result-box.scope-pending {
   border-color: rgba(245, 158, 11, 0.5);
   color: #fde68a;
+}
+
+.nonce-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.nonce-line code,
+.untrusted-output {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.nonce-line code {
+  color: var(--accent);
+}
+
+.untrusted-output {
+  min-height: 220px;
+  margin: 0;
+  border: 1px dashed rgba(239, 68, 68, 0.65);
+  border-radius: 8px;
+  padding: 14px;
+  color: #ffd9d9;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .report-preview h1,

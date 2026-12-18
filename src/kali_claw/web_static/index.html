@@ -29,8 +29,11 @@
 <button class="nav-link" data-i18n="s.project-overview" data-view="project-overview" type="button"></button>
 <button class="nav-link" data-i18n="s.stage-board" data-view="stage-board" type="button"></button>
 <button class="nav-link" data-i18n="s.scope" data-view="scope" type="button"></button>
+<button class="nav-link" data-i18n="s.asset-graph" data-view="asset-graph" type="button"></button>
+<button class="nav-link" data-i18n="s.coverage" data-view="coverage" type="button"></button>
 <button class="nav-link" data-i18n="s.policy" data-view="policy" type="button"></button>
 <button class="nav-link" data-i18n="s.evidence" data-view="evidence" type="button"></button>
+<button class="nav-link" data-i18n="s.evidence-detail" data-view="evidence-detail" type="button"></button>
 <button class="nav-link" data-i18n="s.artifact" data-view="artifact" type="button"></button>
 <button class="nav-link" data-i18n="s.artifact-upload" data-view="artifact-upload" type="button"></button>
 <button class="nav-link" data-i18n="s.finding" data-view="finding" type="button"></button>
@@ -149,6 +152,97 @@
 <div aria-live="polite" class="result-box" data-i18n="s.no-check-result" data-i18n-once="true" id="scope-check-result"></div>
 </section>
 </section>
+<section aria-labelledby="asset-graph-title" class="app-view is-hidden" id="view-asset-graph">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.asset-graph" id="asset-graph-title"></h2>
+<p data-i18n="s.inspect-the-computed-asset-graph-without-trusting-agent-authored-hierarchies"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="asset-graph-project"></span>
+</div>
+<div class="metric-grid">
+<article class="metric-card"><span class="metric-label" data-i18n="s.nodes"></span><strong data-i18n="s.0" id="metric-asset-nodes"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.edges"></span><strong data-i18n="s.0" id="metric-asset-edges"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.endpoint-coverage"></span><strong data-i18n="s.empty" id="metric-asset-coverage"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.out-of-scope-anchors"></span><strong data-i18n="s.0" id="metric-asset-out-of-scope-anchors"></strong></article>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.nodes"></h3>
+<button class="secondary-button" data-i18n="s.refresh-asset-graph" id="refresh-asset-graph" type="button"></button>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.asset-id"></th><th data-i18n="s.type"></th><th data-i18n="s.value"></th><th data-i18n="s.parent"></th><th data-i18n="s.scope"></th><th data-i18n="s.anchors"></th></tr></thead>
+<tbody id="asset-node-table-body"><tr><td class="empty-cell" colspan="6" data-i18n="s.no-asset-graph"></td></tr></tbody>
+</table>
+</div>
+</section>
+<section class="panel">
+<h3 data-i18n="s.edges"></h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.from"></th><th data-i18n="s.to"></th><th data-i18n="s.relation"></th></tr></thead>
+<tbody id="asset-edge-table-body"><tr><td class="empty-cell" colspan="3" data-i18n="s.no-edges"></td></tr></tbody>
+</table>
+</div>
+</section>
+</div>
+<section class="panel">
+<h3 data-i18n="s.bind-evidence-or-finding-to-an-asset"></h3>
+<form autocomplete="off" id="asset-anchor-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.asset-id"></span><select id="asset-anchor-asset" name="asset_id" required=""></select></label>
+<label><span data-i18n="s.record-type"></span><select id="asset-anchor-record-type" name="record_type" required=""><option data-i18n="s.evidence" value="evidence"></option><option data-i18n="s.finding" value="finding"></option></select></label>
+<label><span data-i18n="s.record-id"></span><input data-i18n-placeholder="s.ev-0001" id="asset-anchor-record-id" list="asset-anchor-record-options" maxlength="64" name="record_id" required=""/><datalist id="asset-anchor-record-options"></datalist></label>
+<label><span data-i18n="s.note-optional"></span><input id="asset-anchor-note" maxlength="500" name="note"/></label>
+</div>
+<button class="primary-button" data-i18n="s.bind-anchor" type="submit"></button>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-anchor-result" data-i18n-once="true" id="asset-anchor-result"></div>
+</section>
+</section>
+<section aria-labelledby="coverage-title" class="app-view is-hidden" id="view-coverage">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.coverage" id="coverage-title"></h2>
+<p data-i18n="s.review-which-authorized-endpoints-still-lack-evidence-or-finding-anchors"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="coverage-project"></span>
+</div>
+<div class="metric-grid">
+<article class="metric-card"><span class="metric-label" data-i18n="s.endpoint-coverage"></span><strong data-i18n="s.empty" id="metric-coverage-percent"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.in-scope-endpoints"></span><strong data-i18n="s.0" id="metric-coverage-denominator"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.tested-endpoints"></span><strong data-i18n="s.0" id="metric-coverage-numerator"></strong></article>
+<article class="metric-card"><span class="metric-label" data-i18n="s.uncovered-endpoints"></span><strong data-i18n="s.0" id="metric-coverage-untested"></strong></article>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.uncovered-endpoints"></h3>
+<button class="secondary-button" data-i18n="s.refresh-coverage" id="refresh-coverage" type="button"></button>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.asset-id"></th><th data-i18n="s.value"></th><th data-i18n="s.next-step"></th></tr></thead>
+<tbody id="coverage-untested-table-body"><tr><td class="empty-cell" colspan="3" data-i18n="s.no-uncovered-endpoints"></td></tr></tbody>
+</table>
+</div>
+</section>
+<section class="panel">
+<h3 data-i18n="s.asset-dimension-coverage"></h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.type"></th><th data-i18n="s.total"></th><th data-i18n="s.in-scope"></th><th data-i18n="s.anchored"></th><th data-i18n="s.coverage"></th></tr></thead>
+<tbody id="coverage-dimension-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-asset-graph"></td></tr></tbody>
+</table>
+</div>
+<h3 class="panel-secondary-title" data-i18n="s.suggested-next-steps"></h3>
+<ul class="scope-list" id="coverage-suggestions"><li class="empty-state" data-i18n="s.no-coverage-suggestion"></li></ul>
+</section>
+</div>
+</section>
 <section aria-labelledby="policy-title" class="app-view is-hidden" id="view-policy">
 <div class="view-header">
 <div>
@@ -179,9 +273,38 @@
 </div>
 <div class="table-wrap">
 <table>
-<thead><tr><th data-i18n="s.id"></th><th data-i18n="s.stage"></th><th data-i18n="s.skill"></th><th data-i18n="s.tool"></th><th data-i18n="s.target"></th><th data-i18n="s.judgement"></th><th data-i18n="s.sha-256"></th></tr></thead>
-<tbody id="evidence-table-body"><tr><td class="empty-cell" colspan="7" data-i18n="s.no-evidence"></td></tr></tbody>
+<thead><tr><th data-i18n="s.id"></th><th data-i18n="s.stage"></th><th data-i18n="s.skill"></th><th data-i18n="s.tool"></th><th data-i18n="s.target"></th><th data-i18n="s.judgement"></th><th data-i18n="s.sha-256"></th><th data-i18n="s.view"></th></tr></thead>
+<tbody id="evidence-table-body"><tr><td class="empty-cell" colspan="8" data-i18n="s.no-evidence"></td></tr></tbody>
 </table>
+</div>
+</section>
+<section aria-labelledby="evidence-detail-title" class="app-view is-hidden" id="view-evidence-detail">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.evidence-detail" id="evidence-detail-title"></h2>
+<p data-i18n="s.read-one-evidence-record-with-a-fresh-untrusted-output-boundary"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="evidence-detail-project"></span>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<h3 data-i18n="s.load-evidence"></h3>
+<form autocomplete="off" id="evidence-detail-form" novalidate="">
+<div class="inline-form">
+<label><span data-i18n="s.evidence-id"></span><input data-i18n-placeholder="s.ev-0001" id="evidence-detail-id" maxlength="64" name="evidence_id" required=""/></label>
+<button class="primary-button" data-i18n="s.load-evidence" type="submit"></button>
+</div>
+</form>
+<dl class="definition-grid" id="evidence-detail-metadata"><div class="empty-state" data-i18n="s.no-evidence-selected"></div></dl>
+</section>
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.untrusted-raw-output"></h3>
+<span class="status-pill" data-i18n="s.not-loaded" id="evidence-detail-integrity"></span>
+</div>
+<p class="muted nonce-line"><span data-i18n="s.boundary-nonce"></span><code id="evidence-detail-nonce"></code></p>
+<pre aria-live="polite" class="untrusted-output" data-i18n="s.untrusted-output-not-loaded" data-i18n-once="true" id="evidence-detail-output"></pre>
+</section>
 </div>
 </section>
 <section aria-labelledby="artifact-title" class="app-view is-hidden" id="view-artifact">
