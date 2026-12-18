@@ -6,8 +6,12 @@
   const API_PROJECT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}`;
   const API_STATUS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/status`;
   const API_SCOPE_CHECK = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/scope-check`;
+  const API_ASSET_GRAPH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/asset-graph`;
+  const API_COVERAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/coverage`;
   const API_POLICY = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/policy`;
   const API_EVIDENCE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/evidence`;
+  const API_EVIDENCE_DETAIL = (projectId, evidenceId) => `/api/projects/${encodeURIComponent(projectId)}/evidence/${encodeURIComponent(evidenceId)}`;
+  const API_ASSET_ANCHORS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/asset-anchors`;
   const API_ARTIFACTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/artifacts`;
   const API_ARTIFACT_BATCH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/artifacts/batch`;
   const API_FINDINGS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/findings`;
@@ -45,6 +49,9 @@
     status: null,
     evidence: [],
     findings: [],
+    assetGraph: null,
+    assetCoverage: null,
+    evidenceDetail: null,
     policy: null,
     retests: [],
     reports: [],
@@ -87,7 +94,15 @@
 
   function renderProjectLabels() {
     const label = state.project ? state.project.name || state.selectedProjectId : t("d.noProject");
-    for (const id of ["policy-project", "artifact-upload-project", "retest-project", "report-download-project"]) {
+    for (const id of [
+      "policy-project",
+      "asset-graph-project",
+      "coverage-project",
+      "evidence-detail-project",
+      "artifact-upload-project",
+      "retest-project",
+      "report-download-project",
+    ]) {
       setPill(qs(`#${id}`), label);
     }
   }
@@ -299,6 +314,75 @@
       .filter((report) => report.filename);
   }
 
+  function normalizeAssetGraph(payload) {
+    const document = payload?.asset_graph ?? payload?.graph ?? payload;
+    if (!document || typeof document !== "object") return null;
+    const nodes = normalizeRecords(document, ["assets", "nodes", "items"]).map((asset) => ({
+      assetId: String(asset?.asset_id ?? asset?.id ?? ""),
+      type: String(asset?.type ?? "—"),
+      value: String(asset?.value ?? asset?.name ?? "—"),
+      parentId: String(asset?.parent_id ?? asset?.parent ?? "—"),
+      inScope: Boolean(asset?.in_scope ?? asset?.inScope),
+      anchors: normalizeRecords(asset, ["anchors", "records", "items"]),
+    }));
+    const rawEdges = normalizeRecords(document, ["edges", "relations"]);
+    const edges = rawEdges.length
+      ? rawEdges.map((edge) => ({
+          from: String(edge?.from ?? edge?.source ?? edge?.parent_id ?? "—"),
+          to: String(edge?.to ?? edge?.target ?? edge?.asset_id ?? "—"),
+          relation: String(edge?.relation ?? edge?.type ?? "parent-child"),
+        }))
+      : nodes
+          .filter((node) => node.parentId && node.parentId !== "—")
+          .map((node) => ({
+            from: node.parentId,
+            to: node.assetId,
+            relation: "parent-child",
+          }));
+    return {
+      nodes: nodes.filter((node) => node.assetId),
+      edges,
+      anchors: normalizeRecords(document, ["anchors", "asset_anchors"]),
+    };
+  }
+
+  function normalizeAssetCoverage(payload) {
+    const document = payload?.coverage ?? payload;
+    if (!document || typeof document !== "object") return null;
+    return {
+      coveragePercent: document.coverage_percent ?? document.coveragePercent ?? null,
+      numerator: document.numerator ?? 0,
+      denominator: document.denominator ?? 0,
+      untestedEndpoints: normalizeRecords(document, ["untested_endpoints", "untestedEndpoints", "uncovered_endpoints"]).map((item) => ({
+        assetId: String(item?.asset_id ?? item?.assetId ?? item ?? ""),
+        value: typeof item === "object" ? String(item?.value ?? item?.endpoint ?? "—") : String(item ?? "—"),
+      })).filter((item) => item.assetId),
+      countsByType: document.counts_by_type ?? document.countsByType ?? {},
+      outOfScopeAssets: document.out_of_scope_assets ?? 0,
+      outOfScopeEndpoints: document.out_of_scope_endpoints ?? 0,
+      anchorCount: document.anchor_count ?? 0,
+      anchoredOutOfScopeAssetIds: normalizeRecords(document, ["anchored_out_of_scope_asset_ids", "anchoredOutOfScopeAssetIds"]).map((item) => String(item)),
+      danglingAnchorAssetIds: normalizeRecords(document, ["dangling_anchor_asset_ids", "danglingAnchorAssetIds"]).map((item) => String(item)),
+    };
+  }
+
+  function normalizeEvidenceDetail(payload) {
+    const record = payload?.record ?? payload?.evidence ?? payload;
+    if (!record || typeof record !== "object") return null;
+    return {
+      record,
+      framedOutput: String(payload?.framed_output ?? payload?.framedOutput ?? ""),
+      boundaryNonce: String(payload?.boundary_nonce ?? payload?.boundaryNonce ?? ""),
+      integrity: String(payload?.integrity ?? ""),
+    };
+  }
+
+  function formatPercent(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    return `${number.toFixed(1)}%`;
+  }
+
   function renderProjects() {
     const select = qs("#project-select");
     const tbody = qs("#project-table-body");
@@ -495,6 +579,219 @@
     }
   }
 
+  function fallbackCoverageFromGraph(graph) {
+    if (!graph) return null;
+    const endpoints = graph.nodes.filter((node) => node.type === "endpoint");
+    const inScope = endpoints.filter((node) => node.inScope);
+    const anchoredIds = new Set(graph.anchors.map((anchor) => String(anchor?.asset_id ?? anchor?.assetId ?? "")));
+    const tested = inScope.filter((node) => anchoredIds.has(node.assetId));
+    const known = new Map(graph.nodes.map((node) => [node.assetId, node]));
+    return {
+      coveragePercent: inScope.length ? (tested.length / inScope.length) * 100 : null,
+      numerator: tested.length,
+      denominator: inScope.length,
+      untestedEndpoints: inScope
+        .filter((node) => !anchoredIds.has(node.assetId))
+        .map((node) => ({ assetId: node.assetId, value: node.value })),
+      countsByType: {},
+      outOfScopeAssets: graph.nodes.filter((node) => !node.inScope).length,
+      outOfScopeEndpoints: endpoints.length - inScope.length,
+      anchorCount: graph.anchors.length,
+      anchoredOutOfScopeAssetIds: [...anchoredIds].filter((assetId) => {
+        const node = known.get(assetId);
+        return node ? !node.inScope : false;
+      }),
+      danglingAnchorAssetIds: [...anchoredIds].filter((assetId) => !known.has(assetId)),
+    };
+  }
+
+  function renderAssetGraph() {
+    renderProjectLabels();
+    const nodeBody = qs("#asset-node-table-body");
+    const edgeBody = qs("#asset-edge-table-body");
+    const graph = state.assetGraph;
+    const coverage = state.assetCoverage ?? fallbackCoverageFromGraph(graph);
+    if (!graph) {
+      emptyRow(nodeBody, 6, t("d.noAssetGraph"));
+      emptyRow(edgeBody, 3, t("d.noEdges"));
+      text(qs("#metric-asset-nodes"), 0);
+      text(qs("#metric-asset-edges"), 0);
+      text(qs("#metric-asset-coverage"), "—");
+      text(qs("#metric-asset-out-of-scope-anchors"), 0);
+      populateAssetAnchorAssets();
+      return;
+    }
+    nodeBody.replaceChildren();
+    for (const node of graph.nodes) {
+      const row = document.createElement("tr");
+      const values = [
+        node.assetId,
+        node.type,
+        node.value,
+        node.parentId,
+        node.inScope ? t("d.inScope") : t("d.outOfScope"),
+        node.anchors.length,
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.append(cell);
+      }
+      nodeBody.append(row);
+    }
+    if (!graph.nodes.length) emptyRow(nodeBody, 6, t("d.noAssetGraph"));
+
+    edgeBody.replaceChildren();
+    for (const edge of graph.edges) {
+      const row = document.createElement("tr");
+      for (const value of [edge.from, edge.to, edge.relation]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      edgeBody.append(row);
+    }
+    if (!graph.edges.length) emptyRow(edgeBody, 3, t("d.noEdges"));
+
+    text(qs("#metric-asset-nodes"), graph.nodes.length);
+    text(qs("#metric-asset-edges"), graph.edges.length);
+    text(qs("#metric-asset-coverage"), coverage ? formatPercent(coverage.coveragePercent) : "—");
+    text(qs("#metric-asset-out-of-scope-anchors"), coverage ? coverage.anchoredOutOfScopeAssetIds.length : 0);
+    populateAssetAnchorAssets();
+  }
+
+  function renderCoverage() {
+    renderProjectLabels();
+    const coverage = state.assetCoverage ?? fallbackCoverageFromGraph(state.assetGraph);
+    const untestedBody = qs("#coverage-untested-table-body");
+    const dimensionBody = qs("#coverage-dimension-table-body");
+    const suggestions = qs("#coverage-suggestions");
+    suggestions.replaceChildren();
+    if (!coverage) {
+      text(qs("#metric-coverage-percent"), "—");
+      text(qs("#metric-coverage-denominator"), 0);
+      text(qs("#metric-coverage-numerator"), 0);
+      text(qs("#metric-coverage-untested"), 0);
+      emptyRow(untestedBody, 3, t("d.noCoverage"));
+      emptyRow(dimensionBody, 5, t("d.noAssetGraph"));
+      const item = document.createElement("li");
+      item.textContent = t("d.coverageSuggestionNoGraph");
+      suggestions.append(item);
+      return;
+    }
+    text(qs("#metric-coverage-percent"), formatPercent(coverage.coveragePercent));
+    text(qs("#metric-coverage-denominator"), coverage.denominator);
+    text(qs("#metric-coverage-numerator"), coverage.numerator);
+    text(qs("#metric-coverage-untested"), coverage.untestedEndpoints.length);
+
+    untestedBody.replaceChildren();
+    for (const endpoint of coverage.untestedEndpoints) {
+      const row = document.createElement("tr");
+      for (const value of [endpoint.assetId, endpoint.value, t("d.coverageNextStepTestAndAnchor")]) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.append(cell);
+      }
+      untestedBody.append(row);
+    }
+    if (!coverage.untestedEndpoints.length) {
+      emptyRow(untestedBody, 3, t("d.noUncoveredEndpoints"));
+    }
+
+    dimensionBody.replaceChildren();
+    const graph = state.assetGraph;
+    if (graph) {
+      const types = [...new Set(graph.nodes.map((node) => node.type))].sort();
+      for (const assetType of types) {
+        const nodes = graph.nodes.filter((node) => node.type === assetType);
+        const inScope = nodes.filter((node) => node.inScope);
+        const anchored = inScope.filter((node) => node.anchors.length > 0);
+        const row = document.createElement("tr");
+        for (const value of [
+          assetType,
+          nodes.length,
+          inScope.length,
+          anchored.length,
+          inScope.length ? formatPercent((anchored.length / inScope.length) * 100) : "—",
+        ]) {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          row.append(cell);
+        }
+        dimensionBody.append(row);
+      }
+    }
+    if (!dimensionBody.children.length) {
+      emptyRow(dimensionBody, 5, t("d.noAssetGraph"));
+    }
+
+    const suggestionKeys = [];
+    if (!state.assetGraph) suggestionKeys.push("d.coverageSuggestionNoGraph");
+    if (coverage.untestedEndpoints.length) {
+      suggestionKeys.push("d.coverageSuggestionTestEndpoint");
+    } else if (coverage.denominator) {
+      suggestionKeys.push("d.coverageSuggestionMaintain");
+    } else {
+      suggestionKeys.push("d.coverageSuggestionDeriveEndpoints");
+    }
+    if (coverage.anchoredOutOfScopeAssetIds.length || coverage.danglingAnchorAssetIds.length) {
+      suggestionKeys.push("d.coverageSuggestionReviewAnchors");
+    }
+    for (const key of suggestionKeys) {
+      const item = document.createElement("li");
+      item.textContent = t(key, {
+        count: coverage.untestedEndpoints.length,
+        outOfScope: coverage.anchoredOutOfScopeAssetIds.length,
+        dangling: coverage.danglingAnchorAssetIds.length,
+      });
+      suggestions.append(item);
+    }
+  }
+
+  function renderEvidenceDetail() {
+    renderProjectLabels();
+    const metadata = qs("#evidence-detail-metadata");
+    const output = qs("#evidence-detail-output");
+    const nonce = qs("#evidence-detail-nonce");
+    const integrity = qs("#evidence-detail-integrity");
+    metadata.replaceChildren();
+    const detail = state.evidenceDetail;
+    if (!detail) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = t("d.evidenceDetailNotLoaded");
+      metadata.append(empty);
+      output.textContent = t("d.untrustedOutputNotLoaded");
+      output.className = "untrusted-output";
+      nonce.textContent = "—";
+      setPill(integrity, t("d.notLoaded"), "warning");
+      return;
+    }
+    const record = detail.record;
+    const values = [
+      [t("d.evidenceId"), record.evidence_id ?? record.id],
+      [t("d.stage"), record.stage],
+      [t("d.skill"), record.skill],
+      [t("d.tool"), record.tool],
+      [t("d.target"), record.target],
+      [t("d.judgement"), record.judgement],
+      [t("d.integrity"), detail.integrity],
+      [t("d.rawOutputPath"), safeProjectPath(record.raw_output_path)],
+    ];
+    for (const [term, value] of values) {
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = value == null || value === "" ? "—" : String(value);
+      metadata.append(dt, dd);
+    }
+    output.textContent = detail.framedOutput || t("d.untrustedOutputNotLoaded");
+    output.className = "untrusted-output";
+    nonce.textContent = detail.boundaryNonce || "—";
+    const verified = detail.integrity === "verified";
+    setPill(integrity, verified ? t("d.verified") : t("d.integrityUnknown"), verified ? "success" : "warning");
+  }
+
   function normalizePolicy(payload) {
     if (!payload || typeof payload !== "object") return {};
     return payload.policy && typeof payload.policy === "object" ? payload.policy : payload;
@@ -571,11 +868,75 @@
     }
   }
 
+  async function loadAssetGraph() {
+    renderAssetGraph();
+    if (!state.selectedProjectId) {
+      state.assetGraph = null;
+      renderAssetGraph();
+      return;
+    }
+    try {
+      state.assetGraph = normalizeAssetGraph(await apiFetch(API_ASSET_GRAPH(state.selectedProjectId)));
+      renderAssetGraph();
+    } catch (error) {
+      state.assetGraph = null;
+      renderAssetGraph();
+      message("error", error.message);
+    }
+  }
+
+  async function loadCoverage() {
+    renderCoverage();
+    if (!state.selectedProjectId) {
+      state.assetCoverage = null;
+      renderCoverage();
+      return;
+    }
+    try {
+      state.assetCoverage = normalizeAssetCoverage(await apiFetch(API_COVERAGE(state.selectedProjectId)));
+      renderCoverage();
+    } catch (error) {
+      state.assetCoverage = null;
+      renderCoverage();
+      message("error", error.message);
+    }
+  }
+
+  async function loadEvidenceDetail(evidenceId) {
+    renderEvidenceDetail();
+    if (!state.selectedProjectId) {
+      state.evidenceDetail = null;
+      renderEvidenceDetail();
+      return;
+    }
+    const identifier = String(evidenceId ?? qs("#evidence-detail-id").value ?? "").trim();
+    if (!identifier) {
+      state.evidenceDetail = null;
+      renderEvidenceDetail();
+      return;
+    }
+    try {
+      state.evidenceDetail = normalizeEvidenceDetail(
+        await apiFetch(API_EVIDENCE_DETAIL(state.selectedProjectId, identifier)),
+      );
+      renderEvidenceDetail();
+    } catch (error) {
+      state.evidenceDetail = null;
+      renderEvidenceDetail();
+      message("error", error.message);
+    }
+  }
+
+  async function openEvidenceDetail(evidenceId) {
+    qs("#evidence-detail-id").value = evidenceId;
+    showView("evidence-detail");
+  }
+
   function renderEvidence() {
     const tbody = qs("#evidence-table-body");
     setPill(qs("#evidence-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
     if (!state.evidence.length) {
-      emptyRow(tbody, 7, t("d.noEvidenceRecords"));
+      emptyRow(tbody, 8, t("d.noEvidenceRecords"));
       return;
     }
     tbody.replaceChildren();
@@ -588,6 +949,16 @@
         if (index === 6) cell.className = "hash-cell";
         row.append(cell);
       });
+      const action = document.createElement("td");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary-button";
+      button.textContent = t("d.view");
+      button.addEventListener("click", () => {
+        openEvidenceDetail(String(record.evidence_id || record.id || "")).catch((error) => message("error", error.message));
+      });
+      action.append(button);
+      row.append(action);
       tbody.append(row);
     }
   }
@@ -665,6 +1036,111 @@
       select.value = previous;
     } else {
       select.selectedIndex = 0;
+    }
+  }
+
+  function populateAssetAnchorAssets() {
+    const select = qs("#asset-anchor-asset");
+    const submit = qs("#asset-anchor-form button[type='submit']");
+    const previous = select.value;
+    select.replaceChildren();
+    const nodes = state.assetGraph?.nodes || [];
+    if (!nodes.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = t("d.noAssets");
+      select.append(option);
+      select.disabled = true;
+      if (submit) submit.disabled = true;
+      return;
+    }
+    for (const node of nodes) {
+      const option = document.createElement("option");
+      option.value = node.assetId;
+      option.textContent = `${node.assetId} · ${node.type} · ${node.value}`;
+      select.append(option);
+    }
+    select.disabled = false;
+    if (submit) submit.disabled = false;
+    if (previous && nodes.some((node) => node.assetId === previous)) {
+      select.value = previous;
+    } else {
+      select.selectedIndex = 0;
+    }
+  }
+
+  function updateAssetAnchorRecordPlaceholder() {
+    const input = qs("#asset-anchor-record-id");
+    input.placeholder = qs("#asset-anchor-record-type").value === "evidence"
+      ? t("d.evidenceIdPlaceholder")
+      : t("d.findingIdPlaceholder");
+  }
+
+  function populateAssetAnchorRecordIds() {
+    const list = qs("#asset-anchor-record-options");
+    const recordType = qs("#asset-anchor-record-type").value;
+    list.replaceChildren();
+    const records = recordType === "evidence" ? state.evidence : state.findings;
+    for (const record of records) {
+      const identity = recordType === "evidence"
+        ? String(record.evidence_id ?? record.id ?? "")
+        : findingIdentity(record);
+      if (!identity) continue;
+      const option = document.createElement("option");
+      option.value = identity;
+      option.textContent = record.title || record.tool || identity;
+      list.append(option);
+    }
+  }
+
+  async function submitAssetAnchor(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const result = qs("#asset-anchor-result");
+    if (!state.selectedProjectId) {
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    const assetId = formValue(form, "asset_id");
+    const recordType = formValue(form, "record_type");
+    const recordId = formValue(form, "record_id");
+    const note = formValue(form, "note");
+    if (!assetId || !recordType || !recordId) {
+      result.textContent = t("d.assetAnchorFieldsRequired");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    try {
+      setFormBusy(form, true);
+      const payload = {
+        asset_id: assetId,
+        record_type: recordType,
+        record_id: recordId,
+        note: note || undefined,
+      };
+      if (recordType === "evidence") payload.evidence_id = recordId;
+      else payload.finding_id = recordId;
+      const response = await apiFetch(API_ASSET_ANCHORS(state.selectedProjectId), {
+        method: "POST",
+        body: payload,
+      });
+      const anchor = response?.anchor ?? response;
+      const created = response?.created ?? true;
+      result.textContent = created
+        ? t("d.assetAnchorCreated", { id: String(anchor?.record_id ?? recordId) })
+        : t("d.assetAnchorAlreadyExists", { id: String(anchor?.record_id ?? recordId) });
+      result.className = "result-box scope-pass";
+      await Promise.all([loadAssetGraph(), loadCoverage()]);
+    } catch (error) {
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+    } finally {
+      setFormBusy(form, false);
+      if (!state.assetGraph?.nodes.length) {
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;
+      }
     }
   }
 
@@ -1027,6 +1503,9 @@
       state.status = null;
       state.evidence = [];
       state.findings = [];
+      state.assetGraph = null;
+      state.assetCoverage = null;
+      state.evidenceDetail = null;
       state.policy = null;
       state.retests = [];
       state.reports = [];
@@ -1039,6 +1518,10 @@
       renderScope();
       renderEvidence();
       renderFindings();
+      populateAssetAnchorRecordIds();
+      renderAssetGraph();
+      renderCoverage();
+      renderEvidenceDetail();
       renderPolicy();
       renderRetests();
       renderReports();
@@ -1062,18 +1545,33 @@
     renderScope();
     if (projectChanged) {
       state.policy = null;
+      state.assetGraph = null;
+      state.assetCoverage = null;
+      state.evidenceDetail = null;
       state.retests = [];
       state.reports = [];
       state.uploadFiles = [];
       state.uploadDestinations = [];
       state.batchResults = [];
       renderPolicy();
+      renderAssetGraph();
+      renderCoverage();
+      renderEvidenceDetail();
       renderRetests();
       renderReports();
       renderBatchResults(state.batchResults);
       renderSelectedUploadFiles();
       if (!qs("#view-policy").classList.contains("is-hidden")) {
         loadPolicy().catch((error) => message("error", error.message));
+      }
+      if (!qs("#view-asset-graph").classList.contains("is-hidden")) {
+        loadAssetGraph().catch((error) => message("error", error.message));
+      }
+      if (!qs("#view-coverage").classList.contains("is-hidden")) {
+        loadCoverage().catch((error) => message("error", error.message));
+      }
+      if (!qs("#view-evidence-detail").classList.contains("is-hidden")) {
+        loadEvidenceDetail().catch((error) => message("error", error.message));
       }
       if (!qs("#view-retests").classList.contains("is-hidden")) {
         loadRetests().catch((error) => message("error", error.message));
@@ -1086,6 +1584,7 @@
     state.findings = normalizeRecords(await apiFetch(API_FINDINGS(state.selectedProjectId)), ["findings", "records", "items"]);
     renderEvidence();
     renderFindings();
+    populateAssetAnchorRecordIds();
     populateRetestFindings();
     renderProjectLabels();
   }
@@ -1109,6 +1608,15 @@
     }
     if (name === "policy") {
       loadPolicy().catch((error) => message("error", error.message));
+    }
+    if (name === "asset-graph") {
+      loadAssetGraph().catch((error) => message("error", error.message));
+    }
+    if (name === "coverage") {
+      loadCoverage().catch((error) => message("error", error.message));
+    }
+    if (name === "evidence-detail") {
+      loadEvidenceDetail().catch((error) => message("error", error.message));
     }
     if (name === "retests") {
       loadRetests().catch((error) => message("error", error.message));
@@ -1347,6 +1855,22 @@
       renderFindings();
     } catch (error) {
       message("error", error.message);
+    } finally {
+      setFormBusy(form, false);
+    }
+  }
+
+  async function submitEvidenceDetail(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const evidenceId = formValue(form, "evidence_id");
+    if (!evidenceId) {
+      message("error", t("d.evidenceIdRequired"));
+      return;
+    }
+    try {
+      setFormBusy(form, true);
+      await loadEvidenceDetail(evidenceId);
     } finally {
       setFormBusy(form, false);
     }
@@ -1662,6 +2186,8 @@
     });
     qs("#create-project-form").addEventListener("submit", submitProject);
     qs("#scope-check-form").addEventListener("submit", submitScopeCheck);
+    qs("#asset-anchor-form").addEventListener("submit", submitAssetAnchor);
+    qs("#evidence-detail-form").addEventListener("submit", submitEvidenceDetail);
     qs("#artifact-form").addEventListener("submit", submitArtifact);
     qs("#artifact-upload-form").addEventListener("submit", submitArtifactUpload);
     qs("#finding-form").addEventListener("submit", submitFinding);
@@ -1674,6 +2200,16 @@
     });
     qs("#refresh-policy").addEventListener("click", () => {
       loadPolicy().catch((error) => message("error", error.message));
+    });
+    qs("#refresh-asset-graph").addEventListener("click", () => {
+      loadAssetGraph().catch((error) => message("error", error.message));
+    });
+    qs("#refresh-coverage").addEventListener("click", () => {
+      loadCoverage().catch((error) => message("error", error.message));
+    });
+    qs("#asset-anchor-record-type").addEventListener("change", () => {
+      updateAssetAnchorRecordPlaceholder();
+      populateAssetAnchorRecordIds();
     });
     qs("#artifact-stage").addEventListener("change", () => {
       updateArtifactDestinations();
@@ -1696,6 +2232,9 @@
       renderScope();
       renderEvidence();
       renderFindings();
+      renderAssetGraph();
+      renderCoverage();
+      renderEvidenceDetail();
       renderPolicy();
       renderRetests();
       renderReports();
@@ -1708,6 +2247,7 @@
 
   function initialize() {
     populateStageSelects();
+    updateAssetAnchorRecordPlaceholder();
     updateArtifactUploadMode();
     showSelectedFile(null);
     wireEvents();

@@ -31,14 +31,17 @@ class WebV054FrontendTests(unittest.TestCase):
         self.assertIsNotNone(match, "MESSAGES dictionary should be extractable")
         return json.loads(match.group(1))
 
-    def test_thirteen_existing_pages_are_preserved(self) -> None:
+    def test_existing_pages_are_preserved(self) -> None:
         expected = [
             "dashboard",
             "project-overview",
             "stage-board",
             "scope",
+            "asset-graph",
+            "coverage",
             "policy",
             "evidence",
+            "evidence-detail",
             "artifact",
             "artifact-upload",
             "finding",
