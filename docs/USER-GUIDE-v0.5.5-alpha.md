@@ -525,9 +525,9 @@ Additional v0.5.5-alpha acceptance requirements:
 
 | Task package | Scope | Status |
 |---|---|---|
-| P1 | Web backend API for asset graph, coverage, untrusted evidence view, and anchoring | Pending integration |
-| P2 | Web frontend pages and bilingual controls | Pending integration |
-| P3 | End-to-end acceptance and full-stage regression | Pending integration |
+| P1 | Web backend API for asset graph, coverage, untrusted evidence view, and anchoring | Complete |
+| P2 | Web frontend pages and bilingual controls | Complete |
+| P3 | End-to-end acceptance and full-stage regression | Complete |
 | P4 | Version and delivery documentation | Complete |
 
 Domain-layer and CLI foundation already present in the current code baseline:

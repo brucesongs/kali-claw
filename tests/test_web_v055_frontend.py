@@ -72,7 +72,7 @@ class WebV055FrontendTests(unittest.TestCase):
             self.assertIsNotNone(index.find(attrs={"id": element_id}), element_id)
         for fragment in (
             "const API_ASSET_GRAPH",
-            "/api/projects/${encodeURIComponent(projectId)}/asset-graph",
+            "/api/projects/${encodeURIComponent(projectId)}/assets/graph",
             "normalizeAssetGraph(await apiFetch(API_ASSET_GRAPH(state.selectedProjectId)))",
             "renderAssetGraph()",
             "coverage.anchoredOutOfScopeAssetIds.length",
@@ -99,7 +99,7 @@ class WebV055FrontendTests(unittest.TestCase):
             self.assertIsNotNone(index.find(attrs={"id": element_id}), element_id)
         for fragment in (
             "const API_COVERAGE",
-            "/api/projects/${encodeURIComponent(projectId)}/coverage",
+            "/api/projects/${encodeURIComponent(projectId)}/assets/coverage",
             "normalizeAssetCoverage(await apiFetch(API_COVERAGE(state.selectedProjectId)))",
             "coverage.untestedEndpoints",
             "assetType",
@@ -156,7 +156,7 @@ class WebV055FrontendTests(unittest.TestCase):
         self.assertIn("record_type", names)
         self.assertIn("record_id", names)
         self.assertIn("note", names)
-        expected_path = "/api/projects/${encodeURIComponent(projectId)}/asset-anchors"
+        expected_path = "/api/projects/${encodeURIComponent(projectId)}/assets/anchor"
         self.assertIn(expected_path, self.app)
         self.assertIn("const API_ASSET_ANCHORS", self.app)
         for fragment in (

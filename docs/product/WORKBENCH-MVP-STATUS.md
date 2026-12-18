@@ -19,9 +19,9 @@ v0.5.5-alpha 在 v0.5.4-alpha 的交付闭环之上，补齐“证据与资产�
 
 当前状态：
 
-- **P4 版本与交付文档**：本任务包已完成。
-- **P1 Web backend、P2 Web frontend、P3 端到端验收**：并行任务包待集成；集成完成前不宣称浏览器页面已实现或验收已通过。
+- **P1 Web backend、P2 Web frontend、P3 端到端验收、P4 版本与交付文档**：已完成并集成。
 - **领域层与 CLI 基础**：`assets.py`、`evidence.py`、`untrusted.py` 与 `asset / evidence show` 命令已在当前代码基线中存在，可作为 Web UI 的唯一领域入口。
+- **集成验证**：`Ran 320 tests / OK (skipped=13)`；Web UI 24/24；双语 36/36；v0.5.5 资产追溯 48/48。
 
 安全边界：
 

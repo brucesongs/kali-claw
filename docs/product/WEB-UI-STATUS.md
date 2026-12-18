@@ -432,9 +432,9 @@ Additional v0.5.5-alpha acceptance requirements:
 
 | Task package | Scope | Status |
 |---|---|---|
-| P1 | Web backend API for asset graph, coverage, untrusted evidence view, and anchoring | Pending integration |
-| P2 | Web frontend pages and bilingual controls | Pending integration |
-| P3 | End-to-end acceptance and full-stage regression | Pending integration |
+| P1 | Web backend API for asset graph, coverage, untrusted evidence view, and anchoring | Complete |
+| P2 | Web frontend pages and bilingual controls | Complete |
+| P3 | End-to-end acceptance and full-stage regression | Complete |
 | P4 | Version and delivery documentation | Complete |
 
 Domain-layer and CLI foundation already present in the current code baseline:
@@ -445,6 +445,15 @@ Domain-layer and CLI foundation already present in the current code baseline:
 - `src/kali_claw/cli.py`
 - `scripts/verify_asset_graph.py`
 - `scripts/verify_evidence_show.py`
+
+Integrated verification:
+
+- Unit and integration tests: `Ran 320 tests / OK (skipped=13)`
+- Web UI acceptance: `24/24 passed`
+- Bilingual UI acceptance: `36/36 passed`
+- v0.5.5 asset-traceability acceptance: `48/48 passed`
+- Wheel: `kali_claw-0.5.5a1-py3-none-any.whl` built and install-verified in a clean venv
+- Wheel SHA-256: `e7ac54b946a4f41285ea5340f0e1355ccd7a32fbcedd18dcfdd0389ea506534c`
 
 This document remains the authoritative contract for v0.5.5-alpha Web UI scope and acceptance.
 

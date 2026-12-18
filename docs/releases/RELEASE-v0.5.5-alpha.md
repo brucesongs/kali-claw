@@ -253,9 +253,29 @@ Every delivered update must update `VERSION`, `pyproject.toml`, and `src/kali_cl
 
 | Task package | Scope | Status |
 |---|---|---|
-| P1 | Web backend API for asset graph, coverage, untrusted evidence view, and anchoring | Pending integration |
-| P2 | Web frontend pages and bilingual controls | Pending integration |
-| P3 | End-to-end acceptance and full-stage regression | Pending integration |
+| P1 | Web backend API for asset graph, coverage, untrusted evidence view, and anchoring | Complete |
+| P2 | Web frontend pages and bilingual controls | Complete |
+| P3 | End-to-end acceptance and full-stage regression | Complete |
+
+Observed:
+
+```text
+Ran 320 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+Checks: 48/48 passed
+Web v0.5.5 acceptance: PASS
+```
+
+Wheel:
+
+```text
+kali_claw-0.5.5a1-py3-none-any.whl
+SHA-256: e7ac54b946a4f41285ea5340f0e1355ccd7a32fbcedd18dcfdd0389ea506534c
+```
 | P4 | Version and delivery documentation | Complete |
 
 Domain-layer and CLI foundation already present in the current code baseline:

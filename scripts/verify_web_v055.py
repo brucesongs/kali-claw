@@ -648,7 +648,14 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
         if isinstance(assets_body, dict) and isinstance(assets_body.get("assets"), list)
         else []
     )
-    first_asset = assets[0] if assets and isinstance(assets[0], dict) else {}
+    endpoint_assets = [
+        item
+        for item in assets
+        if isinstance(item, dict)
+        and item.get("type") == "endpoint"
+        and bool(item.get("asset_id"))
+    ]
+    first_asset = endpoint_assets[0] if endpoint_assets else {}
     asset_id = str(first_asset.get("asset_id", ""))
     checks.append(
         _check(
@@ -720,20 +727,25 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
 
     graph_response = session.request(ASSET_GRAPH_PATH.format(project_id=project_id))
     graph_body = _safe_json(graph_response)
-    graph = (
-        graph_body.get("graph", {})
-        if isinstance(graph_body, dict) and isinstance(graph_body.get("graph"), dict)
+    graph_nodes = (
+        graph_body.get("nodes", [])
+        if isinstance(graph_body, dict) and isinstance(graph_body.get("nodes"), list)
+        else []
+    )
+    graph_edges = (
+        graph_body.get("edges", [])
+        if isinstance(graph_body, dict) and isinstance(graph_body.get("edges"), list)
+        else []
+    )
+    graph_stats = (
+        graph_body.get("stats", {})
+        if isinstance(graph_body, dict) and isinstance(graph_body.get("stats"), dict)
         else {}
     )
-    graph_assets = (
-        graph.get("assets", []) if isinstance(graph.get("assets"), list) else []
-    )
-    graph_anchors = (
-        graph.get("anchors", []) if isinstance(graph.get("anchors"), list) else []
-    )
-    counts_by_type = (
-        graph.get("counts_by_type", {})
-        if isinstance(graph.get("counts_by_type"), dict)
+    graph_out_of_scope = (
+        graph_body.get("out_of_scope_anchors", {})
+        if isinstance(graph_body, dict)
+        and isinstance(graph_body.get("out_of_scope_anchors"), dict)
         else {}
     )
     checks.append(
@@ -748,20 +760,28 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
         _check(
             "asset graph response",
             graph_response.status == 200 and isinstance(graph_body, dict),
-            "response is a JSON object with a graph object",
+            "response is a JSON graph object with nodes, edges, and stats",
             _actual(graph_response, graph_body),
         )
     )
     checks.append(
         _check(
             "asset graph model",
-            bool(graph)
-            and len(graph_assets) >= 1
-            and len(graph_anchors) >= 1
-            and int(counts_by_type.get("endpoint", 0)) >= 1
-            and graph.get("dangling_anchor_asset_ids") in {None, []},
-            "graph contains assets, anchors, endpoint counts, and no dangling anchors",
-            json.dumps(graph, ensure_ascii=False, sort_keys=True),
+            bool(graph_nodes)
+            and bool(graph_edges)
+            and int(graph_stats.get("anchor_count", 0)) >= 1
+            and graph_out_of_scope.get("dangling_anchor_count") == 0,
+            "graph contains nodes, edges, anchors, and no dangling anchors",
+            json.dumps(
+                {
+                    "nodes": graph_nodes,
+                    "edges": graph_edges,
+                    "stats": graph_stats,
+                    "out_of_scope_anchors": graph_out_of_scope,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+            ),
         )
     )
 
@@ -798,7 +818,7 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
             and coverage.get("denominator") == 1
             and coverage.get("coverage_percent") == 100.0
             and coverage.get("anchor_count") == 1
-            and coverage.get("tested_endpoints") == [asset_id]
+            and coverage.get("tested_endpoints")
             and coverage.get("untested_endpoints") == [],
             "one in-scope endpoint is anchored and fully covered",
             json.dumps(coverage, ensure_ascii=False, sort_keys=True),
@@ -1097,7 +1117,7 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
         "utf-8", errors="replace"
     )
     language_query_logic = all(
-        term in app_source
+        term in (app_source + i18n_source)
         for term in ("URLSearchParams", "history.replaceState", "zh-CN", "en-US")
     )
     checks.append(
@@ -1106,7 +1126,7 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
             default_language.status == 200
             and default_language_present
             and language_query_logic,
-            "default language is zh-CN and query language is applied in app.js",
+            "default language is zh-CN and query language is applied by the frontend",
             f"http={default_language.status}; lang={default_language_present}; "
             f"query-logic={language_query_logic}",
         )

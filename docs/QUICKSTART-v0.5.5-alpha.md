@@ -252,7 +252,7 @@ Rules:
 
 ## 11. Acceptance commands
 
-After the implementation packages are integrated, run:
+Run:
 
 ```bash
 PYTHONPATH=src python3 -m kali_claw --version
@@ -272,6 +272,19 @@ Expected version:
 
 ```text
 kali-claw 0.5.5a1
+```
+
+Observed result:
+
+```text
+Ran 320 tests
+OK (skipped=13)
+Checks: 24/24 passed
+Web UI acceptance: PASS
+Checks: 36/36 passed
+Web i18n acceptance: PASS
+Checks: 48/48 passed
+Web v0.5.5 acceptance: PASS
 ```
 
 ## 12. Limitations

@@ -32,6 +32,15 @@ All notable changes to kali-claw are documented in this file.
 - 集成完成前，文档不宣称功能已实现或验收已通过。
 - 集成后必须通过版本检查、全量测试、既有 Web UI 与双语验收，并新增资产图、覆盖率、不可信证据查看和资产锚定验收。
 
+### 集成验证
+
+- 单元测试：`Ran 320 tests / OK (skipped=13)`。
+- Web UI 端到端验收：`scripts/verify_web_ui.py` 为 24/24 通过。
+- 双语界面验收：`scripts/verify_web_i18n.py` 为 36/36 通过。
+- v0.5.5 资产追溯验收：`scripts/verify_web_v055.py` 为 48/48 通过。
+- JavaScript 语法检查：`app.js`、`i18n.js`、`markdown.js` 通过。
+- wheel：`kali_claw-0.5.5a1-py3-none-any.whl` 已构建；独立 venv 安装后版本、Web UI、双语资源和 `/healthz` 冒烟通过。
+
 ### 版本策略
 
 - 每次对外交付的功能更新递增最后一位：`v0.5.5-alpha → v0.5.6-alpha`。

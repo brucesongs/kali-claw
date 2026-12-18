@@ -120,7 +120,7 @@ class WebAPITests(unittest.TestCase):
         health = self.request("GET", "/api/health")
         self.assertEqual(health.status, 200)
         self.assertEqual(health.json()["status"], "ok")
-        self.assertEqual(health.json()["version"], "v0.5.4-alpha")
+        self.assertEqual(health.json()["version"], "v0.5.5-alpha")
         self.assertIsNone(health.headers.get("Access-Control-Allow-Origin"))
 
         index = self.request("GET", "/")

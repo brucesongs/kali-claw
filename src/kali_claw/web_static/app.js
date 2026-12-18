@@ -6,12 +6,12 @@
   const API_PROJECT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}`;
   const API_STATUS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/status`;
   const API_SCOPE_CHECK = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/scope-check`;
-  const API_ASSET_GRAPH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/asset-graph`;
-  const API_COVERAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/coverage`;
+  const API_ASSET_GRAPH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/graph`;
+  const API_COVERAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/coverage`;
   const API_POLICY = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/policy`;
   const API_EVIDENCE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/evidence`;
   const API_EVIDENCE_DETAIL = (projectId, evidenceId) => `/api/projects/${encodeURIComponent(projectId)}/evidence/${encodeURIComponent(evidenceId)}`;
-  const API_ASSET_ANCHORS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/asset-anchors`;
+  const API_ASSET_ANCHORS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/anchor`;
   const API_ARTIFACTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/artifacts`;
   const API_ARTIFACT_BATCH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/artifacts/batch`;
   const API_FINDINGS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/findings`;
