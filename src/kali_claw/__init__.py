@@ -1,3 +1,3 @@
 """kali-claw full-cycle penetration testing workbench."""
 
-__version__ = "0.5.5a1"
+__version__ = "0.5.6a1"

@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.5.6-alpha (2026-12-19) — 覆盖率任务与证据失败闭环 🧭
+
+### 新增能力契约
+
+- 新增 **Coverage Tasks 页面契约**：针对尚未覆盖的 in-scope endpoint 创建、查看和更新 append-only 任务；任务必须引用计算资产图中的真实 `asset_id`，重复 endpoint 不允许生成第二个任务，状态更新必须追加历史而不是改写历史。
+- 新增 **覆盖率任务 API 契约**：`POST /api/projects/{id}/coverage/tasks`、`GET /api/projects/{id}/coverage/tasks`、`POST /api/projects/{id}/coverage/tasks/status`；未知资产、非法状态转换和重复 endpoint 必须 fail closed。
+- 新增 **Evidence Failure 页面契约**：当 evidence ID 不存在、原始输出文件缺失或 SHA-256 不匹配时，返回经过净化的错误信息，不返回 `framed_output`、不返回 `boundary_nonce`，前端只使用纯文本渲染失败信息。
+- 新增 **v0.5.6 验收契约**：新增 `scripts/verify_web_v056.py`，覆盖任务创建/列表/状态、未知资产、非法状态、重复 endpoint、证据成功读取、未知 ID、篡改输出、无 framed output、双语页面与本地静态资源。
+
+### 安全与边界
+
+- 不绕过授权、scope、本地 session、CSRF、sandbox、人工审批、append-only、SHA-256 校验或不可信输出加框。
+- Coverage Tasks 只引用计算资产图中的资产，不允许手工发明资产。
+- Coverage Tasks 是流程辅助，不等于测试完成，也不改变覆盖率分母。
+- Evidence Failure 响应不返回任何原始输出，避免把攻击者控制的文本交给前端。
+- 前端失败信息只允许 `textContent` 或等价纯文本路径，禁止 `innerHTML` / `insertAdjacentHTML`。
+- 浏览器不执行 raw shell，不直接连接目标，不存储 secret。
+
+### 文档与版本
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 与 `src/kali_claw/web.py` 的 `WEB_VERSION_TARGET` 统一升级为 `0.5.6a1` / `v0.5.6-alpha`。
+- 新增 [QUICKSTART-v0.5.6-alpha](docs/QUICKSTART-v0.5.6-alpha.md)。
+- 新增 [USER-GUIDE-v0.5.6-alpha](docs/USER-GUIDE-v0.5.6-alpha.md)。
+- 新增 [RELEASE-v0.5.6-alpha](docs/releases/RELEASE-v0.5.6-alpha.md)。
+- 更新 [README](README.md)、[产品文档索引](docs/product/README.md)、[WEB-UI-STATUS](docs/product/WEB-UI-STATUS.md) 与发布索引。
+
+### 状态与验收
+
+- **状态**：文档与版本契约完成；Web backend、frontend 与验收任务包待集成。
+- **当前验证**：`kali-claw --version` 为 `0.5.6a1`；既有 `verify_web_v055.py` 为 48/48 通过；新增 `verify_web_v056.py` 为 22/39 通过，17 项失败均为待集成的任务 API、页面与双语键。
+- **验收**：集成后必须通过全量单元测试、既有 v0.5.5 验收、双语验收和新增 `scripts/verify_web_v056.py`。
+- **限制**：本版本文档不宣称功能已实现；在集成完成前，不得对外宣称 Coverage Tasks 或 Evidence Failure 页面已经可用。
+
 All notable changes to kali-claw are documented in this file.
 
 ## v0.5.5-alpha (2026-12-18) — Web UI 证据与资产可追溯闭环 🧭

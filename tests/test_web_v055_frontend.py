@@ -1,4 +1,4 @@
-"""Static acceptance checks for the v0.5.5-alpha Web UI frontend."""
+"""Static acceptance checks for the v0.5.6-alpha Web UI frontend."""
 
 from __future__ import annotations
 

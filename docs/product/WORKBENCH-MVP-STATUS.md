@@ -1,12 +1,12 @@
 # 全流程工作台实施状态
 
-> 更新日期：2026-12-18
+> 更新日期：2026-12-19
 
 ## 0. 当前版本
 
-当前目标版本：`v0.5.5-alpha` / Python package version `0.5.5a1`。
+当前目标版本：`v0.5.6-alpha` / Python package version `0.5.6a1`。
 
-Web UI v0.5.5-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位，例如 `v0.5.5-alpha → v0.5.6-alpha`。
+v0.5.6-alpha 目标是补齐**覆盖率任务闭环**和**证据失败闭环**：针对尚未覆盖的 in-scope endpoint 创建 append-only 任务，并让未知或篡改的 evidence 读取以净化错误 fail closed。当前状态为文档与版本契约完成，Web backend、frontend 与验收任务包待集成。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
 
 ## 0.0. v0.5.5-alpha 目标与状态
 

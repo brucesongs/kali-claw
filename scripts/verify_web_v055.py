@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""End-to-end acceptance checks for kali-claw Web UI v0.5.5-alpha.
+"""End-to-end acceptance checks for kali-claw Web UI v0.5.6-alpha.
 
-This verifier deliberately tests the complete v0.5.5-alpha Web product
+This verifier deliberately tests the complete v0.5.6-alpha Web product
 contract.  It starts the real local workbench, uses only Python's standard
 library HTTP client, and never contacts an external target or model provider.
 If any asset, evidence-detail, untrusted-output, frontend, i18n, or safety
 contract is missing, the corresponding checks fail closed instead of being
 silently downgraded.
 
-Required v0.5.5-alpha contract:
+Required v0.5.6-alpha contract:
 
-* Version metadata is ``0.5.5a1`` / ``v0.5.5-alpha``.
+* Version metadata is ``0.5.6a1`` / ``v0.5.6-alpha``.
 * ``GET /api/projects/{id}/assets`` lists computed assets.
 * ``GET /api/projects/{id}/assets/graph`` exports the graph.
 * ``GET /api/projects/{id}/assets/coverage`` reports endpoint coverage.
@@ -46,8 +46,8 @@ from typing import Any, Sequence
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ROOT / "src"
 HOST = "127.0.0.1"
-EXPECTED_PACKAGE_VERSION = "0.5.5a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.5-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.6a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.6-alpha"
 ASSETS_PATH = "/api/projects/{project_id}/assets"
 ASSET_GRAPH_PATH = "/api/projects/{project_id}/assets/graph"
 ASSET_COVERAGE_PATH = "/api/projects/{project_id}/assets/coverage"
@@ -351,7 +351,7 @@ def _project_payload(name: str, output: str) -> dict[str, Any]:
         "client": "Local Acceptance",
         "target_type": "web",
         "scope": ["example.test"],
-        "authorization_content": "local deterministic authorization for v0.5.5 acceptance\n",
+        "authorization_content": "local deterministic authorization for v0.5.6 acceptance\n",
         "start_time": (now - timedelta(days=1)).isoformat(),
         "end_time": (now + timedelta(days=365)).isoformat(),
         "emergency_contact": "local operator",
@@ -366,7 +366,7 @@ def _artifact_content(destination: str) -> bytes:
             json.dumps(
                 {
                     "destination": destination,
-                    "source": "v0.5.5 acceptance",
+                    "source": "v0.5.6 acceptance",
                     "limitations": ["deterministic test fixture"],
                 },
                 indent=2,
@@ -375,7 +375,7 @@ def _artifact_content(destination: str) -> bytes:
             + "\n"
         ).encode("utf-8")
     return (
-        f"# v0.5.5 acceptance artifact: {destination}\n\nLocal deterministic data.\n"
+        f"# v0.5.6 acceptance artifact: {destination}\n\nLocal deterministic data.\n"
         f"\nUntrusted fixture payload:\n{FORGED_MARKER_TEXT}\n"
     ).encode("utf-8")
 
@@ -426,7 +426,7 @@ def _submit_artifact(
 def _seed_asset_fixture(project_root: Path, output: str) -> dict[str, Any] | None:
     """Seed one deterministic in-scope endpoint through the product CLI.
 
-    The v0.5.5 Web contract is read/list/graph/coverage/anchor, not a second
+    The v0.5.6 Web contract is read/list/graph/coverage/anchor, not a second
     observation-ingestion API.  This local CLI fixture therefore prepares real
     project state without inventing an unauthorized Web write path.
     """
@@ -611,7 +611,7 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
         )
     )
 
-    # The v0.5.5 Web scope intentionally does not add a second observation
+    # The v0.5.6 Web scope intentionally does not add a second observation
     # ingestion API.  Seed real project state with the existing product CLI.
     fixture = _seed_asset_fixture(project_root, output)
     checks.append(
@@ -690,7 +690,7 @@ def _run_acceptance(port: int, project_root: Path) -> list[CheckResult]:
         "asset_id": asset_id,
         "record_type": "evidence",
         "record_id": evidence_id,
-        "note": "v0.5.5 acceptance anchor",
+        "note": "v0.5.6 acceptance anchor",
     }
     anchor_response = session.request(
         ASSET_ANCHOR_PATH.format(project_id=project_id),
@@ -1219,7 +1219,7 @@ def _print_results(checks: list[CheckResult]) -> int:
     passed = sum(item.passed for item in checks)
     total = len(checks)
     print(f"Checks: {passed}/{total} passed")
-    print(f"Web v0.5.5 acceptance: {'PASS' if passed == total else 'FAIL'}")
+    print(f"Web v0.5.6 acceptance: {'PASS' if passed == total else 'FAIL'}")
     return 0 if passed == total else 1
 
 
@@ -1238,20 +1238,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         port = _free_loopback_port()
         if port is None:
             reason = (
-                "Web v0.5.5 implementation unavailable: loopback bind is not permitted"
+                "Web v0.5.6 implementation unavailable: loopback bind is not permitted"
             )
             return _print_results(_available_checks(reason))
         process = _start_web_server(project_root, port)
         try:
             health = _wait_for_health(process, port, args.startup_timeout)
             if health is None or health.status != 200:
-                reason = "Web v0.5.5 implementation unavailable: server did not become healthy"
+                reason = "Web v0.5.6 implementation unavailable: server did not become healthy"
                 return _print_results(_available_checks(reason))
             try:
                 checks = _run_acceptance(port, project_root)
             except Exception as exc:
                 reason = (
-                    "Web v0.5.5 implementation unavailable: acceptance run aborted "
+                    "Web v0.5.6 implementation unavailable: acceptance run aborted "
                     f"({type(exc).__name__}: {exc})"
                 )
                 checks = _available_checks(reason)

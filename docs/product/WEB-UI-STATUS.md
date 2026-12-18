@@ -1,10 +1,72 @@
-# Web UI Workbench v0.5.5-alpha Status
+# Web UI Workbench Status
 
+> Current target: **v0.5.6-alpha** / Python package version `0.5.6a1`.
 > Status: **documentation and version contract complete; implementation packages pending integration**.
-> Release target: **v0.5.5-alpha** / Python package version `0.5.5a1`.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-This document defines the v0.5.5-alpha Web UI scope, page and API contract, security boundary, acceptance requirements, and implementation status. It extends the integrated v0.5.4-alpha baseline with the computed asset graph, endpoint coverage, untrusted evidence viewer, and asset anchoring contracts.
+## 0. v0.5.6-alpha target and status
+
+v0.5.6-alpha extends the integrated v0.5.5-alpha browser workbench with two focused workflow closures:
+
+1. **Coverage Tasks** — create, list, and update append-only tasks for uncovered in-scope endpoints.
+2. **Evidence Failure boundary** — return sanitized, fail-closed errors for unknown or tampered evidence reads.
+
+Target API:
+
+- `POST /api/projects/{project_id}/coverage/tasks`
+- `GET /api/projects/{project_id}/coverage/tasks`
+- `POST /api/projects/{project_id}/coverage/tasks/status`
+- `GET /api/projects/{project_id}/evidence/{evidence_id}`
+
+The current branch does not yet integrate these new endpoints or pages. The detailed v0.5.5-alpha sections below describe the current implemented baseline; the v0.5.6 target contract is defined in this section and in [RELEASE-v0.5.6-alpha](../releases/RELEASE-v0.5.6-alpha.md).
+
+## 0.1. v0.5.6-alpha target scope
+
+- **Coverage Tasks page**:
+  - select one uncovered in-scope endpoint;
+  - create an append-only task with `asset_id`, `reason`, and `action`;
+  - list tasks and status history;
+  - update status, for example `open` → `in_progress`;
+  - reject unknown assets, duplicate endpoint tasks, and invalid transitions.
+- **Evidence Failure page**:
+  - show a sanitized error for unknown evidence IDs;
+  - show a sanitized error for missing raw output or SHA-256 mismatch;
+  - never return `framed_output` or `boundary_nonce` on failure;
+  - render the failure with text only.
+- **Bilingual contract**:
+  - new UI text must exist in both `zh-CN` and `en-US`;
+  - language remains URL-based and must not use browser storage.
+
+## 0.2. v0.5.6-alpha acceptance
+
+After integration, the following must pass in addition to the v0.5.5 acceptance set:
+
+```bash
+PYTHONPATH=src python3 scripts/verify_web_v056.py
+```
+
+Required outcomes:
+
+1. Coverage reports expose uncovered in-scope endpoints.
+2. Coverage task creation rejects unknown assets.
+3. Coverage task creation rejects duplicate endpoints.
+4. Coverage task status updates append history.
+5. Coverage task status updates reject invalid transitions.
+6. Evidence unknown-ID failure returns a sanitized error.
+7. Evidence tampered-output failure returns a sanitized error.
+8. Evidence failure responses omit `framed_output` and `boundary_nonce`.
+9. Evidence failure rendering is text-only.
+10. New UI text exists in both `zh-CN` and `en-US`.
+
+Current observed status on this branch:
+
+```text
+kali-claw 0.5.6a1
+verify_web_v055.py: 48/48 passed
+verify_web_v056.py: 22/39 passed
+```
+
+The 17 failing v0.5.6 checks are expected pending-integration items; they must not be reported as completed features.
 
 ## 1. Product objective
 

@@ -1,0 +1,169 @@
+# kali-claw v0.5.6-alpha Quickstart
+
+> Status: **documentation and version contract complete; implementation packages pending integration**.
+> Release target: **v0.5.6-alpha** / Python package version `0.5.6a1`.
+> Primary user: one authorized penetration testing engineer on one local machine.
+
+This quickstart describes the **target** v0.5.6-alpha browser workflow. The current branch already contains the v0.5.5-alpha baseline; the v0.5.6-alpha backend, frontend, and acceptance packages are still being integrated. Do not treat the new endpoints or pages below as already implemented until the acceptance script passes.
+
+## 1. Prerequisites
+
+- macOS or Linux
+- Python 3.11 or newer
+- A local `kali-claw` source checkout or installed package
+- An explicit project workspace root
+- Authorization for every target you import
+
+v0.5.6-alpha does **not** require:
+
+- a remote model account
+- a public network listener
+- a database server
+- a container runtime
+
+## 2. Verify the version
+
+```bash
+PYTHONPATH=src python3 -m kali_claw --version
+```
+
+Expected after integration:
+
+```text
+kali-claw 0.5.6a1
+```
+
+## 3. Start the local Web workbench
+
+```bash
+PYTHONPATH=src python3 -m kali_claw web serve \
+  --host 127.0.0.1 \
+  --port 8765 \
+  --root ./projects
+```
+
+Open:
+
+```text
+http://127.0.0.1:8765/?lang=zh-CN
+http://127.0.0.1:8765/?lang=en-US
+```
+
+The service remains local and single-user. It must not be exposed to a network interface other than loopback.
+
+## 4. Use the existing v0.5.5 baseline
+
+Before exercising the v0.5.6 target workflow, use the existing v0.5.5 pages to:
+
+1. create an authorized project;
+2. import asset observations;
+3. inspect the computed asset graph;
+4. inspect endpoint coverage;
+5. add evidence or findings;
+6. read one evidence record through the untrusted-output boundary.
+
+The existing CLI and browser paths remain unchanged.
+
+## 5. Target: create a coverage task
+
+Open **Coverage Tasks**.
+
+1. Select the project.
+2. Choose one uncovered in-scope endpoint from the computed coverage model.
+3. Enter:
+   - `asset_id`
+   - `reason`
+   - `action`
+4. Submit the task.
+
+Target API:
+
+```text
+POST /api/projects/{project_id}/coverage/tasks
+```
+
+The task must:
+
+- reference an existing computed asset;
+- start in the `open` state;
+- be append-only;
+- reject an unknown asset;
+- reject a duplicate task for the same endpoint.
+
+## 6. Target: update task status
+
+Open **Coverage Tasks**.
+
+1. Select the task.
+2. Choose a supported status transition, for example `in_progress`.
+3. Optional: add a note.
+4. Submit the status update.
+
+Target API:
+
+```text
+POST /api/projects/{project_id}/coverage/tasks/status
+```
+
+The update must:
+
+- append a history entry;
+- preserve earlier states;
+- reject unsupported transitions such as `deleted`.
+
+## 7. Target: handle evidence read failures
+
+Open **Evidence Failure**.
+
+Use this page when an evidence read fails because:
+
+- the evidence ID is unknown;
+- the raw output file is missing;
+- the SHA-256 does not match the index.
+
+Target behavior:
+
+- the request still requires a local session;
+- the response returns a sanitized error;
+- the response must **not** return `framed_output` or `boundary_nonce`;
+- the frontend renders the failure with text only, never HTML injection.
+
+## 8. Acceptance commands
+
+After implementation integration, run:
+
+```bash
+PYTHONPATH=src python3 -m kali_claw --version
+PYTHONPATH=src python3 -m unittest discover -s tests
+PYTHONPATH=src python3 scripts/verify_web_ui.py
+PYTHONPATH=src python3 scripts/verify_web_i18n.py
+PYTHONPATH=src python3 scripts/verify_web_v053.py
+PYTHONPATH=src python3 scripts/verify_web_v054.py
+PYTHONPATH=src python3 scripts/verify_web_v055.py
+PYTHONPATH=src python3 scripts/verify_web_v056.py
+PYTHONPATH=src python3 scripts/verify_asset_graph.py
+PYTHONPATH=src python3 scripts/verify_evidence_show.py
+PYTHONPATH=src python3 scripts/verify_fake_model_multistage.py
+PYTHONPATH=src python3 scripts/verify_fake_model_fullstage.py
+```
+
+Expected version:
+
+```text
+kali-claw 0.5.6a1
+```
+
+## 9. Limitations
+
+- The new Coverage Tasks and Evidence Failure contracts are **not yet integrated** on this branch.
+- The CLI equivalents for coverage tasks are not part of the v0.5.6-alpha target.
+- Coverage tasks are a workflow aid, not proof that an endpoint is tested.
+- Evidence failure messages remain local and must not leak absolute paths.
+- The Web UI remains local and single-user.
+
+## 10. Documentation
+
+- [User Guide](USER-GUIDE-v0.5.6-alpha.md)
+- [Release Note](releases/RELEASE-v0.5.6-alpha.md)
+- [Web UI Status](product/WEB-UI-STATUS.md)
+- [Product Documentation](product/README.md)
