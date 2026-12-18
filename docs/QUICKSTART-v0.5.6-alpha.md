@@ -1,10 +1,10 @@
 # kali-claw v0.5.6-alpha Quickstart
 
-> Status: **documentation and version contract complete; implementation packages pending integration**.
+> Status: **documentation, version, and acceptance contract complete; backend and frontend pending integration**.
 > Release target: **v0.5.6-alpha** / Python package version `0.5.6a1`.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-This quickstart describes the **target** v0.5.6-alpha browser workflow. The current branch already contains the v0.5.5-alpha baseline; the v0.5.6-alpha backend, frontend, and acceptance packages are still being integrated. Do not treat the new endpoints or pages below as already implemented until the acceptance script passes.
+This quickstart describes the **target** v0.5.6-alpha browser workflow. The current branch already contains the v0.5.5-alpha baseline; the v0.5.6-alpha backend and frontend packages are still being integrated; the acceptance contract is present but not yet green. Do not treat the new endpoints or pages below as already implemented until the acceptance script passes.
 
 ## 1. Prerequisites
 

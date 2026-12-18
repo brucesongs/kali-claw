@@ -1,7 +1,7 @@
 # Web UI Workbench Status
 
 > Current target: **v0.5.6-alpha** / Python package version `0.5.6a1`.
-> Status: **documentation and version contract complete; implementation packages pending integration**.
+> Status: **documentation, version, and acceptance contract complete; backend and frontend pending integration**.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
 ## 0. v0.5.6-alpha target and status

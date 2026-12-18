@@ -6,7 +6,7 @@
 
 当前目标版本：`v0.5.6-alpha` / Python package version `0.5.6a1`。
 
-v0.5.6-alpha 目标是补齐**覆盖率任务闭环**和**证据失败闭环**：针对尚未覆盖的 in-scope endpoint 创建 append-only 任务，并让未知或篡改的 evidence 读取以净化错误 fail closed。当前状态为文档与版本契约完成，Web backend、frontend 与验收任务包待集成。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
+v0.5.6-alpha 目标是补齐**覆盖率任务闭环**和**证据失败闭环**：针对尚未覆盖的 in-scope endpoint 创建 append-only 任务，并让未知或篡改的 evidence 读取以净化错误 fail closed。当前状态为文档、版本与验收契约完成，Web backend 与 frontend 任务包待集成；验收契约已在分支中，但尚未全绿。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
 
 ## 0.0. v0.5.5-alpha 目标与状态
 

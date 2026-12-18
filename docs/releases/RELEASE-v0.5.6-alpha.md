@@ -3,7 +3,7 @@
 - Release target: **v0.5.6-alpha**
 - Python package version: **0.5.6a1**
 - Date: **2026-12-19**
-- Status: **documentation and version contract complete; implementation packages pending integration**
+- Status: **documentation, version, and acceptance contract complete; backend and frontend pending integration**
 - Primary user: one authorized penetration testing engineer on one local machine
 
 ## 1. Release objective
@@ -171,7 +171,7 @@ Every delivered update must update `VERSION`, `pyproject.toml`, and `src/kali_cl
 |---|---|---|
 | P1 | Web backend API for coverage tasks and evidence failure responses | Pending integration |
 | P2 | Web frontend pages and bilingual controls | Pending integration |
-| P3 | End-to-end acceptance and regression checks | Pending integration |
+| P3 | End-to-end acceptance and regression checks | Contract complete; not yet green |
 | P4 | Version and delivery documentation | Complete |
 
 Observed on the current documentation branch:

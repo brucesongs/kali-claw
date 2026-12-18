@@ -28,7 +28,7 @@
 
 ### 状态与验收
 
-- **状态**：文档与版本契约完成；Web backend、frontend 与验收任务包待集成。
+- **状态**：文档、版本与验收契约完成；Web backend 与 frontend 任务包待集成；验收契约已在分支中，但尚未全绿。
 - **当前验证**：`kali-claw --version` 为 `0.5.6a1`；既有 `verify_web_v055.py` 为 48/48 通过；新增 `verify_web_v056.py` 为 22/39 通过，17 项失败均为待集成的任务 API、页面与双语键。
 - **验收**：集成后必须通过全量单元测试、既有 v0.5.5 验收、双语验收和新增 `scripts/verify_web_v056.py`。
 - **限制**：本版本文档不宣称功能已实现；在集成完成前，不得对外宣称 Coverage Tasks 或 Evidence Failure 页面已经可用。
