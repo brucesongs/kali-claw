@@ -1,12 +1,35 @@
 # 全流程工作台实施状态
 
-> 更新日期：2026-12-13
+> 更新日期：2026-12-18
 
 ## 0. 当前版本
 
-当前目标版本：`v0.5.2-alpha` / Python package version `0.5.2a1`。
+当前目标版本：`v0.5.5-alpha` / Python package version `0.5.5a1`。
 
-Web UI v0.5.1-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位，例如 `v0.5.1-alpha → v0.5.2-alpha`。
+Web UI v0.5.5-alpha 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。自 v0.5.1-alpha 起，每次对外交付的功能更新递增最后一位，例如 `v0.5.5-alpha → v0.5.6-alpha`。
+
+## 0.0. v0.5.5-alpha 目标与状态
+
+v0.5.5-alpha 在 v0.5.4-alpha 的交付闭环之上，补齐“证据与资产可追溯”这一层：
+
+1. **资产图页面**：查看由原始观测计算出的确定性资产层级，而不是人工拼写的资产树。
+2. **覆盖率页面**：用 evidence / finding 锚点统计 in-scope endpoint 覆盖率，跑过工具不等于已测试。
+3. **不可信证据查看页面**：读取单条证据前先重算 SHA-256，再把原始输出加框为不可信数据。
+4. **资产锚定**：在写入 evidence / finding 时或事后通过 append-only 锚点日志绑定资产。
+
+当前状态：
+
+- **P4 版本与交付文档**：本任务包已完成。
+- **P1 Web backend、P2 Web frontend、P3 端到端验收**：并行任务包待集成；集成完成前不宣称浏览器页面已实现或验收已通过。
+- **领域层与 CLI 基础**：`assets.py`、`evidence.py`、`untrusted.py` 与 `asset / evidence show` 命令已在当前代码基线中存在，可作为 Web UI 的唯一领域入口。
+
+安全边界：
+
+- 不绕过授权、scope、CSRF、sandbox、人工审批、append-only、SHA-256 校验和不可信输出加框。
+- 浏览器不执行 raw shell，不直接连接目标，不存储 secret。
+- 资产、覆盖率、证据与锚点状态不写入 `localStorage` 或 `sessionStorage`。
+- 不可信证据页面必须用 `textContent` 或等价纯文本路径渲染，禁止 `innerHTML`。
+- 所有写操作继续走既有领域层，不创建第二套执行路径。
 
 ## 0.1. v0.5.0-alpha 发布状态
 

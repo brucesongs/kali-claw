@@ -2,6 +2,41 @@
 
 All notable changes to kali-claw are documented in this file.
 
+## v0.5.5-alpha (2026-12-18) — Web UI 证据与资产可追溯闭环 🧭
+
+### 新增能力契约
+
+- 新增 **资产图页面契约**：在浏览器中查看由原始观测计算出的确定性资产层级，覆盖 root domain、subdomain、IP、service、app 和 endpoint；用户不能手工发明资产树，观测日志与资产图均为 append-only。
+- 新增 **覆盖率页面契约**：以“有 evidence / finding 锚点的 in-scope endpoint / in-scope endpoint”作为覆盖率口径；跑过工具不等于已测试，页面同时暴露 untested endpoints、dangling anchors 和 anchored out-of-scope assets。
+- 新增 **不可信证据查看页面契约**：读取单条证据前先重算 SHA-256，再用每次读取独立生成的 128-bit nonce 把原始输出加框为不可信数据；伪造的边界标记会被中和，未知 evidence、文件缺失或 hash 不匹配一律 fail closed。
+- 新增 **资产锚定契约**：`evidence add` 和 `finding add` 可在写入时绑定已存在的资产，`asset anchor` 可事后追加锚点；锚点日志 append-only，未知资产、空资产 ID 和范围外资产都有明确语义。
+
+### 安全与边界
+
+- 不绕过授权、scope、CSRF、sandbox、人工审批、append-only、SHA-256 校验或不可信输出加框。
+- 浏览器不执行 raw shell，不直接连接目标，不存储 secret。
+- 所有写操作继续走既有领域层，不创建第二套执行路径。
+- 不可信原始输出始终是数据，不是指令。
+
+### 文档与版本
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 统一为 `0.5.5a1`。
+- 新增 [QUICKSTART-v0.5.5-alpha](docs/QUICKSTART-v0.5.5-alpha.md)。
+- 新增 [USER-GUIDE-v0.5.5-alpha](docs/USER-GUIDE-v0.5.5-alpha.md)。
+- 新增 [RELEASE-v0.5.5-alpha](docs/releases/RELEASE-v0.5.5-alpha.md)。
+- 更新 [README](README.md)、[产品文档索引](docs/product/README.md)、[WEB-UI-STATUS](docs/product/WEB-UI-STATUS.md) 与发布索引。
+
+### 状态与验收
+
+- 本任务包完成版本与交付文档；Web backend、frontend 与验收任务包在并行分支中实现和集成。
+- 集成完成前，文档不宣称功能已实现或验收已通过。
+- 集成后必须通过版本检查、全量测试、既有 Web UI 与双语验收，并新增资产图、覆盖率、不可信证据查看和资产锚定验收。
+
+### 版本策略
+
+- 每次对外交付的功能更新递增最后一位：`v0.5.5-alpha → v0.5.6-alpha`。
+- Python package version 同步使用 `a1` 后缀：`0.5.5a1 → 0.5.6a1`。
+
 ## v0.5.4-alpha (2026-12-14) — Web UI 批量交付闭环与全阶段验证 📦
 
 ### 新增能力契约
