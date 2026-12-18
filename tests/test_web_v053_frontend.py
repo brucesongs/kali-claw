@@ -39,6 +39,7 @@ class WebV053FrontendTests(unittest.TestCase):
             "scope",
             "asset-graph",
             "coverage",
+            "coverage-tasks",
             "policy",
             "evidence",
             "evidence-detail",

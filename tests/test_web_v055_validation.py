@@ -39,15 +39,15 @@ class VerifyWebV055Tests(unittest.TestCase):
             timeout=30,
         )
 
-        self.assertIn("Web v0.5.5 acceptance: ", completed.stdout)
+        self.assertIn("Web v0.5.6 acceptance: ", completed.stdout)
         self.assertRegex(completed.stdout, r"Checks: \d+/48 passed")
         if completed.returncode == 0:
-            self.assertIn("Web v0.5.5 acceptance: PASS", completed.stdout)
+            self.assertIn("Web v0.5.6 acceptance: PASS", completed.stdout)
             self.assertNotIn("[FAIL]", completed.stdout)
         else:
-            self.assertIn("Web v0.5.5 acceptance: FAIL", completed.stdout)
+            self.assertIn("Web v0.5.6 acceptance: FAIL", completed.stdout)
             self.assertIn("[FAIL] ", completed.stdout)
-            self.assertNotIn("Web v0.5.5 acceptance: PASS", completed.stdout)
+            self.assertNotIn("Web v0.5.6 acceptance: PASS", completed.stdout)
 
     def test_unavailable_implementation_never_reports_pass(self):
         module = _load_script("verify_web_v055_unavailable")
@@ -67,8 +67,8 @@ class VerifyWebV055Tests(unittest.TestCase):
 
     def test_v055_api_contract_is_explicit(self):
         module = _load_script("verify_web_v055_contract")
-        self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.5a1")
-        self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.5-alpha")
+        self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.6a1")
+        self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.6-alpha")
         self.assertEqual(module.ASSETS_PATH, "/api/projects/{project_id}/assets")
         self.assertEqual(
             module.ASSET_GRAPH_PATH,

@@ -34,7 +34,7 @@ from .agents import AGENT_ADAPTERS
 from .assets import AssetGraph
 from .artifacts import ArtifactSubmitResult, submit_artifact
 from .coverage_tasks import CoverageTaskStore
-from .evidence import EvidenceStore
+from .evidence import EvidenceError, EvidenceStore
 from .findings import FindingRegistry
 from .project import init_project, load_project, remove_empty_project, slugify
 from .report import generate_report
@@ -56,7 +56,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.5-alpha"
+WEB_VERSION_TARGET = "v0.5.6-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -448,6 +448,21 @@ class WebServer:
                 project = self._project_path(project_id)
                 coverage = AssetGraph(project).coverage()
                 return 200, {"project_id": project_id, "coverage": coverage}, None
+            if action == "coverage/tasks":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                result = CoverageTaskStore(project).list_tasks()
+                return (
+                    200,
+                    {
+                        "project_id": project_id,
+                        "tasks": result["tasks"],
+                        "stats": result["stats"],
+                        "coverage": result["coverage"],
+                    },
+                    None,
+                )
             if action == "assets/coverage/tasks":
                 if self._session_from_cookie(headers.get("Cookie")) is None:
                     raise _HTTPError(401, "Web workbench session is required")
@@ -579,6 +594,47 @@ class WebServer:
         if not action:
             raise WebError("unknown endpoint")
         project = self._project_path(project_id)
+
+        if action == "coverage/tasks":
+            with self._project_write_lock(project):
+                result = CoverageTaskStore(project).create_task(
+                    asset_id=_string(payload, "asset_id"),
+                    reason=_string(payload, "reason", required=False) or None,
+                    action=_string(payload, "action", required=False) or None,
+                    operator="web-operator",
+                )
+            status = 201 if result["created"] else 200
+            return (
+                status,
+                {
+                    "project_id": project_id,
+                    "task": result["task"],
+                    "created": result["created"],
+                    "coverage": result["coverage"],
+                },
+            )
+
+        if action == "coverage/tasks/status":
+            reason = _string(payload, "reason", required=False) or _string(
+                payload, "note", required=False
+            )
+            with self._project_write_lock(project):
+                result = CoverageTaskStore(project).update_status(
+                    task_id=_string(payload, "task_id"),
+                    status=_string(payload, "status"),
+                    reason=reason or None,
+                    evidence_id=_string(payload, "evidence_id", required=False) or None,
+                    finding_id=_string(payload, "finding_id", required=False) or None,
+                    operator="web-operator",
+                )
+            return (
+                200,
+                {
+                    "project_id": project_id,
+                    "task": result["task"],
+                    "updated": result["updated"],
+                },
+            )
 
         if action == "assets/coverage/tasks":
             with self._project_write_lock(project):
@@ -1549,7 +1605,13 @@ class WebServer:
     def _evidence_detail(
         self, project_id: str, project: Path, evidence_id: str
     ) -> dict[str, Any]:
-        result = EvidenceStore(project).show(evidence_id)
+        try:
+            result = EvidenceStore(project).show(evidence_id)
+        except EvidenceError as exc:
+            message = str(exc)
+            if "not found" in message.lower():
+                raise _HTTPError(404, message) from exc
+            raise WebError(message) from exc
         return {
             "project_id": project_id,
             "evidence_id": evidence_id,

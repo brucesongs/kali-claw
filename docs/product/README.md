@@ -6,7 +6,10 @@
 
 | 文档 | 内容 |
 |---|---|
-| [../USER-GUIDE-v0.5.5-alpha.md](../USER-GUIDE-v0.5.5-alpha.md) | v0.5.5-alpha 资产图、覆盖率、不可信证据查看与资产锚定使用手册 |
+| [../USER-GUIDE-v0.5.6-alpha.md](../USER-GUIDE-v0.5.6-alpha.md) | v0.5.6-alpha 覆盖率任务与证据失败闭环使用手册 |
+| [../QUICKSTART-v0.5.6-alpha.md](../QUICKSTART-v0.5.6-alpha.md) | v0.5.6-alpha 端到端快速开始 |
+| [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.6-alpha 覆盖率任务与证据失败闭环状态 |
+| [../releases/RELEASE-v0.5.6-alpha.md](../releases/RELEASE-v0.5.6-alpha.md) | v0.5.6-alpha 发布说明 |
 | [../QUICKSTART-v0.5.5-alpha.md](../QUICKSTART-v0.5.5-alpha.md) | v0.5.5-alpha 端到端快速开始 |
 | [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.5-alpha Web UI 范围、页面/API、安全边界与验收契约 |
 | [../releases/RELEASE-v0.5.5-alpha.md](../releases/RELEASE-v0.5.5-alpha.md) | v0.5.5-alpha 发布说明 |

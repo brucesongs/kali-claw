@@ -72,7 +72,9 @@ class EvidenceStore:
     def _load_index(self, *, required: bool = False) -> dict[str, Any]:
         if not self.index_path.exists():
             if required:
-                raise EvidenceError(f"evidence index is missing: {self.index_path}")
+                raise EvidenceError(
+                    "evidence index is missing: evidence/evidence-index.json"
+                )
             return {
                 "schema_version": SCHEMA_VERSION,
                 "project_id": self.project["project_id"],

@@ -1,4 +1,4 @@
-"""Static acceptance checks for the v0.5.5-alpha Web UI frontend."""
+"""Static acceptance checks for the v0.5.6-alpha Web UI frontend."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class WebV055FrontendTests(unittest.TestCase):
         self.assertIsNotNone(match, "MESSAGES dictionary should be extractable")
         return json.loads(match.group(1))
 
-    def test_sixteen_pages_preserve_the_existing_workflow(self) -> None:
+    def test_seventeen_pages_preserve_the_existing_workflow(self) -> None:
         expected = [
             "dashboard",
             "project-overview",
@@ -39,6 +39,7 @@ class WebV055FrontendTests(unittest.TestCase):
             "scope",
             "asset-graph",
             "coverage",
+            "coverage-tasks",
             "policy",
             "evidence",
             "evidence-detail",

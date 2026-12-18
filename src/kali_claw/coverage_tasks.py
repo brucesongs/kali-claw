@@ -137,6 +137,7 @@ class CoverageTaskStore:
         result: list[dict[str, Any]] = []
         for task in self.document["tasks"]:
             history = events_by_task.get(str(task.get("task_id")), [])
+            history = [dict(event, status=event.get("to_status")) for event in history]
             current = dict(task)
             if history:
                 latest = history[-1]
@@ -148,6 +149,105 @@ class CoverageTaskStore:
             )
             result.append(current)
         return sorted(result, key=lambda item: str(item.get("asset_id")))
+
+    def create_task(
+        self,
+        *,
+        asset_id: str,
+        reason: str | None = None,
+        action: str | None = None,
+        operator: str = "web-operator",
+    ) -> dict[str, Any]:
+        """Create one append-only task for a specific uncovered endpoint."""
+
+        asset_id = asset_id.strip()
+        coverage = AssetGraph(self.project_path).coverage()
+        gap = next(
+            (
+                item
+                for item in coverage.get("untested_endpoints", [])
+                if str(item.get("asset_id")) == asset_id
+            ),
+            None,
+        )
+        if gap is None:
+            assets = AssetGraph(self.project_path).view()
+            asset = next(
+                (item for item in assets if str(item.get("asset_id")) == asset_id),
+                None,
+            )
+            if asset is None:
+                raise CoverageTaskError(f"coverage task asset not found: {asset_id}")
+            if not bool(asset.get("in_scope")):
+                raise CoverageTaskError(
+                    f"coverage task asset is out of scope: {asset_id}"
+                )
+            raise CoverageTaskError(
+                f"coverage task asset is already covered: {asset_id}"
+            )
+
+        task_id = task_id_for(str(self.project["project_id"]), asset_id)
+        existing = next(
+            (
+                task
+                for task in self.document["tasks"]
+                if str(task.get("task_id")) == task_id
+            ),
+            None,
+        )
+        current = None
+        if existing:
+            current = next(
+                item
+                for item in self._current_tasks()
+                if str(item.get("task_id")) == task_id
+            )
+        if current is not None:
+            return {"task": current, "created": False, "coverage": coverage}
+
+        timestamp = utc_now()
+        normalized_reason = (
+            reason.strip()
+            if isinstance(reason, str) and reason.strip()
+            else "uncovered in-scope endpoint"
+        )
+        normalized_action = (
+            action.strip()
+            if isinstance(action, str) and action.strip()
+            else RECOMMENDED_ACTION
+        )
+        task = {
+            "task_id": task_id,
+            "asset_id": asset_id,
+            "value": str(gap.get("value", "")),
+            "reason": normalized_reason,
+            "action": normalized_action,
+            "recommended_action": normalized_action,
+            "required_evidence_type": REQUIRED_EVIDENCE_TYPE,
+            "status": "open",
+            "source": "operator",
+            "created_at": timestamp,
+            "updated_at": timestamp,
+        }
+        self.document["tasks"].append(task)
+        self.document["events"].append(
+            {
+                "event_id": self._next_event_id(),
+                "task_id": task_id,
+                "from_status": None,
+                "to_status": "open",
+                "reason": normalized_reason,
+                "changed_at": timestamp,
+                "operator": operator,
+            }
+        )
+        self.document["updated_at"] = timestamp
+        self._save()
+
+        current = next(
+            item for item in self._current_tasks() if str(item.get("task_id")) == task_id
+        )
+        return {"task": current, "created": True, "coverage": coverage}
 
     def generate_tasks(self, *, operator: str = "web-operator") -> dict[str, Any]:
         """Create one deterministic task for every uncovered in-scope endpoint."""

@@ -8,6 +8,8 @@
   const API_SCOPE_CHECK = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/scope-check`;
   const API_ASSET_GRAPH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/graph`;
   const API_COVERAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/coverage`;
+  const API_COVERAGE_TASKS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/coverage/tasks`;
+  const API_COVERAGE_TASK_STATUS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/coverage/tasks/status`;
   const API_POLICY = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/policy`;
   const API_EVIDENCE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/evidence`;
   const API_EVIDENCE_DETAIL = (projectId, evidenceId) => `/api/projects/${encodeURIComponent(projectId)}/evidence/${encodeURIComponent(evidenceId)}`;
@@ -62,6 +64,7 @@
     findings: [],
     assetGraph: null,
     assetCoverage: null,
+    coverageTasks: [],
     evidenceDetail: null,
     evidenceDetailError: null,
     policy: null,
@@ -405,6 +408,7 @@
           assetId: String(item.asset_id ?? item.assetId ?? item.asset ?? "—"),
           endpoint: String(item.endpoint ?? item.value ?? item.target ?? "—"),
           status: String(item.status ?? item.state ?? "—"),
+          reason: String(item.reason ?? item.note ?? "—"),
           action: String(
             item.recommended_action ?? item.recommendedAction ?? item.suggested_action ?? item.suggestedAction ?? item.action ?? "—",
           ),
@@ -866,7 +870,6 @@
     const nonce = qs("#evidence-detail-nonce");
     const integrity = qs("#evidence-detail-integrity");
     const readStatus = qs("#evidence-detail-read-status");
-    const readError = qs("#evidence-detail-error");
     metadata.replaceChildren();
     const detail = state.evidenceDetail;
     if (!detail) {
@@ -880,10 +883,10 @@
       setPill(integrity, t("d.notLoaded"), "warning");
       if (state.evidenceDetailError) {
         setPill(readStatus, t("d.evidenceReadFailed"), "danger");
-        readError.textContent = state.evidenceDetailError.message || t("d.evidenceReadUnknownFailure");
+        renderEvidenceFailure(state.evidenceDetailError.message);
       } else {
         setPill(readStatus, t("d.notLoaded"), "warning");
-        readError.textContent = t("d.evidenceReadNoFailure");
+        renderEvidenceFailure("");
       }
       return;
     }
@@ -913,13 +916,20 @@
     if (detail.failure) {
       setPill(readStatus, t("d.evidenceReadFailed"), "danger");
       const reason = evidenceFailureReason(detail.failure.code);
-      readError.textContent = reason && detail.failure.detail
+      const message = reason && detail.failure.detail
         ? t("d.evidenceFailureWithDetail", { reason, detail: detail.failure.detail })
         : reason || detail.failure.detail || t("d.evidenceReadUnknownFailure");
+      renderEvidenceFailure(message);
     } else {
       setPill(readStatus, t("d.evidenceReadSuccess"), "success");
-      readError.textContent = t("d.evidenceReadNoFailure");
+      renderEvidenceFailure("");
     }
+  }
+
+  function renderEvidenceFailure(message) {
+    const element = qs("#evidence-failure-result");
+    if (!element) return;
+    element.textContent = message || t("d.evidenceReadNoFailure");
   }
 
   function normalizePolicy(payload) {
@@ -1019,16 +1029,124 @@
     renderCoverage();
     if (!state.selectedProjectId) {
       state.assetCoverage = null;
+      state.coverageTasks = [];
       renderCoverage();
+      renderCoverageTasks();
       return;
     }
     try {
       state.assetCoverage = normalizeAssetCoverage(await apiFetch(API_COVERAGE(state.selectedProjectId)));
+      state.coverageTasks = normalizeRemediationTasks(
+        await apiFetch(API_COVERAGE_TASKS(state.selectedProjectId)),
+      );
       renderCoverage();
+      renderCoverageTasks();
     } catch (error) {
       state.assetCoverage = null;
+      state.coverageTasks = [];
       renderCoverage();
+      renderCoverageTasks();
       message("error", error.message);
+    }
+  }
+
+  function renderCoverageTasks() {
+    const body = qs("#coverage-task-table-body");
+    const count = qs("#coverage-task-count");
+    const project = qs("#coverage-tasks-project");
+    setPill(project, state.selectedProjectId || t("d.noProject"), state.selectedProjectId ? "success" : "warning");
+    body.replaceChildren();
+    const tasks = state.coverageTasks || [];
+    for (const task of tasks) {
+      const row = document.createElement("tr");
+      for (const value of [task.taskId, task.assetId, task.endpoint, task.status, task.reason, task.action]) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value || "—");
+        row.append(cell);
+      }
+      body.append(row);
+    }
+    if (!tasks.length) {
+      emptyRow(body, 6, t("d.noCoverageRemediationTasks"));
+    }
+    setPill(count, t("d.coverageRemediationTaskCount", { count: tasks.length }), tasks.length ? "warning" : "success");
+  }
+
+  async function submitCoverageTask(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const result = qs("#coverage-task-result");
+    if (!state.selectedProjectId) {
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    const assetId = formValue(form, "asset_id");
+    const reason = formValue(form, "reason");
+    const action = formValue(form, "action");
+    if (!assetId) {
+      result.textContent = t("d.assetAnchorFieldsRequired");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    try {
+      setFormBusy(form, true);
+      const payload = { asset_id: assetId };
+      if (reason) payload.reason = reason;
+      if (action) payload.action = action;
+      const response = await apiFetch(API_COVERAGE_TASKS(state.selectedProjectId), {
+        method: "POST",
+        body: payload,
+      });
+      const created = Boolean(response?.created);
+      const taskId = String(response?.task?.task_id ?? response?.task?.id ?? "");
+      result.textContent = created
+        ? t("d.coverageTaskCreated", { id: taskId })
+        : t("d.coverageTaskAlreadyExists", { id: taskId });
+      result.className = "result-box scope-pass";
+      await loadCoverage();
+    } catch (error) {
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+    } finally {
+      setFormBusy(form, false);
+    }
+  }
+
+  async function submitCoverageTaskStatus(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const result = qs("#coverage-task-status-result");
+    if (!state.selectedProjectId) {
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    const taskId = formValue(form, "task_id");
+    const status = formValue(form, "status");
+    const note = formValue(form, "note");
+    if (!taskId || !status) {
+      result.textContent = t("d.assetAnchorFieldsRequired");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    try {
+      setFormBusy(form, true);
+      const payload = { task_id: taskId, status };
+      if (note) payload.note = note;
+      const response = await apiFetch(API_COVERAGE_TASK_STATUS(state.selectedProjectId), {
+        method: "POST",
+        body: payload,
+      });
+      const updatedStatus = String(response?.task?.status ?? status);
+      result.textContent = t("d.coverageTaskStatusUpdated", { status: updatedStatus });
+      result.className = "result-box scope-pass";
+      await loadCoverage();
+    } catch (error) {
+      result.textContent = `${t("d.rejected")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+    } finally {
+      setFormBusy(form, false);
     }
   }
 
@@ -1749,6 +1867,9 @@
     if (name === "coverage") {
       loadCoverage().catch((error) => message("error", error.message));
     }
+    if (name === "coverage-tasks") {
+      loadCoverage().catch((error) => message("error", error.message));
+    }
     if (name === "evidence-detail") {
       loadEvidenceDetail().catch((error) => message("error", error.message));
     }
@@ -2321,6 +2442,8 @@
     qs("#create-project-form").addEventListener("submit", submitProject);
     qs("#scope-check-form").addEventListener("submit", submitScopeCheck);
     qs("#asset-anchor-form").addEventListener("submit", submitAssetAnchor);
+    qs("#coverage-task-form").addEventListener("submit", submitCoverageTask);
+    qs("#coverage-task-status-form").addEventListener("submit", submitCoverageTaskStatus);
     qs("#evidence-detail-form").addEventListener("submit", submitEvidenceDetail);
     qs("#artifact-form").addEventListener("submit", submitArtifact);
     qs("#artifact-upload-form").addEventListener("submit", submitArtifactUpload);
@@ -2339,6 +2462,9 @@
       loadAssetGraph().catch((error) => message("error", error.message));
     });
     qs("#refresh-coverage").addEventListener("click", () => {
+      loadCoverage().catch((error) => message("error", error.message));
+    });
+    qs("#refresh-coverage-tasks").addEventListener("click", () => {
       loadCoverage().catch((error) => message("error", error.message));
     });
     qs("#asset-anchor-record-type").addEventListener("change", () => {
@@ -2368,6 +2494,7 @@
       renderFindings();
       renderAssetGraph();
       renderCoverage();
+      renderCoverageTasks();
       renderEvidenceDetail();
       renderPolicy();
       renderRetests();

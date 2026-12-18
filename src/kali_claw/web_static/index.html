@@ -31,6 +31,7 @@
 <button class="nav-link" data-i18n="s.scope" data-view="scope" type="button"></button>
 <button class="nav-link" data-i18n="s.asset-graph" data-view="asset-graph" type="button"></button>
 <button class="nav-link" data-i18n="s.coverage" data-view="coverage" type="button"></button>
+<button class="nav-link" data-i18n="s.coverage-tasks" data-view="coverage-tasks" type="button"></button>
 <button class="nav-link" data-i18n="s.policy" data-view="policy" type="button"></button>
 <button class="nav-link" data-i18n="s.evidence" data-view="evidence" type="button"></button>
 <button class="nav-link" data-i18n="s.evidence-detail" data-view="evidence-detail" type="button"></button>
@@ -242,16 +243,57 @@
 <ul class="scope-list" id="coverage-suggestions"><li class="empty-state" data-i18n="s.no-coverage-suggestion"></li></ul>
 </section>
 </div>
+</section>
+<section aria-labelledby="coverage-tasks-title" class="app-view is-hidden" id="view-coverage-tasks">
+<div class="view-header">
+<div>
+<h2 data-i18n="s.coverage-tasks" id="coverage-tasks-title"></h2>
+<p data-i18n="s.create-and-track-remediation-tasks-for-uncovered-endpoints"></p>
+</div>
+<span class="status-pill" data-i18n="s.no-project" id="coverage-tasks-project"></span>
+</div>
 <div class="panel-grid">
 <section class="panel">
 <div class="panel-toolbar">
-<h3 data-i18n="s.coverage-remediation-tasks"></h3>
-<span class="status-pill" data-i18n="s.not-started" id="coverage-remediation-count"></span>
+<h3 data-i18n="s.create-coverage-task"></h3>
+<span class="status-pill" data-i18n="s.not-started" id="coverage-task-count"></span>
+</div>
+<form autocomplete="off" id="coverage-task-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.asset-id"></span><input data-i18n-placeholder="s.endpoint-https-example-com-login" id="coverage-task-asset-id" maxlength="200" name="asset_id" required=""/></label>
+<label><span data-i18n="s.reason"></span><input data-i18n-placeholder="s.uncovered-in-scope-endpoint" id="coverage-task-reason" maxlength="200" name="reason"/></label>
+<label><span data-i18n="s.action"></span><input data-i18n-placeholder="s.run-a-scoped-verification-and-bind-evidence" id="coverage-task-action" maxlength="200" name="action"/></label>
+</div>
+<button class="primary-button" data-i18n="s.create-task" type="submit"></button>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-coverage-task-result" data-i18n-once="true" id="coverage-task-result"></div>
+</section>
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.update-coverage-task-status"></h3>
+<span class="status-pill" data-i18n="s.not-started" id="coverage-task-status"></span>
+</div>
+<form autocomplete="off" id="coverage-task-status-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.task-id"></span><input data-i18n-placeholder="s.ct-0001" id="coverage-task-status-id" maxlength="64" name="task_id" required=""/></label>
+<label><span data-i18n="s.status"></span><select id="coverage-task-status-value" name="status" required=""><option value="in_progress" data-i18n="s.in-progress"></option><option value="blocked" data-i18n="s.blocked"></option><option value="completed" data-i18n="s.completed"></option><option value="cancelled" data-i18n="s.cancelled"></option></select></label>
+<label><span data-i18n="s.note"></span><input data-i18n-placeholder="s.operator-started-the-scoped-remediation" id="coverage-task-status-note" maxlength="200" name="note"/></label>
+</div>
+<button class="primary-button" data-i18n="s.update-status" type="submit"></button>
+</form>
+<div aria-live="polite" class="result-box" data-i18n="s.no-coverage-task-status-result" data-i18n-once="true" id="coverage-task-status-result"></div>
+</section>
+</div>
+<div class="panel-grid">
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.coverage-task-list"></h3>
+<button class="secondary-button" data-i18n="s.refresh-coverage-tasks" id="refresh-coverage-tasks" type="button"></button>
 </div>
 <div class="table-wrap">
 <table>
-<thead><tr><th data-i18n="s.task-id"></th><th data-i18n="s.asset-id"></th><th data-i18n="s.endpoint"></th><th data-i18n="s.status"></th><th data-i18n="s.recommended-action"></th><th data-i18n="s.required-evidence-type"></th></tr></thead>
-<tbody id="coverage-remediation-table-body"><tr><td class="empty-cell" colspan="6" data-i18n="s.no-coverage-remediation-tasks"></td></tr></tbody>
+<thead><tr><th data-i18n="s.task-id"></th><th data-i18n="s.asset-id"></th><th data-i18n="s.endpoint"></th><th data-i18n="s.status"></th><th data-i18n="s.reason"></th><th data-i18n="s.action"></th></tr></thead>
+<tbody id="coverage-task-table-body"><tr><td class="empty-cell" colspan="6" data-i18n="s.no-coverage-remediation-tasks"></td></tr></tbody>
 </table>
 </div>
 <p class="muted" data-i18n="s.coverage-remediation-tasks-are-derived-from-authorized-coverage-gaps"></p>
@@ -316,7 +358,7 @@
 <h3 data-i18n="s.evidence-read-status"></h3>
 <span class="status-pill" data-i18n="s.not-loaded" id="evidence-detail-read-status"></span>
 </div>
-<p class="empty-state" id="evidence-detail-error"></p>
+<p class="empty-state" id="evidence-failure-result"></p>
 </section>
 </section>
 <section class="panel">
