@@ -242,6 +242,21 @@
 <ul class="scope-list" id="coverage-suggestions"><li class="empty-state" data-i18n="s.no-coverage-suggestion"></li></ul>
 </section>
 </div>
+<div class="panel-grid">
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.coverage-remediation-tasks"></h3>
+<span class="status-pill" data-i18n="s.not-started" id="coverage-remediation-count"></span>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th data-i18n="s.task-id"></th><th data-i18n="s.asset-id"></th><th data-i18n="s.endpoint"></th><th data-i18n="s.status"></th><th data-i18n="s.recommended-action"></th><th data-i18n="s.required-evidence-type"></th></tr></thead>
+<tbody id="coverage-remediation-table-body"><tr><td class="empty-cell" colspan="6" data-i18n="s.no-coverage-remediation-tasks"></td></tr></tbody>
+</table>
+</div>
+<p class="muted" data-i18n="s.coverage-remediation-tasks-are-derived-from-authorized-coverage-gaps"></p>
+</section>
+</div>
 </section>
 <section aria-labelledby="policy-title" class="app-view is-hidden" id="view-policy">
 <div class="view-header">
@@ -296,6 +311,13 @@
 </div>
 </form>
 <dl class="definition-grid" id="evidence-detail-metadata"><div class="empty-state" data-i18n="s.no-evidence-selected"></div></dl>
+<section class="panel">
+<div class="panel-toolbar">
+<h3 data-i18n="s.evidence-read-status"></h3>
+<span class="status-pill" data-i18n="s.not-loaded" id="evidence-detail-read-status"></span>
+</div>
+<p class="empty-state" id="evidence-detail-error"></p>
+</section>
 </section>
 <section class="panel">
 <div class="panel-toolbar">

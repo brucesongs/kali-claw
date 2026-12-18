@@ -41,6 +41,17 @@
   const t = i18n.t.bind(i18n);
   const backendError = i18n.backendError.bind(i18n);
   const TERMINAL_JOB_STATES = new Set(["complete", "completed", "success", "failed", "error", "cancelled", "canceled"]);
+  const EVIDENCE_FAILURE_REASONS = new Map([
+    ["index_missing", "d.evidenceFailureIndexMissing"],
+    ["evidence_index_missing", "d.evidenceFailureIndexMissing"],
+    ["hash_mismatch", "d.evidenceFailureHashMismatch"],
+    ["raw_output_missing", "d.evidenceFailureRawMissing"],
+    ["raw_file_missing", "d.evidenceFailureRawMissing"],
+    ["raw_missing", "d.evidenceFailureRawMissing"],
+    ["nonce_invalid", "d.evidenceFailureNonceInvalid"],
+    ["invalid_nonce", "d.evidenceFailureNonceInvalid"],
+    ["nonce_mismatch", "d.evidenceFailureNonceInvalid"],
+  ]);
 
   const state = {
     csrfToken: null,
@@ -52,6 +63,7 @@
     assetGraph: null,
     assetCoverage: null,
     evidenceDetail: null,
+    evidenceDetailError: null,
     policy: null,
     retests: [],
     reports: [],
@@ -363,17 +375,85 @@
       anchorCount: document.anchor_count ?? 0,
       anchoredOutOfScopeAssetIds: normalizeRecords(document, ["anchored_out_of_scope_asset_ids", "anchoredOutOfScopeAssetIds"]).map((item) => String(item)),
       danglingAnchorAssetIds: normalizeRecords(document, ["dangling_anchor_asset_ids", "danglingAnchorAssetIds"]).map((item) => String(item)),
+      remediationTasks: normalizeRemediationTasks(document),
     };
+  }
+
+  function normalizeRemediationTasks(document) {
+    const tasks = normalizeRecords(document, [
+      "remediation_tasks",
+      "remediationTasks",
+      "coverage_tasks",
+      "coverageTasks",
+      "tasks",
+    ]);
+    return tasks
+      .map((task) => {
+        if (typeof task === "string") {
+          return {
+            taskId: "—",
+            assetId: task,
+            endpoint: "—",
+            status: "—",
+            action: "—",
+            requiredEvidenceType: "—",
+          };
+        }
+        const item = task && typeof task === "object" ? task : {};
+        return {
+          taskId: String(item.task_id ?? item.taskId ?? item.id ?? "—"),
+          assetId: String(item.asset_id ?? item.assetId ?? item.asset ?? "—"),
+          endpoint: String(item.endpoint ?? item.value ?? item.target ?? "—"),
+          status: String(item.status ?? item.state ?? "—"),
+          action: String(
+            item.recommended_action ?? item.recommendedAction ?? item.suggested_action ?? item.suggestedAction ?? item.action ?? "—",
+          ),
+          requiredEvidenceType: String(
+            item.required_evidence_type ??
+              item.requiredEvidenceType ??
+              item.evidence_type ??
+              item.evidenceType ??
+              "—",
+          ),
+        };
+      })
+      .filter((task) => task.assetId !== "—" || task.endpoint !== "—" || task.taskId !== "—");
+  }
+
+  function evidenceFailureReason(code) {
+    if (typeof code !== "string" || !code.trim()) return "";
+    const normalized = code.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const key = EVIDENCE_FAILURE_REASONS.get(normalized);
+    return key ? t(key) : code;
+  }
+
+  function normalizeEvidenceFailure(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    const status = String(payload.read_status ?? payload.readStatus ?? payload.status ?? "");
+    const code = String(
+      payload.failure_reason ??
+        payload.failureReason ??
+        payload.error_code ??
+        payload.errorCode ??
+        payload.error ??
+        "",
+    );
+    const detail = String(payload.failure_detail ?? payload.failureDetail ?? payload.message ?? "");
+    const failed = /fail|error|invalid|missing|mismatch/i.test(status) || Boolean(code);
+    if (!failed) return null;
+    return { status, code, detail };
   }
 
   function normalizeEvidenceDetail(payload) {
     const record = payload?.record ?? payload?.evidence ?? payload;
-    if (!record || typeof record !== "object") return null;
+    const safeRecord = record && typeof record === "object" ? record : {};
     return {
-      record,
+      record: safeRecord,
       framedOutput: String(payload?.framed_output ?? payload?.framedOutput ?? ""),
       boundaryNonce: String(payload?.boundary_nonce ?? payload?.boundaryNonce ?? ""),
       integrity: String(payload?.integrity ?? ""),
+      readStatus: String(payload?.read_status ?? payload?.readStatus ?? payload?.status ?? ""),
+      failure: normalizeEvidenceFailure(payload),
     };
   }
 
@@ -665,6 +745,8 @@
     const coverage = state.assetCoverage ?? fallbackCoverageFromGraph(state.assetGraph);
     const untestedBody = qs("#coverage-untested-table-body");
     const dimensionBody = qs("#coverage-dimension-table-body");
+    const remediationBody = qs("#coverage-remediation-table-body");
+    const remediationCount = qs("#coverage-remediation-count");
     const suggestions = qs("#coverage-suggestions");
     suggestions.replaceChildren();
     if (!coverage) {
@@ -674,6 +756,8 @@
       text(qs("#metric-coverage-untested"), 0);
       emptyRow(untestedBody, 3, t("d.noCoverage"));
       emptyRow(dimensionBody, 5, t("d.noAssetGraph"));
+      emptyRow(remediationBody, 6, t("d.noCoverageRemediationTasks"));
+      setPill(remediationCount, t("d.coverageRemediationTaskCount", { count: 0 }), "success");
       const item = document.createElement("li");
       item.textContent = t("d.coverageSuggestionNoGraph");
       suggestions.append(item);
@@ -683,6 +767,12 @@
     text(qs("#metric-coverage-denominator"), coverage.denominator);
     text(qs("#metric-coverage-numerator"), coverage.numerator);
     text(qs("#metric-coverage-untested"), coverage.untestedEndpoints.length);
+    const remediationTasks = coverage.remediationTasks || [];
+    setPill(
+      remediationCount,
+      t("d.coverageRemediationTaskCount", { count: remediationTasks.length }),
+      remediationTasks.length ? "warning" : "success",
+    );
 
     untestedBody.replaceChildren();
     for (const endpoint of coverage.untestedEndpoints) {
@@ -696,6 +786,27 @@
     }
     if (!coverage.untestedEndpoints.length) {
       emptyRow(untestedBody, 3, t("d.noUncoveredEndpoints"));
+    }
+
+    remediationBody.replaceChildren();
+    for (const task of remediationTasks) {
+      const row = document.createElement("tr");
+      for (const value of [
+        task.taskId,
+        task.assetId,
+        task.endpoint,
+        task.status,
+        task.action,
+        task.requiredEvidenceType,
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value || "—");
+        row.append(cell);
+      }
+      remediationBody.append(row);
+    }
+    if (!remediationTasks.length) {
+      emptyRow(remediationBody, 6, t("d.noCoverageRemediationTasks"));
     }
 
     dimensionBody.replaceChildren();
@@ -754,6 +865,8 @@
     const output = qs("#evidence-detail-output");
     const nonce = qs("#evidence-detail-nonce");
     const integrity = qs("#evidence-detail-integrity");
+    const readStatus = qs("#evidence-detail-read-status");
+    const readError = qs("#evidence-detail-error");
     metadata.replaceChildren();
     const detail = state.evidenceDetail;
     if (!detail) {
@@ -765,6 +878,13 @@
       output.className = "untrusted-output";
       nonce.textContent = "—";
       setPill(integrity, t("d.notLoaded"), "warning");
+      if (state.evidenceDetailError) {
+        setPill(readStatus, t("d.evidenceReadFailed"), "danger");
+        readError.textContent = state.evidenceDetailError.message || t("d.evidenceReadUnknownFailure");
+      } else {
+        setPill(readStatus, t("d.notLoaded"), "warning");
+        readError.textContent = t("d.evidenceReadNoFailure");
+      }
       return;
     }
     const record = detail.record;
@@ -790,6 +910,16 @@
     nonce.textContent = detail.boundaryNonce || "—";
     const verified = detail.integrity === "verified";
     setPill(integrity, verified ? t("d.verified") : t("d.integrityUnknown"), verified ? "success" : "warning");
+    if (detail.failure) {
+      setPill(readStatus, t("d.evidenceReadFailed"), "danger");
+      const reason = evidenceFailureReason(detail.failure.code);
+      readError.textContent = reason && detail.failure.detail
+        ? t("d.evidenceFailureWithDetail", { reason, detail: detail.failure.detail })
+        : reason || detail.failure.detail || t("d.evidenceReadUnknownFailure");
+    } else {
+      setPill(readStatus, t("d.evidenceReadSuccess"), "success");
+      readError.textContent = t("d.evidenceReadNoFailure");
+    }
   }
 
   function normalizePolicy(payload) {
@@ -904,6 +1034,7 @@
 
   async function loadEvidenceDetail(evidenceId) {
     renderEvidenceDetail();
+    state.evidenceDetailError = null;
     if (!state.selectedProjectId) {
       state.evidenceDetail = null;
       renderEvidenceDetail();
@@ -919,11 +1050,14 @@
       state.evidenceDetail = normalizeEvidenceDetail(
         await apiFetch(API_EVIDENCE_DETAIL(state.selectedProjectId, identifier)),
       );
+      state.evidenceDetailError = null;
       renderEvidenceDetail();
     } catch (error) {
       state.evidenceDetail = null;
+      const failureMessage = evidenceFailureReason(error.message) || error.message;
+      state.evidenceDetailError = { message: failureMessage };
       renderEvidenceDetail();
-      message("error", error.message);
+      message("error", failureMessage);
     }
   }
 
