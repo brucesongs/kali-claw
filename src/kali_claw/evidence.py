@@ -15,7 +15,7 @@ from .project import load_project, utc_now, write_json
 from .scope import is_target_in_scope
 from .assets import AssetGraph
 from .schemas import HIGH_RISK_STAGES, SCHEMA_VERSION, STAGE_REQUIREMENTS, validate_evidence_document
-from .untrusted import UntrustedBoundary
+from .untrusted import UntrustedBoundary, UntrustedBoundaryError
 
 from . import __version__
 
@@ -69,8 +69,10 @@ class EvidenceStore:
         self.records_dir = self.evidence_dir / "tool-runs"
         self.records_dir.mkdir(parents=True, exist_ok=True)
 
-    def _load_index(self) -> dict[str, Any]:
+    def _load_index(self, *, required: bool = False) -> dict[str, Any]:
         if not self.index_path.exists():
+            if required:
+                raise EvidenceError(f"evidence index is missing: {self.index_path}")
             return {
                 "schema_version": SCHEMA_VERSION,
                 "project_id": self.project["project_id"],
@@ -200,7 +202,7 @@ class EvidenceStore:
             )
         return candidate
 
-    def show(self, evidence_id: str) -> dict[str, Any]:
+    def show(self, evidence_id: str, *, boundary_nonce: str | None = None) -> dict[str, Any]:
         """Return one record with its raw output framed as untrusted data.
 
         The stored file is never modified: the hash is recomputed and compared
@@ -211,7 +213,18 @@ class EvidenceStore:
         identifier = evidence_id.strip()
         if not identifier:
             raise EvidenceError("evidence id is required")
-        index = self._load_index()
+        if boundary_nonce is not None:
+            try:
+                boundary = UntrustedBoundary(boundary_nonce)
+            except UntrustedBoundaryError as exc:
+                raise EvidenceError(
+                    "boundary nonce is invalid: it must be 32 lowercase hex characters "
+                    "from new_nonce()"
+                ) from exc
+        else:
+            boundary = UntrustedBoundary.new()
+
+        index = self._load_index(required=True)
         record = next(
             (
                 item
@@ -222,10 +235,22 @@ class EvidenceStore:
         )
         if record is None:
             raise EvidenceError(f"evidence record not found: {identifier}")
-        raw_path = self.project_path / str(record["raw_output_path"])
+        raw_relative = record.get("raw_output_path")
+        if not isinstance(raw_relative, str) or not raw_relative.strip():
+            raise EvidenceError(f"raw output path is missing for {identifier}")
+        raw_path = self.project_path / raw_relative
+        try:
+            raw_path.resolve().relative_to(self.project_path.resolve())
+        except ValueError as exc:
+            raise EvidenceError(
+                f"raw output path must stay inside the project directory: {raw_relative}"
+            ) from exc
         if not raw_path.is_file():
-            raise EvidenceError(f"raw output file is missing: {record['raw_output_path']}")
-        digest = file_sha256(raw_path)
+            raise EvidenceError(f"raw output file is missing: {raw_relative}")
+        try:
+            digest = file_sha256(raw_path)
+        except OSError as exc:
+            raise EvidenceError(f"raw output file cannot be read: {raw_relative}") from exc
         if digest != str(record.get("hash")):
             raise EvidenceError(
                 f"raw output hash mismatch for {identifier}: "

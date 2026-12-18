@@ -33,6 +33,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from .agents import AGENT_ADAPTERS
 from .assets import AssetGraph
 from .artifacts import ArtifactSubmitResult, submit_artifact
+from .coverage_tasks import CoverageTaskStore
 from .evidence import EvidenceStore
 from .findings import FindingRegistry
 from .project import init_project, load_project, remove_empty_project, slugify
@@ -447,6 +448,21 @@ class WebServer:
                 project = self._project_path(project_id)
                 coverage = AssetGraph(project).coverage()
                 return 200, {"project_id": project_id, "coverage": coverage}, None
+            if action == "assets/coverage/tasks":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                result = CoverageTaskStore(project).list_tasks()
+                return (
+                    200,
+                    {
+                        "project_id": project_id,
+                        "coverage_tasks": result["tasks"],
+                        "stats": result["stats"],
+                        "coverage": result["coverage"],
+                    },
+                    None,
+                )
             if action.startswith("evidence/"):
                 if self._session_from_cookie(headers.get("Cookie")) is None:
                     raise _HTTPError(401, "Web workbench session is required")
@@ -563,6 +579,40 @@ class WebServer:
         if not action:
             raise WebError("unknown endpoint")
         project = self._project_path(project_id)
+
+        if action == "assets/coverage/tasks":
+            with self._project_write_lock(project):
+                result = CoverageTaskStore(project).generate_tasks(operator="web-operator")
+            status = 201 if result["created_count"] else 200
+            return (
+                status,
+                {
+                    "project_id": project_id,
+                    "coverage_tasks": result["tasks"],
+                    "created_task_ids": result["created_task_ids"],
+                    "created_count": result["created_count"],
+                    "coverage": result["coverage"],
+                },
+            )
+
+        if action == "assets/coverage/tasks/status":
+            with self._project_write_lock(project):
+                result = CoverageTaskStore(project).update_status(
+                    task_id=_string(payload, "task_id"),
+                    status=_string(payload, "status"),
+                    reason=_string(payload, "reason", required=False) or None,
+                    evidence_id=_string(payload, "evidence_id", required=False) or None,
+                    finding_id=_string(payload, "finding_id", required=False) or None,
+                    operator="web-operator",
+                )
+            return (
+                200,
+                {
+                    "project_id": project_id,
+                    "coverage_task": result["task"],
+                    "updated": result["updated"],
+                },
+            )
 
         if action in {"scope/check", "scope-check"}:
             target = _string(payload, "target")
