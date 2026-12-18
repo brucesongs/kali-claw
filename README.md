@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.4-alpha** (2026-12-14) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、批量 artifact 上传、完整报告列表、单个报告下载、ZIP 报告下载和全阶段 fake model 验证契约**。详见 [RELEASE-v0.5.4-alpha.md](docs/releases/RELEASE-v0.5.4-alpha.md)。
+> **Current Version**: **v0.5.5-alpha** (2026-12-18) — **Web UI 工作台 Alpha：本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、批量 artifact 上传、完整报告列表、单个报告下载、ZIP 报告下载、全阶段 fake model 验证，以及新增的计算资产图、端点覆盖率、不可信证据查看和资产锚定契约**。详见 [RELEASE-v0.5.5-alpha.md](docs/releases/RELEASE-v0.5.5-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批和 append-only 约束。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据或报告正文。v0.5.4-alpha 已完成批量上传、报告列表、单个下载、ZIP 下载和全阶段 fake model 验收。使用手册见 [USER-GUIDE-v0.5.4-alpha.md](docs/USER-GUIDE-v0.5.4-alpha.md)，快速开始见 [QUICKSTART-v0.5.4-alpha.md](docs/QUICKSTART-v0.5.4-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。v0.5.5-alpha 的文档与版本契约已完成；资产图、覆盖率、不可信证据查看和资产锚定的 Web UI 实现任务包正在并行集成。使用手册见 [USER-GUIDE-v0.5.5-alpha.md](docs/USER-GUIDE-v0.5.5-alpha.md)，快速开始见 [QUICKSTART-v0.5.5-alpha.md](docs/QUICKSTART-v0.5.5-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,24 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.5-alpha
+
+v0.5.5-alpha keeps the local single-user, bilingual Web workbench and extends evidence and asset traceability:
+
+- **Computed asset graph page** — view the deterministic asset hierarchy computed from raw observations, not a manually invented asset tree.
+- **Endpoint coverage page** — inspect in-scope endpoint coverage, tested and untested endpoints, dangling anchors, and out-of-scope anchored assets.
+- **Untrusted evidence viewer page** — read one evidence record only after SHA-256 verification, with the raw output framed as untrusted data using a fresh per-read nonce.
+- **Asset anchoring** — bind evidence or findings to computed assets at write time or through an append-only anchor log; running a tool alone never counts as tested.
+
+Open:
+
+```text
+http://127.0.0.1:8765/?lang=zh-CN
+http://127.0.0.1:8765/?lang=en-US
+```
+
+See [QUICKSTART-v0.5.5-alpha.md](docs/QUICKSTART-v0.5.5-alpha.md), [USER-GUIDE-v0.5.5-alpha.md](docs/USER-GUIDE-v0.5.5-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.4-alpha
 
