@@ -6,6 +6,9 @@
 
 | 文档 | 内容 |
 |---|---|
+| [../USER-GUIDE-v0.5.7-alpha.md](../USER-GUIDE-v0.5.7-alpha.md) | v0.5.7-alpha 侧边栏与人文化 Web UI 使用手册 |
+| [../QUICKSTART-v0.5.7-alpha.md](../QUICKSTART-v0.5.7-alpha.md) | v0.5.7-alpha 端到端快速开始 |
+| [../releases/RELEASE-v0.5.7-alpha.md](../releases/RELEASE-v0.5.7-alpha.md) | v0.5.7-alpha 发布说明 |
 | [../USER-GUIDE-v0.5.6-alpha.md](../USER-GUIDE-v0.5.6-alpha.md) | v0.5.6-alpha 覆盖率任务与证据失败闭环使用手册 |
 | [../QUICKSTART-v0.5.6-alpha.md](../QUICKSTART-v0.5.6-alpha.md) | v0.5.6-alpha 端到端快速开始 |
 | [WEB-UI-STATUS.md](WEB-UI-STATUS.md) | v0.5.6-alpha 覆盖率任务与证据失败闭环状态 |

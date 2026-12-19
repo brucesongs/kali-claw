@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.6-alpha** (2026-12-19) — **覆盖率任务与证据失败闭环 Alpha**。在 v0.5.5-alpha 的本机单用户浏览器工作台、loopback-only 本地服务、项目看板、阶段执行、artifact/evidence/finding/report 页面、中英文界面切换、策略查看、整改复测、批量 artifact 上传、完整报告列表、单个报告下载、ZIP 报告下载、全阶段 fake model 验证、计算资产图、端点覆盖率、不可信证据查看和资产锚定契约之上，新增 Coverage Tasks 和 Evidence Failure 两条闭环。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.6-alpha.md](docs/releases/RELEASE-v0.5.6-alpha.md)。
+> **Current Version**: **v0.5.7-alpha** (2026-12-19) — **人文化 Web UI Alpha**。在 v0.5.6-alpha 的 Coverage Tasks、Evidence Failure、本机单用户工作台和全流程闭环之上，新增侧边栏导航、去掉授权文档粘贴、改为本地自动生成授权记录，并调整为绿色主导的安全类配色。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.7-alpha.md](docs/releases/RELEASE-v0.5.7-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.6-alpha.md](docs/USER-GUIDE-v0.5.6-alpha.md)，快速开始见 [QUICKSTART-v0.5.6-alpha.md](docs/QUICKSTART-v0.5.6-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.7-alpha.md](docs/USER-GUIDE-v0.5.7-alpha.md)，快速开始见 [QUICKSTART-v0.5.7-alpha.md](docs/QUICKSTART-v0.5.7-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,18 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.7-alpha
+
+v0.5.7-alpha makes the local single-user, bilingual Web workbench easier to operate:
+
+- **Sidebar navigation** — pages are grouped by overview, authorization, assets, evidence, reports, and execution.
+- **Simplified project creation** — the authorization-document textarea is removed; the frontend generates a local authorization record from project details.
+- **Security-first palette** — the UI uses a dark green base with green, blue, and amber accents.
+
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 341/341 and the v0.5.7 acceptance harness passes 12/12.
+
+See [QUICKSTART-v0.5.7-alpha.md](docs/QUICKSTART-v0.5.7-alpha.md), [USER-GUIDE-v0.5.7-alpha.md](docs/USER-GUIDE-v0.5.7-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.6-alpha
 

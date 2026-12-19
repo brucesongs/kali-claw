@@ -1,10 +1,34 @@
 # Web UI Workbench Status
 
-> Current target: **v0.5.6-alpha** / Python package version `0.5.6a1`.
+> Current target: **v0.5.7-alpha** / Python package version `0.5.7a1`.
 > Status: **backend, frontend, acceptance, documentation, and version complete and integrated**.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-## 0. v0.5.6-alpha target and status
+## 0. v0.5.7-alpha target and status
+
+v0.5.7-alpha makes the integrated browser workbench easier to operate:
+
+1. **Sidebar navigation** — group pages by overview, authorization, assets, evidence, reports, and execution.
+2. **Simplified project creation** — remove the authorization-document textarea and generate a local authorization record from project details.
+3. **Security-first palette** — use a dark green base with green, blue, and amber accents.
+
+The current branch integrates these UI changes and passes:
+
+- full unit tests: `Ran 341 tests / OK`
+- existing Web UI acceptance: 24/24
+- bilingual acceptance: 36/36
+- existing v0.5.5 baseline acceptance: 48/48
+- existing v0.5.6 coverage-task acceptance: 39/39
+- new v0.5.7 humanized UI acceptance: 12/12
+
+Delivery artifact:
+
+```text
+kali_claw-0.5.7a1-py3-none-any.whl
+SHA-256: e3bffabf2659ab17e570d006eb281af922dbbee33a78b961500c89a207157160
+```
+
+## 0.0. v0.5.6-alpha target and status
 
 v0.5.6-alpha extends the integrated v0.5.5-alpha browser workbench with two focused workflow closures:
 

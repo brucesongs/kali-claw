@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.5.7-alpha (2026-12-19) — 人文化 Web UI 🎨
+
+### UI 与交互
+
+- 新增侧边栏导航，页面按总览、授权、资产与覆盖、证据与产物、报告与复测、执行分组。
+- 去掉“授权文档内容”输入框；前端根据项目名称、客户、范围、时间窗和应急联系人自动生成本地授权记录。
+- Web UI 改为深绿色基调，并使用绿色、蓝色、琥珀色三组辅助色。
+- 桌面布局改为左侧固定侧边栏，主内容区自适应。
+
+### 版本与验收
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 与 `src/kali_claw/web.py` 统一升级为 `0.5.7a1` / `v0.5.7-alpha`。
+- 新增 `scripts/verify_web_v057.py`，当前 12/12 通过。
+- 新增 `tests/test_web_v057_frontend.py`，覆盖侧边栏、授权输入移除、自动授权记录、配色与本地安全约束。
+- 全量单元测试 341/341；Web UI 24/24；双语 36/36；v0.5.5 基线 48/48；v0.5.6 闭环 39/39。
+
+### 文档
+
+- 新增 `docs/QUICKSTART-v0.5.7-alpha.md`
+- 新增 `docs/USER-GUIDE-v0.5.7-alpha.md`
+- 新增 `docs/releases/RELEASE-v0.5.7-alpha.md`
+- 更新 `README.md`、产品文档索引、Web UI 状态与工作台状态。
+
 ## v0.5.6-alpha (2026-12-19) — 覆盖率任务与证据失败闭环 🧭
 
 ### 新增能力契约

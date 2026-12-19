@@ -25,23 +25,41 @@
 </div>
 </div>
 <nav class="app-nav" data-i18n-aria-label="s.workbench-pages">
+<div class="nav-group">
+<span class="nav-group-title" data-i18n="s.nav-overview"></span>
 <button class="nav-link is-active" data-i18n="s.dashboard" data-view="dashboard" type="button"></button>
 <button class="nav-link" data-i18n="s.project-overview" data-view="project-overview" type="button"></button>
 <button class="nav-link" data-i18n="s.stage-board" data-view="stage-board" type="button"></button>
+</div>
+<div class="nav-group">
+<span class="nav-group-title" data-i18n="s.nav-scope"></span>
 <button class="nav-link" data-i18n="s.scope" data-view="scope" type="button"></button>
+<button class="nav-link" data-i18n="s.policy" data-view="policy" type="button"></button>
+</div>
+<div class="nav-group">
+<span class="nav-group-title" data-i18n="s.nav-assets"></span>
 <button class="nav-link" data-i18n="s.asset-graph" data-view="asset-graph" type="button"></button>
 <button class="nav-link" data-i18n="s.coverage" data-view="coverage" type="button"></button>
 <button class="nav-link" data-i18n="s.coverage-tasks" data-view="coverage-tasks" type="button"></button>
-<button class="nav-link" data-i18n="s.policy" data-view="policy" type="button"></button>
+</div>
+<div class="nav-group">
+<span class="nav-group-title" data-i18n="s.nav-evidence"></span>
 <button class="nav-link" data-i18n="s.evidence" data-view="evidence" type="button"></button>
 <button class="nav-link" data-i18n="s.evidence-detail" data-view="evidence-detail" type="button"></button>
 <button class="nav-link" data-i18n="s.artifact" data-view="artifact" type="button"></button>
 <button class="nav-link" data-i18n="s.artifact-upload" data-view="artifact-upload" type="button"></button>
 <button class="nav-link" data-i18n="s.finding" data-view="finding" type="button"></button>
+</div>
+<div class="nav-group">
+<span class="nav-group-title" data-i18n="s.nav-report"></span>
 <button class="nav-link" data-i18n="s.remediation-retest" data-view="retests" type="button"></button>
 <button class="nav-link" data-i18n="s.report" data-view="report" type="button"></button>
 <button class="nav-link" data-i18n="s.report-download" data-view="report-download" type="button"></button>
+</div>
+<div class="nav-group">
+<span class="nav-group-title" data-i18n="s.nav-execution"></span>
 <button class="nav-link" data-i18n="s.agent-run" data-view="agent-run" type="button"></button>
+</div>
 </nav>
 </header>
 <main class="app-shell">
@@ -84,10 +102,10 @@
 </select>
 </label>
 <label><span data-i18n="s.emergency-contact"></span><input maxlength="120" name="emergency_contact" required=""/></label>
-<label class="stacked"><span data-i18n="s.authorization-document-content"></span><textarea data-i18n-placeholder="s.paste-the-signed-authorization-document-text" name="authorization_content" required="" rows="5"></textarea></label>
 <label><span data-i18n="s.window-start"></span><input name="start_time" required="" type="datetime-local"/></label>
 <label><span data-i18n="s.window-end"></span><input name="end_time" required="" type="datetime-local"/></label>
 </div>
+<p class="form-note" data-i18n="s.local-authorization-will-be-generated-automatically"></p>
 <label class="stacked"><span data-i18n="s.authorized-scope-one-entry-per-line"></span><textarea data-i18n-placeholder="s.example-com-https-app-example-com" name="assets" required="" rows="5"></textarea></label>
 <label class="stacked"><span data-i18n="s.prohibited-actions-one-per-line"></span><textarea data-i18n-placeholder="s.no-destructive-changes" name="prohibited_actions" rows="3"></textarea></label>
 <button class="primary-button" data-i18n="s.create-project" type="submit"></button>

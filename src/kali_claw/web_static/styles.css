@@ -1,18 +1,18 @@
 :root {
   color-scheme: dark;
-  --background: #0b1120;
-  --surface: #121a2b;
-  --surface-raised: #182338;
-  --border: #2a3850;
-  --text: #edf2f7;
-  --muted: #96a3b8;
-  --accent: #38bdf8;
-  --accent-strong: #0284c7;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
+  --background: #0e1f18;
+  --surface: #132a20;
+  --surface-raised: #1a382a;
+  --border: #2b503e;
+  --text: #eaf6ef;
+  --muted: #a4bdb1;
+  --accent: #34d399;
+  --accent-strong: #0f9f6e;
+  --info: #38bdf8;
+  --warning: #fbbf24;
+  --danger: #f87171;
   --radius: 12px;
-  --shadow: 0 12px 34px rgba(2, 8, 23, 0.42);
+  --shadow: 0 12px 34px rgba(4, 22, 15, 0.38);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -23,7 +23,12 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: radial-gradient(circle at 100% 0%, #142235 0, var(--background) 48%);
+  display: grid;
+  grid-template-columns: 286px minmax(0, 1fr);
+  align-items: start;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(52, 211, 153, 0.12) 0, transparent 42%),
+    linear-gradient(180deg, #0c1b15 0%, #0e1f18 100%);
   color: var(--text);
   line-height: 1.55;
 }
@@ -38,10 +43,13 @@ textarea {
 .app-header {
   position: sticky;
   top: 0;
-  z-index: 10;
-  border-bottom: 1px solid var(--border);
-  background: rgba(11, 17, 32, 0.94);
-  backdrop-filter: blur(12px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  border-right: 1px solid var(--border);
+  background: rgba(12, 24, 18, 0.96);
+  backdrop-filter: blur(14px);
 }
 
 .brand-row,
@@ -54,9 +62,9 @@ textarea {
 }
 
 .brand-row {
-  gap: 24px;
-  justify-content: space-between;
-  padding: 18px clamp(16px, 4vw, 48px) 12px;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 22px 18px 12px;
 }
 
 .brand {
@@ -70,11 +78,11 @@ textarea {
   width: 48px;
   height: 48px;
   place-items: center;
-  border: 1px solid var(--accent);
+  border: 1px solid rgba(52, 211, 153, 0.5);
   border-radius: 14px;
   color: var(--accent);
   font-weight: 800;
-  background: rgba(56, 189, 248, 0.12);
+  background: rgba(52, 211, 153, 0.14);
 }
 
 .brand h1,
@@ -98,7 +106,10 @@ textarea {
 }
 
 .session-panel {
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 18px 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .language-switch {
@@ -124,48 +135,70 @@ textarea {
 .language-button:hover,
 .language-button:focus-visible {
   color: var(--text);
-  background: rgba(148, 163, 184, 0.16);
+  background: rgba(164, 189, 177, 0.16);
 }
 
 .language-button.is-active {
-  color: #04121f;
+  color: #052018;
   background: var(--accent);
   font-weight: 700;
 }
 
 .app-nav {
+  flex: 1;
   display: flex;
-  gap: 4px;
-  padding: 0 clamp(10px, 3vw, 42px) 12px;
-  overflow-x: auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.nav-group {
+  display: grid;
+  gap: 3px;
+}
+
+.nav-group-title {
+  margin: 8px 6px 2px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .nav-link {
-  border: 0;
-  border-radius: 999px;
-  padding: 9px 15px;
+  display: flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
   color: var(--muted);
   background: transparent;
   cursor: pointer;
-  white-space: nowrap;
+  text-align: left;
+  width: 100%;
 }
 
 .nav-link:hover,
 .nav-link:focus-visible {
   color: var(--text);
-  background: rgba(148, 163, 184, 0.14);
+  background: rgba(164, 189, 177, 0.12);
+  border-color: rgba(164, 189, 177, 0.16);
 }
 
 .nav-link.is-active {
-  color: #04121f;
+  color: #052018;
   background: var(--accent);
+  border-color: rgba(52, 211, 153, 0.42);
   font-weight: 700;
 }
 
 .app-shell {
-  width: min(1440px, 100%);
-  margin: 0 auto;
-  padding: clamp(18px, 3vw, 34px) clamp(16px, 4vw, 48px) 36px;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 38px) clamp(20px, 4vw, 48px) 42px;
 }
 
 .app-view.is-hidden {
@@ -193,7 +226,7 @@ textarea {
   border-radius: 8px;
   padding: 10px 12px;
   color: var(--text);
-  background: #0d1526;
+  background: #10261d;
 }
 
 input:focus,
@@ -292,6 +325,12 @@ label > span {
   color: var(--muted);
 }
 
+.form-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 .stacked {
   width: 100%;
 }
@@ -317,7 +356,7 @@ label > span {
 }
 
 .primary-button {
-  color: #04121f;
+  color: #052018;
   background: var(--accent);
 }
 
@@ -328,7 +367,7 @@ label > span {
 .secondary-button {
   color: var(--text);
   border: 1px solid var(--border);
-  background: rgba(148, 163, 184, 0.1);
+  background: rgba(164, 189, 177, 0.10);
 }
 
 .primary-button:disabled,
@@ -344,21 +383,21 @@ label > span {
   border-radius: 999px;
   padding: 6px 12px;
   color: var(--muted);
-  background: rgba(148, 163, 184, 0.08);
+  background: rgba(164, 189, 177, 0.08);
   font-size: 0.8rem;
   white-space: nowrap;
 }
 
 .status-pill.is-success {
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #a7f3c7;
-  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #b8f5d5;
+  background: rgba(52, 211, 153, 0.12);
 }
 
 .status-pill.is-danger {
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #fecaca;
-  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #ffd5d5;
+  background: rgba(248, 113, 113, 0.12);
 }
 
 .status-pill.is-warning {
@@ -380,13 +419,13 @@ label > span {
 }
 
 .message.is-error {
-  border-color: rgba(239, 68, 68, 0.6);
-  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.60);
+  color: #ffd5d5;
 }
 
 .message.is-success {
-  border-color: rgba(34, 197, 94, 0.5);
-  color: #bbf7d0;
+  border-color: rgba(52, 211, 153, 0.50);
+  color: #b9f6d8;
 }
 
 .table-wrap {
@@ -468,8 +507,8 @@ tbody tr:last-child td {
 }
 
 .requirement.missing {
-  border-color: rgba(239, 68, 68, 0.5);
-  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.50);
+  color: #ffd5d5;
 }
 
 .scope-list {
@@ -485,11 +524,11 @@ tbody tr:last-child td {
   border-radius: 7px;
   padding: 9px 11px;
   overflow-wrap: anywhere;
-  background: #0d1526;
+  background: #10261d;
 }
 
 .danger-list li {
-  border-color: rgba(239, 68, 68, 0.4);
+  border-color: rgba(248, 113, 113, 0.4);
 }
 
 .inline-form {
@@ -512,7 +551,7 @@ tbody tr:last-child td {
   margin-top: 14px;
   padding: 14px;
   overflow-wrap: anywhere;
-  background: #0d1526;
+  background: #10261d;
 }
 
 .overview-grid {
@@ -542,13 +581,13 @@ tbody tr:last-child td {
 }
 
 .result-box.scope-pass {
-  border-color: rgba(34, 197, 94, 0.5);
-  color: #bbf7d0;
+  border-color: rgba(52, 211, 153, 0.50);
+  color: #b9f6d8;
 }
 
 .result-box.scope-reject {
-  border-color: rgba(239, 68, 68, 0.5);
-  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.50);
+  color: #ffd5d5;
 }
 
 .result-box.scope-pending {
@@ -576,13 +615,13 @@ tbody tr:last-child td {
 .untrusted-output {
   min-height: 220px;
   margin: 0;
-  border: 1px dashed rgba(239, 68, 68, 0.65);
+  border: 1px dashed rgba(248, 113, 113, 0.65);
   border-radius: 8px;
   padding: 14px;
   color: #ffd9d9;
   white-space: pre-wrap;
   overflow-x: auto;
-  background: rgba(239, 68, 68, 0.08);
+  background: rgba(248, 113, 113, 0.08);
 }
 
 .report-preview h1,
@@ -602,15 +641,15 @@ tbody tr:last-child td {
 .report-preview code {
   border-radius: 4px;
   padding: 1px 5px;
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.12);
+  color: #ffa3a3;
+  background: rgba(248, 113, 113, 0.12);
 }
 
 .report-preview pre {
   overflow-x: auto;
   border-radius: 7px;
   padding: 12px;
-  background: #0a1120;
+  background: #0b1a14;
 }
 
 .report-preview pre code {
@@ -633,6 +672,19 @@ tbody tr:last-child td {
 }
 
 @media (max-width: 900px) {
+  body {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+
+  .app-header {
+    height: auto;
+    max-height: 100vh;
+  }
+
+  .app-nav {
+    max-height: 58vh;
+  }
+
   .metric-grid,
   .panel-grid,
   .form-grid,
@@ -655,6 +707,24 @@ tbody tr:last-child td {
 
   .app-footer {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+
+  .brand-row {
+    padding: 16px 12px 8px;
+  }
+
+  .session-panel {
+    padding: 0 12px 10px;
+  }
+
+  .app-shell {
+    padding: 16px 12px 30px;
   }
 }
 

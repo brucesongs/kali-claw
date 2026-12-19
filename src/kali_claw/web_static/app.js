@@ -1898,16 +1898,27 @@
       if (end <= start) {
         throw new Error(t("d.windowOrder"));
       }
+      const name = formValue(form, "name");
+      const client = formValue(form, "client");
+      const emergencyContact = formValue(form, "emergency_contact");
+      const authorizationContent = [
+        "Local authorization record",
+        `Project: ${name}`,
+        `Client: ${client}`,
+        `Scope: ${assets.join(", ")}`,
+        `Window: ${start.toISOString()} to ${end.toISOString()}`,
+        `Emergency contact: ${emergencyContact}`,
+      ].join("\n");
       return {
-      name: formValue(form, "name"),
-      client: formValue(form, "client"),
+      name,
+      client,
       target_type: formValue(form, "target_type"),
       scope: assets,
       prohibited_actions: prohibited,
-      authorization_content: form.elements.authorization_content.value,
-        start_time: start.toISOString(),
-        end_time: end.toISOString(),
-      emergency_contact: formValue(form, "emergency_contact"),
+      authorization_content: authorizationContent,
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
+      emergency_contact: emergencyContact,
       };
     };
     try {

@@ -56,7 +56,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.6-alpha"
+WEB_VERSION_TARGET = "v0.5.7-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",

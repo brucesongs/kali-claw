@@ -88,7 +88,7 @@ FORM_KEYS = {
     "s.client",
     "s.target-type",
     "s.authorized-scope-one-entry-per-line",
-    "s.authorization-document-content",
+    "s.local-authorization-will-be-generated-automatically",
     "s.window-start",
     "s.window-end",
     "s.emergency-contact",

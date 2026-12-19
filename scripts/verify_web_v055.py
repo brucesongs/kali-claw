@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""End-to-end acceptance checks for kali-claw Web UI v0.5.6-alpha.
+"""End-to-end acceptance checks for kali-claw Web UI v0.5.7-alpha.
 
-This verifier deliberately tests the complete v0.5.6-alpha Web product
+This verifier deliberately tests the complete v0.5.7-alpha Web product
 contract.  It starts the real local workbench, uses only Python's standard
 library HTTP client, and never contacts an external target or model provider.
 If any asset, evidence-detail, untrusted-output, frontend, i18n, or safety
 contract is missing, the corresponding checks fail closed instead of being
 silently downgraded.
 
-Required v0.5.6-alpha contract:
+Required v0.5.7-alpha contract:
 
-* Version metadata is ``0.5.6a1`` / ``v0.5.6-alpha``.
+* Version metadata is ``0.5.7a1`` / ``v0.5.7-alpha``.
 * ``GET /api/projects/{id}/assets`` lists computed assets.
 * ``GET /api/projects/{id}/assets/graph`` exports the graph.
 * ``GET /api/projects/{id}/assets/coverage`` reports endpoint coverage.
@@ -46,8 +46,8 @@ from typing import Any, Sequence
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ROOT / "src"
 HOST = "127.0.0.1"
-EXPECTED_PACKAGE_VERSION = "0.5.6a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.6-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.7a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.7-alpha"
 ASSETS_PATH = "/api/projects/{project_id}/assets"
 ASSET_GRAPH_PATH = "/api/projects/{project_id}/assets/graph"
 ASSET_COVERAGE_PATH = "/api/projects/{project_id}/assets/coverage"
@@ -1219,7 +1219,7 @@ def _print_results(checks: list[CheckResult]) -> int:
     passed = sum(item.passed for item in checks)
     total = len(checks)
     print(f"Checks: {passed}/{total} passed")
-    print(f"Web v0.5.6 acceptance: {'PASS' if passed == total else 'FAIL'}")
+    print(f"Web v0.5.7 baseline acceptance: {'PASS' if passed == total else 'FAIL'}")
     return 0 if passed == total else 1
 
 
