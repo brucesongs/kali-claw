@@ -25,6 +25,14 @@ If you use the same local authorization record repeatedly, you can store it in
 authorization file, start time, end time, and emergency contact. This does not
 remove authorization validation; it only removes repetitive input.
 
+For local CTF targets, pass `--ctf` to `project init`. kali-claw will create a
+local CTF authorization record and a 24-hour window automatically.
+
+```bash
+kali-claw project init --name "CTF Challenge" --client "CTF" \
+  --scope challenge.example.test --ctf
+```
+
 ## 1. Product objective
 
 v0.5.7-alpha keeps the existing authorized, full-cycle workflow and adds a small workflow-closure layer:

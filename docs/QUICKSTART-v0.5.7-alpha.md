@@ -73,6 +73,21 @@ Then `project init` can omit those four fields. You can also set
 `KALI_CLAW_AUTHORIZATION_PROFILE` to another profile path, or pass
 `--authorization-profile` explicitly.
 
+### CTF mode
+
+If you are working on a local CTF target and do not have a signed authorization
+document, add `--ctf` to `project init`. kali-claw will generate a local
+authorization record and a 24-hour window automatically. You can still override
+the window or emergency contact explicitly.
+
+```bash
+PYTHONPATH=src python3 -m kali_claw project init \
+  --name "CTF Challenge" \
+  --client "CTF" \
+  --scope challenge.example.test \
+  --ctf
+```
+
 ## 4. Use the sidebar and create a project
 
 Before exercising the coverage-task workflow, use the sidebar to:

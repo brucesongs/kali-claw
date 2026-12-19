@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 import json
+import os
 from pathlib import Path
 
 from kali_claw.cli import run_cli
@@ -85,6 +86,33 @@ class WorkbenchCLITests(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertTrue((self.root / "profile-project").is_dir())
+
+    def test_project_init_ctf_mode_generates_authorization(self):
+        previous_cwd = Path.cwd()
+        os.chdir(self.root)
+        try:
+            code = run_cli(
+                [
+                    "project",
+                    "init",
+                    "--name",
+                    "CTF Project",
+                    "--client",
+                    "CTF",
+                    "--output",
+                    "ctf-project",
+                    "--target-type",
+                    "web",
+                    "--scope",
+                    "example.com",
+                    "--ctf",
+                ]
+            )
+        finally:
+            os.chdir(previous_cwd)
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / "ctf-project").is_dir())
+        self.assertTrue((self.root / ".kali-claw" / "ctf-authorization.txt").is_file())
 
     def test_project_status_returns_error_without_project(self):
         code = run_cli(["project", "status", "--project", str(self.root / "missing")])

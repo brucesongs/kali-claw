@@ -13,7 +13,8 @@ v0.5.7-alpha makes the integrated browser workbench easier to operate:
 1. **Sidebar navigation** — group pages by overview, authorization, assets, evidence, reports, and execution.
 2. **Simplified project creation** — remove the authorization-document textarea; the frontend generates a local authorization record from project details.
 3. **Optional CLI authorization profile** — reuse a local authorization profile to reduce repetitive input.
-4. **Security-first palette** — use a green-led palette with blue and amber supporting colors instead of the previous black-blue theme.
+4. **CTF mode** — `project init --ctf` generates a local authorization record and a 24-hour window automatically.
+5. **Security-first palette** — use a green-led palette with blue and amber supporting colors instead of the previous black-blue theme.
 
 This release does not change the product's core boundary: the Web UI is a local single-user workbench over the existing authorized workflow, not a hosted service and not a second execution model.
 
@@ -203,13 +204,13 @@ Checks: 12/12 passed
 Web v0.5.7-alpha humanized UI acceptance: PASS
 ```
 
-The integrated branch also passes the full unit-test suite (`Ran 342 tests / OK`), the existing Web UI acceptance (24/24), and the bilingual acceptance (36/36).
+The integrated branch also passes the full unit-test suite (`Ran 343 tests / OK`), the existing Web UI acceptance (24/24), and the bilingual acceptance (36/36).
 
 Delivery artifact:
 
 ```text
 kali_claw-0.5.7a1-py3-none-any.whl
-SHA-256: c87d5b350b89be5363a4f10024f175f4f4d0de8b47dbd39d25750b6d252b59f8
+SHA-256: 06bd8ca886ba7c4be315072ca1c71e31a834b4bda2c3844e88f4103ff005f0aa
 ```
 
 This document remains the authoritative contract for v0.5.7-alpha scope and acceptance.
