@@ -26,6 +26,7 @@ bak/
 
 # Sensitive data (never commit)
 memory/alerts.txt
+memory/
 *.nmap
 pentest_learning_results/
 penetration/

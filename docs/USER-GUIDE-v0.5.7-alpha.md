@@ -280,7 +280,7 @@ Additional v0.5.7-alpha acceptance requirements:
 
 ## 7. Limitations
 
-- Implementation is pending integration.
+- Implementation is complete and integrated.
 - No new CLI commands are planned for coverage tasks.
 - Coverage tasks do not automatically run tests.
 - Evidence failure messages are intentionally minimal.

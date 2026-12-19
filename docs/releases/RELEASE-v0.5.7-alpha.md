@@ -146,7 +146,7 @@ Additional v0.5.7-alpha acceptance requirements:
 
 ## 5. Limitations
 
-- Implementation packages are pending integration.
+- Implementation packages are complete and integrated.
 - Coverage tasks do not automatically execute tests.
 - Coverage tasks do not change the v0.5.5 coverage denominator.
 - Evidence failure messages are intentionally minimal.
