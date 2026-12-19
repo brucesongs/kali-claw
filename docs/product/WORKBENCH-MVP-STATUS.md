@@ -6,7 +6,7 @@
 
 当前目标版本：`v0.5.7-alpha` / Python package version `0.5.7a1`。
 
-v0.5.7-alpha 完成**人文化 Web UI**：侧边栏导航、去掉授权文档粘贴、自动生成本地授权记录、绿色主导的安全类配色。当前状态为 Web backend、Web frontend、验收脚本、文档与版本已完成集成；全量单元测试 341/341，Web UI 24/24，双语 36/36，v0.5.5 基线 48/48，v0.5.6 闭环 39/39，新增 v0.5.7 验收 12/12。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
+v0.5.7-alpha 完成**人文化 Web UI**：侧边栏导航、去掉授权文档粘贴、自动生成本地授权记录、绿色主导的安全类配色。当前状态为 Web backend、Web frontend、验收脚本、文档与版本已完成集成；全量单元测试 342/342，Web UI 24/24，双语 36/36，v0.5.5 基线 48/48，v0.5.6 闭环 39/39，新增 v0.5.7 验收 12/12。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
 
 ## 0.0. v0.5.5-alpha 目标与状态
 

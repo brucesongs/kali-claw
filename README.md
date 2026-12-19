@@ -30,9 +30,10 @@ v0.5.7-alpha makes the local single-user, bilingual Web workbench easier to oper
 
 - **Sidebar navigation** — pages are grouped by overview, authorization, assets, evidence, reports, and execution.
 - **Simplified project creation** — the authorization-document textarea is removed; the frontend generates a local authorization record from project details.
+- **Optional authorization profile** — the CLI can reuse a local authorization profile to avoid repetitive input.
 - **Security-first palette** — the UI uses a dark green base with green, blue, and amber accents.
 
-Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 341/341 and the v0.5.7 acceptance harness passes 12/12.
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 342/342 and the v0.5.7 acceptance harness passes 12/12.
 
 See [QUICKSTART-v0.5.7-alpha.md](docs/QUICKSTART-v0.5.7-alpha.md), [USER-GUIDE-v0.5.7-alpha.md](docs/USER-GUIDE-v0.5.7-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 

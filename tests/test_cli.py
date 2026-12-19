@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 from kali_claw.cli import run_cli
@@ -46,6 +47,44 @@ class WorkbenchCLITests(unittest.TestCase):
 
         status_code = run_cli(["project", "status", "--project", str(self.project)])
         self.assertEqual(status_code, 0)
+
+    def test_project_init_uses_authorization_profile(self):
+        profile_path = self.root / ".kali-claw" / "authorization-profile.json"
+        profile_path.parent.mkdir(parents=True, exist_ok=True)
+        profile_path.write_text(
+            "\n".join(
+                [
+                    "{",
+                    '  "authorization_file": ' + json.dumps(str(self.authorization)) + ",",
+                    '  "start_time": "2026-12-05T09:00:00+08:00",',
+                    '  "end_time": "2026-12-05T18:00:00+08:00",',
+                    '  "emergency_contact": "Duty desk"',
+                    "}",
+                ]
+            ),
+            encoding="utf-8",
+        )
+
+        code = run_cli(
+            [
+                "project",
+                "init",
+                "--name",
+                "Profile Project",
+                "--client",
+                "Client",
+                "--output",
+                str(self.root / "profile-project"),
+                "--target-type",
+                "web",
+                "--scope",
+                "example.com",
+                "--authorization-profile",
+                str(profile_path),
+            ]
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / "profile-project").is_dir())
 
     def test_project_status_returns_error_without_project(self):
         code = run_cli(["project", "status", "--project", str(self.root / "missing")])

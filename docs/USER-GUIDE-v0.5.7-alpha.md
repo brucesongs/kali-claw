@@ -18,6 +18,13 @@ The current branch has integrated these features and passed the v0.5.7 acceptanc
 - The frontend generates a local authorization record from the submitted project details.
 - The theme uses a dark green base with green, blue, and amber accents.
 
+### Optional CLI authorization profile
+
+If you use the same local authorization record repeatedly, you can store it in
+`.kali-claw/authorization-profile.json` and let `project init` prefill the
+authorization file, start time, end time, and emergency contact. This does not
+remove authorization validation; it only removes repetitive input.
+
 ## 1. Product objective
 
 v0.5.7-alpha keeps the existing authorized, full-cycle workflow and adds a small workflow-closure layer:

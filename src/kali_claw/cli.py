@@ -11,6 +11,7 @@ from . import __version__
 from .agents import AGENT_ADAPTERS
 from .artifacts import ArtifactError, submit_artifact
 from .assets import ASSET_TYPES, AssetError, AssetGraph, render_mermaid, render_tree
+from .authorization_profile import AuthorizationProfile, load_profile, save_profile
 from .evidence import EvidenceStore
 from .fake_model import DEFAULT_FAKE_MODEL_API_KEY, FakeModelServer
 from .findings import FINDING_RISKS, FINDING_STATUSES, FindingRegistry
@@ -74,12 +75,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     project_init.add_argument(
         "--authorization-file",
-        required=True,
-        help="Path to the signed authorization document",
+        default=None,
+        help="Path to the signed authorization document (or use an authorization profile)",
     )
-    project_init.add_argument("--start-time", required=True, help="Authorization window start (ISO-8601)")
-    project_init.add_argument("--end-time", required=True, help="Authorization window end (ISO-8601)")
-    project_init.add_argument("--emergency-contact", required=True, help="Emergency contact")
+    project_init.add_argument("--start-time", default=None, help="Authorization window start (ISO-8601)")
+    project_init.add_argument("--end-time", default=None, help="Authorization window end (ISO-8601)")
+    project_init.add_argument("--emergency-contact", default=None, help="Emergency contact")
+    project_init.add_argument(
+        "--authorization-profile",
+        default=None,
+        help="Path to a reusable local authorization profile JSON",
+    )
+    project_init.add_argument(
+        "--save-authorization-profile",
+        action="store_true",
+        help="Save the authorization values to the local authorization profile",
+    )
     project_init.add_argument(
         "--prohibited-action",
         action="append",
@@ -530,6 +541,36 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
         if args.top_command == "project":
             if args.project_command == "init":
                 output = _project_output(args.name, args.output)
+                profile_path = (
+                    Path(args.authorization_profile).expanduser()
+                    if args.authorization_profile
+                    else None
+                )
+                profile = load_profile(profile_path)
+                authorization_file = args.authorization_file or (
+                    profile.authorization_file if profile else None
+                )
+                start_time = args.start_time or (profile.start_time if profile else None)
+                end_time = args.end_time or (profile.end_time if profile else None)
+                emergency_contact = args.emergency_contact or (
+                    profile.emergency_contact if profile else None
+                )
+                missing = [
+                    label
+                    for label, value in (
+                        ("--authorization-file", authorization_file),
+                        ("--start-time", start_time),
+                        ("--end-time", end_time),
+                        ("--emergency-contact", emergency_contact),
+                    )
+                    if not value
+                ]
+                if missing:
+                    raise CLIError(
+                        "project init requires authorization values: "
+                        + ", ".join(missing)
+                        + ". Provide them directly or create an authorization profile."
+                    )
                 project_path = init_project(
                     name=args.name,
                     client=args.client,
@@ -537,12 +578,21 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                     target_type=args.target_type,
                     scope_values=args.scope,
                     scope_file=args.scope_file,
-                    authorization_file=args.authorization_file,
-                    start_time=args.start_time,
-                    end_time=args.end_time,
-                    emergency_contact=args.emergency_contact,
+                    authorization_file=str(authorization_file),
+                    start_time=start_time,
+                    end_time=end_time,
+                    emergency_contact=emergency_contact,
                     prohibited_actions=args.prohibited_action,
                 )
+                if args.save_authorization_profile:
+                    saved_profile = AuthorizationProfile(
+                        authorization_file=str(authorization_file),
+                        start_time=start_time,
+                        end_time=end_time,
+                        emergency_contact=emergency_contact,
+                    )
+                    profile_file = save_profile(saved_profile, profile_path)
+                    print(f"Saved authorization profile: {profile_file}")
                 print(f"Initialized project: {project_path}")
                 print("Next: create recon/recon-report.md and assets/asset-inventory.json")
                 return 0

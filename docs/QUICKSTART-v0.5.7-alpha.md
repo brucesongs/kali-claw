@@ -53,6 +53,26 @@ http://127.0.0.1:8765/?lang=en-US
 
 The service remains local and single-user. It must not be exposed to a network interface other than loopback.
 
+### Optional: reuse authorization in the CLI
+
+If you repeatedly use the same local authorization record, create a profile once:
+
+```bash
+mkdir -p .kali-claw
+cat > .kali-claw/authorization-profile.json <<'JSON'
+{
+  "authorization_file": "authorization.txt",
+  "start_time": "2026-12-19T09:00:00+08:00",
+  "end_time": "2026-12-19T18:00:00+08:00",
+  "emergency_contact": "Duty desk"
+}
+JSON
+```
+
+Then `project init` can omit those four fields. You can also set
+`KALI_CLAW_AUTHORIZATION_PROFILE` to another profile path, or pass
+`--authorization-profile` explicitly.
+
 ## 4. Use the sidebar and create a project
 
 Before exercising the coverage-task workflow, use the sidebar to:
