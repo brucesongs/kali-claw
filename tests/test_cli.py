@@ -114,6 +114,33 @@ class WorkbenchCLITests(unittest.TestCase):
         self.assertTrue((self.root / "ctf-project").is_dir())
         self.assertTrue((self.root / ".kali-claw" / "ctf-authorization.txt").is_file())
 
+    def test_project_init_lab_mode_generates_authorization(self):
+        previous_cwd = Path.cwd()
+        os.chdir(self.root)
+        try:
+            code = run_cli(
+                [
+                    "project",
+                    "init",
+                    "--name",
+                    "Lab Project",
+                    "--client",
+                    "Lab",
+                    "--output",
+                    "lab-project",
+                    "--target-type",
+                    "web",
+                    "--scope",
+                    "example.com",
+                    "--lab",
+                ]
+            )
+        finally:
+            os.chdir(previous_cwd)
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / "lab-project").is_dir())
+        self.assertTrue((self.root / ".kali-claw" / "lab-authorization.txt").is_file())
+
     def test_project_status_returns_error_without_project(self):
         code = run_cli(["project", "status", "--project", str(self.root / "missing")])
         self.assertEqual(code, 2)

@@ -33,6 +33,9 @@ kali-claw project init --name "CTF Challenge" --client "CTF" \
   --scope challenge.example.test --ctf
 ```
 
+For local lab targets, pass `--lab`. It behaves like `--ctf` but writes a
+separate `lab-authorization.txt` record.
+
 ## 1. Product objective
 
 v0.5.7-alpha keeps the existing authorized, full-cycle workflow and adds a small workflow-closure layer:

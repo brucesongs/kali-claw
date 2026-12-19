@@ -88,6 +88,20 @@ PYTHONPATH=src python3 -m kali_claw project init \
   --ctf
 ```
 
+### Lab mode
+
+For a local lab environment where you also do not want to provide a signed
+authorization document, use `--lab`. It behaves like `--ctf` but writes a
+separate `lab-authorization.txt` record.
+
+```bash
+PYTHONPATH=src python3 -m kali_claw project init \
+  --name "Local Lab" \
+  --client "Lab" \
+  --scope lab.example.test \
+  --lab
+```
+
 ## 4. Use the sidebar and create a project
 
 Before exercising the coverage-task workflow, use the sidebar to:

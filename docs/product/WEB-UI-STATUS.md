@@ -14,7 +14,7 @@ v0.5.7-alpha makes the integrated browser workbench easier to operate:
 
 The current branch integrates these UI changes and passes:
 
-- full unit tests: `Ran 343 tests / OK`
+- full unit tests: `Ran 344 tests / OK`
 - existing Web UI acceptance: 24/24
 - bilingual acceptance: 36/36
 - existing v0.5.5 baseline acceptance: 48/48
@@ -25,7 +25,7 @@ Delivery artifact:
 
 ```text
 kali_claw-0.5.7a1-py3-none-any.whl
-SHA-256: 06bd8ca886ba7c4be315072ca1c71e31a834b4bda2c3844e88f4103ff005f0aa
+SHA-256: 422c882cd9d7774200686fc055e1df79016e716ddf8e8f45ba9d0c8ab8cd5a64
 ```
 
 ## 0.0. v0.5.6-alpha target and status
