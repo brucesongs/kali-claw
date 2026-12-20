@@ -130,6 +130,7 @@ def render_authorization_md(
     name: str,
     authorization_file: Path,
     authorization_hash: str,
+    authorization_mode: str,
     start_time: str,
     end_time: str,
     emergency_contact: str,
@@ -142,6 +143,7 @@ def render_authorization_md(
 |---|---|
 | Authorization document | `{authorization_file}` |
 | Authorization SHA-256 | `{authorization_hash}` |
+| Authorization mode | `{authorization_mode}` |
 | Window start | {start_time} |
 | Window end | {end_time} |
 | Emergency contact | {emergency_contact} |
@@ -183,6 +185,7 @@ def init_project(
     scope_values: list[str],
     scope_file: str | None,
     authorization_file: str,
+    authorization_mode: str = "external",
     start_time: str,
     end_time: str,
     emergency_contact: str,
@@ -242,6 +245,7 @@ def init_project(
         "authorization": {
             "document": str(authorization.resolve()),
             "sha256": authorization_hash,
+            "mode": authorization_mode,
             "start_time": start_time,
             "end_time": end_time,
             "prohibited_actions": prohibited,
@@ -280,6 +284,7 @@ def init_project(
             name.strip(),
             authorization.resolve(),
             authorization_hash,
+            authorization_mode,
             start_time,
             end_time,
             emergency_contact.strip(),
@@ -301,6 +306,9 @@ def load_project(project_path: str | Path) -> dict[str, Any]:
         document = json.loads(project_file.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise ProjectError(f"project.json is not valid JSON: {project_file}") from exc
+    authorization = document.get("authorization")
+    if isinstance(authorization, dict) and "mode" not in authorization:
+        authorization["mode"] = "external"
     validate_project_document(document)
     return document
 

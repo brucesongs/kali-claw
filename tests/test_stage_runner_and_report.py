@@ -7,6 +7,7 @@ from kali_claw.project import init_project
 from kali_claw.report import ReportError, generate_report
 from kali_claw.stage_runner import StageRunError, run_stage
 from kali_claw.state import build_status
+from tests.authorization_windows import active_authorization_window
 
 
 class StageRunnerAndReportTests(unittest.TestCase):
@@ -24,8 +25,8 @@ class StageRunnerAndReportTests(unittest.TestCase):
             scope_values=["example.com"],
             scope_file=None,
             authorization_file=str(self.authorization),
-            start_time="2026-12-06T09:00:00+08:00",
-            end_time="2026-12-06T18:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Duty desk",
             prohibited_actions=[],
         )

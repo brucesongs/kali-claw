@@ -1,31 +1,32 @@
 # Web UI Workbench Status
 
-> Current target: **v0.5.7-alpha** / Python package version `0.5.7a1`.
+> Current target: **v0.5.8-alpha** / Python package version `0.5.8a1`.
 > Status: **backend, frontend, acceptance, documentation, and version complete and integrated**.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-## 0. v0.5.7-alpha target and status
+## 0. v0.5.8-alpha target and status
 
-v0.5.7-alpha makes the integrated browser workbench easier to operate:
+v0.5.8-alpha hardens the authorization lifecycle:
 
-1. **Sidebar navigation** — group pages by overview, authorization, assets, evidence, reports, and execution.
-2. **Simplified project creation** — remove the authorization-document textarea and generate a local authorization record from project details.
-3. **Security-first palette** — use a dark green base with green, blue, and amber accents.
+1. **Runtime authorization window** — authorization is checked continuously, not only at project creation.
+2. **Authorization mode persistence** — projects record external, web-local, CTF, lab, or profile authorization.
+3. **Unique CTF/Lab authorization records** — generated records no longer overwrite each other.
+4. **Fail-closed lifecycle states** — not-yet-valid and expired authorizations block execution.
 
-The current branch integrates these UI changes and passes:
+The current branch integrates these changes and passes:
 
-- full unit tests: `Ran 344 tests / OK`
+- full unit tests: `Ran 349 tests / OK`
 - existing Web UI acceptance: 24/24
 - bilingual acceptance: 36/36
 - existing v0.5.5 baseline acceptance: 48/48
 - existing v0.5.6 coverage-task acceptance: 39/39
-- new v0.5.7 humanized UI acceptance: 12/12
+- new v0.5.8 authorization lifecycle acceptance: 15/15
 
 Delivery artifact:
 
 ```text
-kali_claw-0.5.7a1-py3-none-any.whl
-SHA-256: 422c882cd9d7774200686fc055e1df79016e716ddf8e8f45ba9d0c8ab8cd5a64
+kali_claw-0.5.8a1-py3-none-any.whl
+SHA-256: 69985a5168ab809267c3641cc5eb8e9fe0d47fdc3c51e26647b30f20ade9992b
 ```
 
 ## 0.0. v0.5.6-alpha target and status

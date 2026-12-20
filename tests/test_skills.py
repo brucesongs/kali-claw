@@ -14,6 +14,7 @@ from kali_claw.skills import (
     skill_catalog_rows,
 )
 from kali_claw.stage_runner import run_stage
+from tests.authorization_windows import active_authorization_window
 
 
 class SkillSelectionTests(unittest.TestCase):
@@ -97,8 +98,8 @@ class SkillCLITests(unittest.TestCase):
             scope_values=["example.com"],
             scope_file=None,
             authorization_file=str(self.authorization),
-            start_time="2026-12-09T09:00:00+08:00",
-            end_time="2026-12-09T18:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Duty desk",
             prohibited_actions=[],
         )

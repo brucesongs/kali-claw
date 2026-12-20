@@ -8,6 +8,7 @@ from kali_claw.project import init_project
 from kali_claw.retest import RetestError, run_retest
 from kali_claw.stage_runner import StageRunError, run_stage
 from kali_claw.state import build_status
+from tests.authorization_windows import active_authorization_window
 
 
 class ScopeWorkflowTests(unittest.TestCase):
@@ -25,8 +26,8 @@ class ScopeWorkflowTests(unittest.TestCase):
             scope_values=["*.example.com", "10.0.0.0/24", "!10.0.0.1"],
             scope_file=None,
             authorization_file=str(self.authorization),
-            start_time="2026-12-07T09:00:00+08:00",
-            end_time="2026-12-07T18:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Duty desk",
             prohibited_actions=[],
         )
@@ -111,8 +112,8 @@ class RetestWorkflowTests(unittest.TestCase):
             scope_values=["example.com"],
             scope_file=None,
             authorization_file=str(self.authorization),
-            start_time="2026-12-07T09:00:00+08:00",
-            end_time="2026-12-07T18:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Duty desk",
             prohibited_actions=[],
         )

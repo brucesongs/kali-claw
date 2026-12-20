@@ -8,6 +8,14 @@ from typing import Any, Mapping
 
 SCHEMA_VERSION = "1.0"
 
+AUTHORIZATION_MODES = {
+    "external",
+    "web-local",
+    "ctf",
+    "lab",
+    "profile",
+}
+
 TARGET_TYPES = {
     "web",
     "network",
@@ -176,6 +184,12 @@ def validate_project_document(document: Mapping[str, Any]) -> None:
             raise ValueError(f"authorization is missing {field}")
     if not SHA256_PATTERN.fullmatch(str(authorization["sha256"])):
         raise ValueError("authorization.sha256 must be sha256:<64 lowercase hex>")
+    mode = authorization.get("mode")
+    if mode is not None and mode not in AUTHORIZATION_MODES:
+        raise ValueError(
+            "authorization.mode must be one of: "
+            + ", ".join(sorted(AUTHORIZATION_MODES))
+        )
 
     target = document["target"]
     if not isinstance(target, Mapping):

@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.5.8-alpha (2026-12-20) — 授权生命周期硬化 🛡️
+
+### 授权生命周期
+
+- 授权时间窗从“项目初始化时校验一次”升级为“运行时持续校验”。
+- 新增 `not-yet-valid`、`expired`、`invalid-window` 状态。
+- 未开始或已过期的授权会阻断阶段执行、工具执行和产物提交。
+- 授权状态现在同时基于时间窗、授权文件存在性、非空状态和 SHA-256。
+
+### 授权模式
+
+- `project.json` 新增 `authorization.mode`，支持 `external`、`web-local`、`ctf`、`lab`、`profile`。
+- CLI、Web UI 和状态 API 会持久化并返回授权模式。
+- 旧项目缺少 `mode` 时默认按 `external` 处理，保持兼容。
+
+### CTF / Lab 授权记录
+
+- CTF 和 Lab 授权文件改为唯一文件名，不再覆盖历史记录。
+- 授权目录权限为 `0700`，文件权限为 `0600`。
+- `--ctf` 和 `--lab` 现在互斥，避免静默忽略其中一个模式。
+
+### 验收
+
+- 新增 `scripts/verify_web_v058.py`，当前 15/15 通过。
+- 新增 `tests/test_authorization_lifecycle.py`。
+- 全量单元测试 349/349 通过。
+- 新增 `tests/authorization_windows.py`，消除测试中的过期硬编码授权窗口。
+
+### 文档
+
+- 新增 `docs/QUICKSTART-v0.5.8-alpha.md`
+- 新增 `docs/USER-GUIDE-v0.5.8-alpha.md`
+- 新增 `docs/releases/RELEASE-v0.5.8-alpha.md`
+- 更新 `README.md`、产品文档索引、Web UI 状态和工作台状态。
+
 ## v0.5.7-alpha (2026-12-19) — 人文化 Web UI 🎨
 
 ### UI 与交互

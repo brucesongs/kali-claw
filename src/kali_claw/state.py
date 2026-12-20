@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import hashlib
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .project import load_project, utc_now, write_json, write_text
+from .project import load_project, parse_datetime, utc_now, write_json, write_text
 from .schemas import HIGH_RISK_STAGES, SCHEMA_VERSION, STAGE_REQUIREMENTS
 
 
@@ -26,6 +27,7 @@ class ProjectStatusSnapshot:
     current_stage: str | None
     completed_stages: list[str]
     authorization_status: str
+    authorization_mode: str
     authorization_reason: str | None
     blocked: bool
     blocked_reason: str | None
@@ -45,6 +47,7 @@ class ProjectStatusSnapshot:
             "current_stage": self.current_stage,
             "completed_stages": self.completed_stages,
             "authorization_status": self.authorization_status,
+            "authorization_mode": self.authorization_mode,
             "authorization_reason": self.authorization_reason,
             "blocked": self.blocked,
             "blocked_reason": self.blocked_reason,
@@ -76,6 +79,14 @@ def _file_exists_non_empty(path: Path) -> bool:
 
 def authorization_state(project: dict[str, Any], project_path: Path) -> tuple[str, str | None]:
     record = project["authorization"]
+    try:
+        start_time = parse_datetime(str(record["start_time"]), "authorization.start_time")
+        end_time = parse_datetime(str(record["end_time"]), "authorization.end_time")
+    except ValueError as exc:
+        return "invalid-window", str(exc)
+    if end_time <= start_time:
+        return "invalid-window", "authorization end_time must be later than start_time"
+
     authorization_file = Path(str(record["document"])).expanduser()
     if not authorization_file.is_file():
         return "missing", f"authorization document not found: {authorization_file}"
@@ -86,6 +97,11 @@ def authorization_state(project: dict[str, Any], project_path: Path) -> tuple[st
     expected = str(record["sha256"]).removeprefix("sha256:")
     if digest != expected:
         return "hash-mismatch", "authorization document hash differs from project.json"
+    now = datetime.now(timezone.utc)
+    if now < start_time:
+        return "not-yet-valid", "authorization window has not started"
+    if now >= end_time:
+        return "expired", "authorization window has ended"
     return "valid", None
 
 
@@ -116,6 +132,7 @@ def build_status(project_path: str | Path) -> ProjectStatusSnapshot:
     path = Path(project_path).expanduser()
     project = load_project(path)
     auth_status, auth_reason = authorization_state(project, path)
+    authorization_mode = str(project["authorization"].get("mode", "external"))
 
     completed: list[str] = []
     current_stage: str | None = None
@@ -137,7 +154,12 @@ def build_status(project_path: str | Path) -> ProjectStatusSnapshot:
     finding_count = _finding_count(path)
 
     if blocked:
-        next_action = "Restore the authorization document or update the authorized project record."
+        if auth_status == "not-yet-valid":
+            next_action = "Wait until the authorization window starts."
+        elif auth_status == "expired":
+            next_action = "Obtain a new authorization record before continuing."
+        else:
+            next_action = "Restore the authorization document or update the authorized project record."
     elif current_stage is None:
         next_action = "All required stage artifacts exist. Review the final report and record retest results."
     else:
@@ -152,6 +174,7 @@ def build_status(project_path: str | Path) -> ProjectStatusSnapshot:
         current_stage=current_stage,
         completed_stages=completed,
         authorization_status=auth_status,
+        authorization_mode=authorization_mode,
         authorization_reason=auth_reason,
         blocked=blocked,
         blocked_reason=blocked_reason,

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from kali_claw.cli import run_cli
+from tests.authorization_windows import active_authorization_window
 
 
 class WorkbenchCLITests(unittest.TestCase):
@@ -36,9 +37,9 @@ class WorkbenchCLITests(unittest.TestCase):
                 "--authorization-file",
                 str(self.authorization),
                 "--start-time",
-                "2026-12-05T09:00:00+08:00",
+                active_authorization_window()[0],
                 "--end-time",
-                "2026-12-05T18:00:00+08:00",
+                active_authorization_window()[1],
                 "--emergency-contact",
                 "Duty desk",
             ]
@@ -112,7 +113,7 @@ class WorkbenchCLITests(unittest.TestCase):
             os.chdir(previous_cwd)
         self.assertEqual(code, 0)
         self.assertTrue((self.root / "ctf-project").is_dir())
-        self.assertTrue((self.root / ".kali-claw" / "ctf-authorization.txt").is_file())
+        self.assertTrue(list((self.root / ".kali-claw").glob("ctf-authorization-*.txt")))
 
     def test_project_init_lab_mode_generates_authorization(self):
         previous_cwd = Path.cwd()
@@ -139,7 +140,7 @@ class WorkbenchCLITests(unittest.TestCase):
             os.chdir(previous_cwd)
         self.assertEqual(code, 0)
         self.assertTrue((self.root / "lab-project").is_dir())
-        self.assertTrue((self.root / ".kali-claw" / "lab-authorization.txt").is_file())
+        self.assertTrue(list((self.root / ".kali-claw").glob("lab-authorization-*.txt")))
 
     def test_project_status_returns_error_without_project(self):
         code = run_cli(["project", "status", "--project", str(self.root / "missing")])
@@ -167,9 +168,9 @@ class WorkbenchCLITests(unittest.TestCase):
                 "--authorization-file",
                 str(self.authorization),
                 "--start-time",
-                "2026-12-05T09:00:00+08:00",
+                active_authorization_window()[0],
                 "--end-time",
-                "2026-12-05T18:00:00+08:00",
+                active_authorization_window()[1],
                 "--emergency-contact",
                 "Duty desk",
             ]

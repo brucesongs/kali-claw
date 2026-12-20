@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from kali_claw.cli import run_cli
+from tests.authorization_windows import active_authorization_window
 
 
 class ToolCLITests(unittest.TestCase):
@@ -29,9 +30,9 @@ class ToolCLITests(unittest.TestCase):
                 "--authorization-file",
                 str(self.authorization),
                 "--start-time",
-                "2026-12-08T09:00:00+08:00",
+                active_authorization_window()[0],
                 "--end-time",
-                "2026-12-08T18:00:00+08:00",
+                active_authorization_window()[1],
                 "--emergency-contact",
                 "Duty desk",
             ]

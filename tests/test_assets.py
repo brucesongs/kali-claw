@@ -20,6 +20,7 @@ from kali_claw.evidence import EvidenceStore
 from kali_claw.findings import FindingRegistry
 from kali_claw.project import init_project
 from kali_claw.report import generate_report
+from tests.authorization_windows import active_authorization_window
 
 
 SCOPE = ["example.com", "*.example.com", "10.0.0.0/24", "!excluded.example.com"]
@@ -39,8 +40,8 @@ def _init_project(root: Path, name: str = "Assets", scope: list[str] | None = No
         scope_values=scope if scope is not None else SCOPE,
         scope_file=None,
         authorization_file=str(authorization),
-        start_time="2026-12-15T09:00:00+08:00",
-        end_time="2026-12-15T18:00:00+08:00",
+        start_time=active_authorization_window()[0],
+        end_time=active_authorization_window()[1],
         emergency_contact="Duty desk",
         prohibited_actions=[],
     )

@@ -11,6 +11,7 @@ from kali_claw.skills import build_stage_prompt, recommend_skill
 from kali_claw.stage_runner import run_stage
 from kali_claw.state import build_status
 from kali_claw.tools import run_tool
+from tests.authorization_windows import active_authorization_window
 from kali_claw.untrusted import (
     MARKER_TOKEN,
     NEUTRALIZED_MARKER,
@@ -209,8 +210,8 @@ class StageRunBoundaryTests(unittest.TestCase):
             scope_values=["example.com"],
             scope_file=None,
             authorization_file=str(self.authorization),
-            start_time="2026-01-01T00:00:00+08:00",
-            end_time="2030-01-01T00:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Duty desk",
             prohibited_actions=[],
         )

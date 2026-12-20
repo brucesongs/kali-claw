@@ -5,6 +5,7 @@ from pathlib import Path
 
 from kali_claw.project import ProjectError, init_project, load_project
 from kali_claw.schemas import STAGE_REQUIREMENTS, validate_project_document
+from tests.authorization_windows import active_authorization_window
 
 
 class ProjectInitializationTests(unittest.TestCase):
@@ -27,8 +28,8 @@ class ProjectInitializationTests(unittest.TestCase):
             scope_values=["example.com", "example.com"],
             scope_file=None,
             authorization_file=str(self.authorization),
-            start_time="2026-12-05T09:00:00+08:00",
-            end_time="2026-12-05T18:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Security duty desk",
             prohibited_actions=["destructive testing"],
         )
@@ -69,13 +70,14 @@ class ProjectInitializationTests(unittest.TestCase):
                 scope_values=[],
                 scope_file=None,
                 authorization_file=str(self.authorization),
-                start_time="2026-12-05T09:00:00+08:00",
-                end_time="2026-12-05T18:00:00+08:00",
+                start_time=active_authorization_window()[0],
+                end_time=active_authorization_window()[1],
                 emergency_contact="Contact",
                 prohibited_actions=[],
             )
 
     def test_init_rejects_bad_time_window(self):
+        start_time, end_time = active_authorization_window()
         with self.assertRaises(ProjectError):
             init_project(
                 name="Bad Window",
@@ -85,8 +87,8 @@ class ProjectInitializationTests(unittest.TestCase):
                 scope_values=["example.com"],
                 scope_file=None,
                 authorization_file=str(self.authorization),
-                start_time="2026-12-05T18:00:00+08:00",
-                end_time="2026-12-05T09:00:00+08:00",
+                start_time=end_time,
+                end_time=start_time,
                 emergency_contact="Contact",
                 prohibited_actions=[],
             )
@@ -103,8 +105,8 @@ class ProjectInitializationTests(unittest.TestCase):
             scope_values=[],
             scope_file=str(scope_file),
             authorization_file=str(self.authorization),
-            start_time="2026-12-05T09:00:00+08:00",
-            end_time="2026-12-05T18:00:00+08:00",
+            start_time=active_authorization_window()[0],
+            end_time=active_authorization_window()[1],
             emergency_contact="Contact",
             prohibited_actions=[],
         )

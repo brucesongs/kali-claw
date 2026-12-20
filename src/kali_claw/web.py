@@ -56,7 +56,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.7-alpha"
+WEB_VERSION_TARGET = "v0.5.8-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -923,6 +923,8 @@ class WebServer:
                     "name": str(project["name"]),
                     "path": _relative_project_path(self.root, project_path),
                     "current_stage": snapshot.current_stage,
+                    "authorization_status": snapshot.authorization_status,
+                    "authorization_mode": snapshot.authorization_mode,
                     "blocked": snapshot.blocked,
                     "report_ready": snapshot.report_ready,
                     "updated_at": snapshot.updated_at,
@@ -979,6 +981,7 @@ class WebServer:
                 scope_values=_string_list(payload, "scope"),
                 scope_file=None,
                 authorization_file=str(authorization_file),
+                authorization_mode="web-local",
                 start_time=_string(payload, "start_time"),
                 end_time=_string(payload, "end_time"),
                 emergency_contact=_string(payload, "emergency_contact"),

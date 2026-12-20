@@ -13,6 +13,7 @@ from kali_claw.evidence import EvidenceError, EvidenceStore
 from kali_claw.findings import FindingError, FindingRegistry
 from kali_claw.project import init_project
 from kali_claw.untrusted import UntrustedBoundary, marker_shapes
+from tests.authorization_windows import active_authorization_window
 
 
 def _init_project(root: Path) -> Path:
@@ -27,8 +28,8 @@ def _init_project(root: Path) -> Path:
         scope_values=["example.com"],
         scope_file=None,
         authorization_file=str(authorization),
-        start_time="2026-12-16T09:00:00+08:00",
-        end_time="2026-12-16T18:00:00+08:00",
+        start_time=active_authorization_window()[0],
+        end_time=active_authorization_window()[1],
         emergency_contact="Contact",
         prohibited_actions=[],
     )
