@@ -81,6 +81,23 @@
 <article class="metric-card"><span class="metric-label" data-i18n="s.evidence"></span><strong data-i18n="s.0" id="metric-evidence"></strong></article>
 <article class="metric-card"><span class="metric-label" data-i18n="s.findings"></span><strong data-i18n="s.0" id="metric-findings"></strong></article>
 </div>
+<section aria-labelledby="dashboard-authorization-title" class="panel authorization-panel">
+<h3 data-i18n="s.authorization-lifecycle" id="dashboard-authorization-title"></h3>
+<div class="authorization-status-row">
+<span class="status-pill" id="dashboard-authorization-status"></span>
+<span class="status-pill" id="dashboard-authorization-mode"></span>
+<span aria-live="polite" class="status-pill is-warning authorization-warning is-hidden" id="dashboard-authorization-warning"></span>
+</div>
+<dl class="definition-grid authorization-definition-grid">
+<dt data-i18n="s.authorization-window-start"></dt>
+<dd id="dashboard-authorization-start"></dd>
+<dt data-i18n="s.authorization-window-end"></dt>
+<dd id="dashboard-authorization-end"></dd>
+<dt data-i18n="s.authorization-remaining"></dt>
+<dd id="dashboard-authorization-remaining"></dd>
+</dl>
+<p class="authorization-detail" id="dashboard-authorization-detail"></p>
+</section>
 <div class="panel-grid">
 <section class="panel">
 <h3 data-i18n="s.create-project"></h3>
@@ -115,8 +132,8 @@
 <h3 data-i18n="s.project-queue"></h3>
 <div class="table-wrap">
 <table>
-<thead><tr><th data-i18n="s.project"></th><th data-i18n="s.client"></th><th data-i18n="s.stage"></th><th data-i18n="s.authorization"></th></tr></thead>
-<tbody id="project-table-body"><tr><td class="empty-cell" colspan="4" data-i18n="s.no-project-selected"></td></tr></tbody>
+<thead><tr><th data-i18n="s.project"></th><th data-i18n="s.client"></th><th data-i18n="s.stage"></th><th data-i18n="s.authorization"></th><th data-i18n="s.authorization-mode"></th></tr></thead>
+<tbody id="project-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-project-selected"></td></tr></tbody>
 </table>
 </div>
 </section>
@@ -130,7 +147,42 @@
 </div>
 <span class="status-pill" data-i18n="s.no-project" id="overview-project"></span>
 </div>
+<section aria-labelledby="overview-authorization-title" class="panel authorization-panel">
+<h3 data-i18n="s.authorization-lifecycle" id="overview-authorization-title"></h3>
+<div class="authorization-status-row">
+<span class="status-pill" id="overview-authorization-status"></span>
+<span class="status-pill" id="overview-authorization-mode"></span>
+<span aria-live="polite" class="status-pill is-warning authorization-warning is-hidden" id="overview-authorization-warning"></span>
+</div>
+<dl class="definition-grid authorization-definition-grid">
+<dt data-i18n="s.authorization-window-start"></dt>
+<dd id="overview-authorization-start"></dd>
+<dt data-i18n="s.authorization-window-end"></dt>
+<dd id="overview-authorization-end"></dd>
+<dt data-i18n="s.authorization-remaining"></dt>
+<dd id="overview-authorization-remaining"></dd>
+</dl>
+<p class="authorization-detail" id="overview-authorization-detail"></p>
+</section>
 <div class="empty-state" data-i18n="s.select-a-project-from-dashboard" id="overview-content"></div>
+<section aria-labelledby="authorization-audit-title" class="panel">
+<h3 data-i18n="s.authorization-audit-log" id="authorization-audit-title"></h3>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th data-i18n="s.audit-event"></th>
+<th data-i18n="s.audit-time"></th>
+<th data-i18n="s.authorization-status"></th>
+<th data-i18n="s.authorization-mode"></th>
+<th data-i18n="s.authorization-warning"></th>
+<th data-i18n="s.remaining-seconds"></th>
+<th data-i18n="s.audit-source"></th>
+</tr></thead>
+<tbody id="authorization-audit-table-body"><tr><td class="empty-cell" colspan="7" data-i18n="s.no-project-selected"></td></tr></tbody>
+</table>
+</div>
+<p class="muted" data-i18n="s.authorization-audit-note"></p>
+</section>
 </section>
 <section aria-labelledby="stage-title" class="app-view is-hidden" id="view-stage-board">
 <div class="view-header">

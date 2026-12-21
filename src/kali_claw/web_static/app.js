@@ -5,6 +5,7 @@
   const API_PROJECTS = "/api/projects";
   const API_PROJECT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}`;
   const API_STATUS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/status`;
+  const API_AUTHORIZATION_AUDIT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/audit`;
   const API_SCOPE_CHECK = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/scope-check`;
   const API_ASSET_GRAPH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/graph`;
   const API_COVERAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/coverage`;
@@ -54,12 +55,51 @@
     ["invalid_nonce", "d.evidenceFailureNonceInvalid"],
     ["nonce_mismatch", "d.evidenceFailureNonceInvalid"],
   ]);
+  const AUTHORIZATION_STATUS_LABELS = new Map([
+    ["valid", "d.authorizationStatusValid"],
+    ["not-yet-valid", "d.authorizationStatusNotYetValid"],
+    ["expired", "d.authorizationStatusExpired"],
+    ["missing", "d.authorizationStatusMissing"],
+    ["invalid", "d.authorizationStatusInvalid"],
+    ["invalid-window", "d.authorizationStatusInvalidWindow"],
+    ["hash-mismatch", "d.authorizationStatusHashMismatch"],
+  ]);
+  const AUTHORIZATION_STATUS_DETAILS = new Map([
+    ["valid", "d.authorizationDetailValid"],
+    ["not-yet-valid", "d.authorizationDetailNotYetValid"],
+    ["expired", "d.authorizationDetailExpired"],
+    ["missing", "d.authorizationDetailMissing"],
+    ["invalid", "d.authorizationDetailInvalid"],
+    ["invalid-window", "d.authorizationDetailInvalidWindow"],
+    ["hash-mismatch", "d.authorizationDetailHashMismatch"],
+  ]);
+  const AUTHORIZATION_STATUS_TONES = new Map([
+    ["valid", "success"],
+    ["not-yet-valid", "warning"],
+    ["expired", "danger"],
+    ["missing", "danger"],
+    ["invalid", "danger"],
+    ["invalid-window", "danger"],
+    ["hash-mismatch", "danger"],
+  ]);
+  const AUTHORIZATION_MODE_LABELS = new Map([
+    ["external", "d.authorizationModeExternal"],
+    ["web-local", "d.authorizationModeWebLocal"],
+    ["ctf", "d.authorizationModeCtf"],
+    ["lab", "d.authorizationModeLab"],
+    ["profile", "d.authorizationModeProfile"],
+  ]);
+  const AUTHORIZATION_AUDIT_EVENT_LABELS = new Map([
+    ["project-created", "d.authorizationAuditEventProjectCreated"],
+    ["status-observed", "d.authorizationAuditEventStatusObserved"],
+  ]);
 
   const state = {
     csrfToken: null,
     projects: [],
     project: null,
     status: null,
+    authorizationAudit: [],
     evidence: [],
     findings: [],
     assetGraph: null,
@@ -274,6 +314,146 @@
     return status || (project && (project.status || project.status_snapshot)) || {};
   }
 
+  function normalizeAuthorizationLifecycle(project, status) {
+    const authorization = project && typeof project === "object" && project.authorization && typeof project.authorization === "object"
+      ? project.authorization
+      : {};
+    const source = status && typeof status === "object" ? status : {};
+    const remaining = Number(
+      source.authorization_remaining_seconds ?? source.authorizationRemainingSeconds,
+    );
+    return {
+      status: String(source.authorization_status ?? source.authorizationStatus ?? ""),
+      mode: String(source.authorization_mode ?? source.authorizationMode ?? authorization.mode ?? ""),
+      startTime: String(
+        source.authorization_start_time ??
+          source.authorizationStartTime ??
+          authorization.start_time ??
+          "",
+      ),
+      endTime: String(
+        source.authorization_end_time ??
+          source.authorizationEndTime ??
+          authorization.end_time ??
+          "",
+      ),
+      remainingSeconds: Number.isFinite(remaining) && remaining >= 0 ? Math.floor(remaining) : null,
+      warning: String(source.authorization_expiry_warning ?? source.authorizationExpiryWarning ?? ""),
+    };
+  }
+
+  function authorizationLabel(status) {
+    const key = AUTHORIZATION_STATUS_LABELS.get(status);
+    return key ? t(key) : status || t("d.unknown");
+  }
+
+  function authorizationModeLabel(mode) {
+    const key = AUTHORIZATION_MODE_LABELS.get(mode);
+    return key ? t(key) : mode || t("d.unknown");
+  }
+
+  function authorizationStatusTone(status) {
+    return AUTHORIZATION_STATUS_TONES.get(status) || "";
+  }
+
+  function authorizationDetail(status) {
+    const key = AUTHORIZATION_STATUS_DETAILS.get(status);
+    return key ? t(key) : t("d.authorizationDetailUnknown");
+  }
+
+  function formatAuthorizationTime(value) {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return value;
+    return new Intl.DateTimeFormat(i18n.language, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(parsed);
+  }
+
+  function formatAuthorizationRemaining(seconds) {
+    if (seconds == null) return "—";
+    const totalMinutes = Math.max(1, Math.round(seconds / 60));
+    if (totalMinutes < 60) {
+      return t("d.authorizationRemainingMinutes", { minutes: totalMinutes });
+    }
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (!minutes) return t("d.authorizationRemainingHours", { hours });
+    return t("d.authorizationRemainingHoursMinutes", { hours, minutes });
+  }
+
+  function setAuthorizationWarning(element, message) {
+    if (!element) return;
+    element.textContent = message || "";
+    element.className = "status-pill is-warning authorization-warning";
+    if (!message) element.classList.add("is-hidden");
+  }
+
+  function renderAuthorizationLifecycle() {
+    const selectedSummary = state.projects.find((project) => projectIdentity(project) === state.selectedProjectId);
+    const project = state.project || selectedSummary || null;
+    const lifecycle = normalizeAuthorizationLifecycle(project, state.status || statusFromProject(project));
+    const remaining = formatAuthorizationRemaining(lifecycle.remainingSeconds);
+    const warning = lifecycle.warning === "expiring-soon"
+      ? t("d.authorizationExpiringSoon", { remaining })
+      : "";
+    const detail = warning || authorizationDetail(lifecycle.status);
+
+    for (const prefix of ["dashboard", "overview"]) {
+      setPill(
+        qs(`#${prefix}-authorization-status`),
+        authorizationLabel(lifecycle.status),
+        authorizationStatusTone(lifecycle.status),
+      );
+      setPill(qs(`#${prefix}-authorization-mode`), authorizationModeLabel(lifecycle.mode));
+      setAuthorizationWarning(qs(`#${prefix}-authorization-warning`), warning);
+      text(qs(`#${prefix}-authorization-start`), formatAuthorizationTime(lifecycle.startTime));
+      text(qs(`#${prefix}-authorization-end`), formatAuthorizationTime(lifecycle.endTime));
+      text(qs(`#${prefix}-authorization-remaining`), remaining);
+      text(qs(`#${prefix}-authorization-detail`), detail);
+    }
+  }
+
+  function renderAuthorizationAudit() {
+    const tbody = qs("#authorization-audit-table-body");
+    if (!tbody) return;
+    if (!state.selectedProjectId) {
+      emptyRow(tbody, 7, t("d.noProjectSelected"));
+      return;
+    }
+    const records = Array.isArray(state.authorizationAudit) ? state.authorizationAudit : [];
+    if (!records.length) {
+      emptyRow(tbody, 7, t("d.noAuthorizationAuditRecords"));
+      return;
+    }
+    tbody.replaceChildren();
+    for (const record of records) {
+      const eventKey = AUTHORIZATION_AUDIT_EVENT_LABELS.get(String(record.event || ""));
+      const row = document.createElement("tr");
+      for (const value of [
+        eventKey ? t(eventKey) : String(record.event || "—"),
+        formatAuthorizationTime(String(record.observed_at || "")),
+        authorizationLabel(String(record.authorization_status || "")),
+        authorizationModeLabel(String(record.authorization_mode || "")),
+        record.authorization_expiry_warning === "expiring-soon"
+          ? t("d.authorizationExpiringSoonLabel")
+          : "—",
+        formatAuthorizationRemaining(
+          Number.isFinite(Number(record.remaining_seconds))
+            ? Number(record.remaining_seconds)
+            : null,
+        ),
+        String(record.source || "—"),
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      tbody.append(row);
+    }
+  }
+
   function normalizeRecords(payload, keys = ["records", "items", "findings", "evidence"]) {
     if (Array.isArray(payload)) return payload;
     if (!payload || typeof payload !== "object") return [];
@@ -478,9 +658,11 @@
       option.textContent = t("d.noProjects");
       select.append(option);
       select.disabled = true;
-      emptyRow(tbody, 4, t("d.noProjects"));
+      emptyRow(tbody, 5, t("d.noProjects"));
       state.project = null;
       state.status = null;
+      state.authorizationAudit = [];
+      renderAuthorizationLifecycle();
       return;
     }
     select.disabled = false;
@@ -503,7 +685,14 @@
     for (const project of state.projects) {
       const status = statusFromProject(project);
       const row = document.createElement("tr");
-      for (const value of [project.name || projectIdentity(project), project.client || "—", status.current_stage || project.current_stage || "—", status.authorization_status || project.authorization_status || t("d.unknown")]) {
+      const lifecycle = normalizeAuthorizationLifecycle(project, status);
+      for (const value of [
+        project.name || projectIdentity(project),
+        project.client || "—",
+        status.current_stage || project.current_stage || "—",
+        authorizationLabel(lifecycle.status),
+        authorizationModeLabel(lifecycle.mode),
+      ]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);
@@ -511,11 +700,14 @@
       tbody.append(row);
     }
     text(qs("#metric-projects"), state.projects.length);
+    renderAuthorizationLifecycle();
   }
 
   function renderOverview() {
     const content = qs("#overview-content");
     setPill(qs("#overview-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
+    renderAuthorizationLifecycle();
+    renderAuthorizationAudit();
     if (!state.project || !state.status) {
       content.replaceChildren();
       content.className = "empty-state";
@@ -1155,6 +1347,7 @@
     state.evidenceDetailError = null;
     if (!state.selectedProjectId) {
       state.evidenceDetail = null;
+      state.authorizationAudit = [];
       renderEvidenceDetail();
       return;
     }
@@ -1791,6 +1984,10 @@
     ]);
     state.project = project && typeof project === "object" && (project.project || project.detail) ? project.project || project.detail : project;
     state.status = status && status.status ? status.status : status;
+    state.authorizationAudit = normalizeRecords(
+      await apiFetch(API_AUTHORIZATION_AUDIT(state.selectedProjectId)),
+      ["records"],
+    );
     populateStageSelects();
     renderOverview();
     renderStageBoard();

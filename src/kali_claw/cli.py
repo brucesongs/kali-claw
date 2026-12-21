@@ -486,6 +486,13 @@ def _print_status(snapshot: ProjectStatusSnapshot) -> None:
     print(f"Current stage: {snapshot.current_stage or 'complete'}")
     print(f"Authorization: {snapshot.authorization_status}")
     print(f"Authorization mode: {snapshot.authorization_mode}")
+    print(f"Authorization expiring soon: {'yes' if snapshot.expiring_soon else 'no'}")
+    audit = snapshot.authorization_audit
+    print(
+        "Authorization audit: "
+        f"{audit.get('event_count', 0)} events; "
+        f"last={audit.get('last_event_id') or 'none'}"
+    )
     print(f"Blocked: {'yes' if snapshot.blocked else 'no'}")
     if snapshot.blocked_reason:
         print(f"Blocked reason: {snapshot.blocked_reason}")

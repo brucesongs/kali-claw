@@ -31,6 +31,7 @@ from urllib.parse import unquote, urlparse
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .agents import AGENT_ADAPTERS
+from .authorization_audit import AuthorizationAuditStore
 from .assets import AssetGraph
 from .artifacts import ArtifactSubmitResult, submit_artifact
 from .coverage_tasks import CoverageTaskStore
@@ -43,7 +44,7 @@ from .sandbox import build_policy, describe_policy, sandbox_available
 from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS
 from .scope import is_target_in_scope
 from .stage_runner import run_stage
-from .state import build_status, refresh_status
+from .state import build_status, record_authorization_observation, refresh_status
 
 
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
@@ -56,7 +57,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.8-alpha"
+WEB_VERSION_TARGET = "v0.5.9-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -409,13 +410,26 @@ class WebServer:
                     200,
                     {
                         "project": self._project_document(project),
-                        "status": build_status(project).to_dict(),
+                        "status": self._status_with_audit(project, "web-project-detail").to_dict(),
                     },
                     None,
                 )
             if action == "status":
                 project = self._project_path(project_id)
-                return 200, {"status": build_status(project).to_dict()}, None
+                return (
+                    200,
+                    {
+                        "status": self._status_with_audit(
+                            project, "web-status"
+                        ).to_dict()
+                    },
+                    None,
+                )
+            if action == "authorization/audit":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                return 200, self._authorization_audit_response(project_id, project), None
             if action == "stage-board":
                 project = self._project_path(project_id)
                 return (
@@ -912,11 +926,30 @@ class WebServer:
             document["authorization"] = authorization
         return document
 
+    def _status_with_audit(self, project: Path, source: str):
+        with self._project_write_lock(project):
+            snapshot = build_status(project)
+            return record_authorization_observation(project, snapshot, source=source)
+
+    def _authorization_audit_response(
+        self, project_id: str, project: Path
+    ) -> dict[str, Any]:
+        records = AuthorizationAuditStore(project).read()
+        latest = records[-1] if records else None
+        return {
+            "project_id": project_id,
+            "schema_version": 1,
+            "count": len(records),
+            "latest_event_id": latest["event_id"] if latest else None,
+            "records": records,
+        }
+
     def _project_summaries(self) -> list[dict[str, Any]]:
         summaries: list[dict[str, Any]] = []
         for project_id, project_path in sorted(self._project_paths().items()):
             project = load_project(project_path)
-            snapshot = build_status(project_path)
+            with self._project_write_lock(project_path):
+                snapshot = build_status(project_path)
             summaries.append(
                 {
                     "project_id": project_id,
@@ -925,6 +958,12 @@ class WebServer:
                     "current_stage": snapshot.current_stage,
                     "authorization_status": snapshot.authorization_status,
                     "authorization_mode": snapshot.authorization_mode,
+                    "authorization_start_time": snapshot.authorization_start_time,
+                    "authorization_end_time": snapshot.authorization_end_time,
+                    "authorization_remaining_seconds": snapshot.authorization_remaining_seconds,
+                    "authorization_expiry_warning": snapshot.authorization_expiry_warning,
+                    "expiring_soon": snapshot.expiring_soon,
+                    "authorization_audit": snapshot.authorization_audit,
                     "blocked": snapshot.blocked,
                     "report_ready": snapshot.report_ready,
                     "updated_at": snapshot.updated_at,

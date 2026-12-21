@@ -1,5 +1,49 @@
 # Changelog
 
+# v0.5.9-alpha (2026-12-21) — 授权可观测 📊
+
+## 新增
+
+- 授权剩余时间不足 60 分钟时，后端派生 `expiring-soon` 非阻塞预警。
+- 项目状态新增授权开始时间、结束时间、剩余秒数、预警状态和审计摘要。
+- 新增 `authorization/audit.jsonl` append-only 授权审计日志。
+- 审计记录使用递增事件 ID、`previous_hash` 与 `event_hash` 组成哈希链。
+- 新增 `GET /api/projects/{project_id}/authorization/audit`，读取已验证的审计记录。
+- Web Dashboard 与 Project Overview 新增授权生命周期面板。
+- Project Overview 新增授权审计表，中英文文案完整。
+- `project status` 输出授权是否即将到期、审计事件数和最新事件 ID。
+
+## 安全边界
+
+- 审计日志不包含授权原文、本地绝对路径、目标凭据或原始命令输出。
+- 审计日志被篡改、乱序或哈希校验失败时 fail closed。
+- 审计 API 要求本地 Web session。
+- 前端仅使用 `textContent` 渲染审计数据。
+- 前端不使用 `localStorage`、`sessionStorage` 或 `document.cookie`。
+- 不改变授权、scope、CSRF、sandbox、人工审批、append-only 和 SHA-256 边界。
+
+## 验收
+
+- 新增 `scripts/verify_web_v059.py`。
+- 新增 `tests/test_web_v059_backend.py`。
+- 新增 `tests/test_web_v059_frontend.py`。
+- 新增 `tests/test_web_v059_validation.py`。
+- 覆盖 `expiring-soon`、授权状态、审计哈希链、审计追加、篡改拒绝、前端展示、中英文、本地静态资源和无浏览器存储。
+
+## 文档
+
+- 新增 `docs/QUICKSTART-v0.5.9-alpha.md`
+- 新增 `docs/USER-GUIDE-v0.5.9-alpha.md`
+- 新增 `docs/releases/RELEASE-v0.5.9-alpha.md`
+- 更新 `README.md`
+- 更新 `docs/product/WEB-UI-STATUS.md`
+- 更新 `docs/product/WORKBENCH-MVP-STATUS.md`
+- 更新 `docs/releases/README.md`
+
+## 版本
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 与 `src/kali_claw/web.py` 统一升级为 `0.5.9a1` / `v0.5.9-alpha`。
+
 ## v0.5.8-alpha (2026-12-20) — 授权生命周期硬化 🛡️
 
 ### 授权生命周期

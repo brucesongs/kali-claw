@@ -67,8 +67,8 @@ class VerifyWebV055Tests(unittest.TestCase):
 
     def test_v055_api_contract_is_explicit(self):
         module = _load_script("verify_web_v055_contract")
-        self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.8a1")
-        self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.8-alpha")
+        self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.9a1")
+        self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.9-alpha")
         self.assertEqual(module.ASSETS_PATH, "/api/projects/{project_id}/assets")
         self.assertEqual(
             module.ASSET_GRAPH_PATH,

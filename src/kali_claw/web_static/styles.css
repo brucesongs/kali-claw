@@ -298,6 +298,31 @@ button:focus-visible {
   font-size: 1rem;
 }
 
+.authorization-panel {
+  margin-bottom: 14px;
+}
+
+.authorization-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.authorization-definition-grid {
+  padding: 12px;
+}
+
+.authorization-detail {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.authorization-warning.is-hidden {
+  display: none;
+}
+
 .panel-secondary-title {
   margin: 18px 0 10px;
   color: var(--muted);

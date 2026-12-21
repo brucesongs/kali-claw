@@ -5,12 +5,16 @@ from __future__ import annotations
 import json
 import hashlib
 from datetime import datetime, timezone
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from .authorization_audit import AuthorizationAuditStore
 from .project import load_project, parse_datetime, utc_now, write_json, write_text
 from .schemas import HIGH_RISK_STAGES, SCHEMA_VERSION, STAGE_REQUIREMENTS
+
+
+AUTHORIZATION_EXPIRING_SOON_SECONDS = 60 * 60
 
 
 @dataclass(frozen=True)
@@ -29,6 +33,12 @@ class ProjectStatusSnapshot:
     authorization_status: str
     authorization_mode: str
     authorization_reason: str | None
+    authorization_start_time: str | None
+    authorization_end_time: str | None
+    authorization_remaining_seconds: int | None
+    authorization_expiry_warning: str | None
+    expiring_soon: bool
+    authorization_audit: dict[str, Any]
     blocked: bool
     blocked_reason: str | None
     human_approval_required: bool
@@ -49,6 +59,12 @@ class ProjectStatusSnapshot:
             "authorization_status": self.authorization_status,
             "authorization_mode": self.authorization_mode,
             "authorization_reason": self.authorization_reason,
+            "authorization_start_time": self.authorization_start_time,
+            "authorization_end_time": self.authorization_end_time,
+            "authorization_remaining_seconds": self.authorization_remaining_seconds,
+            "authorization_expiry_warning": self.authorization_expiry_warning,
+            "expiring_soon": self.expiring_soon,
+            "authorization_audit": self.authorization_audit,
             "blocked": self.blocked,
             "blocked_reason": self.blocked_reason,
             "human_approval_required": self.human_approval_required,
@@ -77,7 +93,12 @@ def _file_exists_non_empty(path: Path) -> bool:
     return path.is_file() and path.stat().st_size > 0
 
 
-def authorization_state(project: dict[str, Any], project_path: Path) -> tuple[str, str | None]:
+def authorization_state(
+    project: dict[str, Any],
+    project_path: Path,
+    *,
+    now: datetime | None = None,
+) -> tuple[str, str | None]:
     record = project["authorization"]
     try:
         start_time = parse_datetime(str(record["start_time"]), "authorization.start_time")
@@ -89,7 +110,7 @@ def authorization_state(project: dict[str, Any], project_path: Path) -> tuple[st
 
     authorization_file = Path(str(record["document"])).expanduser()
     if not authorization_file.is_file():
-        return "missing", f"authorization document not found: {authorization_file}"
+        return "missing", "authorization document not found"
     if not _file_exists_non_empty(authorization_file):
         return "invalid", "authorization document is empty"
 
@@ -97,10 +118,10 @@ def authorization_state(project: dict[str, Any], project_path: Path) -> tuple[st
     expected = str(record["sha256"]).removeprefix("sha256:")
     if digest != expected:
         return "hash-mismatch", "authorization document hash differs from project.json"
-    now = datetime.now(timezone.utc)
-    if now < start_time:
+    current_time = now or datetime.now(timezone.utc)
+    if current_time < start_time:
         return "not-yet-valid", "authorization window has not started"
-    if now >= end_time:
+    if current_time >= end_time:
         return "expired", "authorization window has ended"
     return "valid", None
 
@@ -128,11 +149,36 @@ def _finding_count(project_path: Path) -> int:
     return 0
 
 
-def build_status(project_path: str | Path) -> ProjectStatusSnapshot:
+def build_status(
+    project_path: str | Path,
+    *,
+    now: datetime | None = None,
+) -> ProjectStatusSnapshot:
     path = Path(project_path).expanduser()
     project = load_project(path)
-    auth_status, auth_reason = authorization_state(project, path)
+    auth_status, auth_reason = authorization_state(project, path, now=now)
     authorization_mode = str(project["authorization"].get("mode", "external"))
+    record = project["authorization"]
+    authorization_start_time = str(record.get("start_time", ""))
+    authorization_end_time = str(record.get("end_time", ""))
+    authorization_remaining_seconds: int | None = None
+    authorization_expiry_warning: str | None = None
+    try:
+        parse_datetime(authorization_start_time, "authorization.start_time")
+        end_time = parse_datetime(authorization_end_time, "authorization.end_time")
+        current_time = now or datetime.now(timezone.utc)
+        if auth_status == "valid":
+            authorization_remaining_seconds = max(
+                0, int((end_time - current_time).total_seconds())
+            )
+            if authorization_remaining_seconds <= AUTHORIZATION_EXPIRING_SOON_SECONDS:
+                authorization_expiry_warning = "expiring-soon"
+    except ValueError:
+        authorization_remaining_seconds = None
+        authorization_expiry_warning = None
+
+    expiring_soon = authorization_expiry_warning == "expiring-soon"
+    audit_summary = AuthorizationAuditStore(path).summary()
 
     completed: list[str] = []
     current_stage: str | None = None
@@ -176,6 +222,12 @@ def build_status(project_path: str | Path) -> ProjectStatusSnapshot:
         authorization_status=auth_status,
         authorization_mode=authorization_mode,
         authorization_reason=auth_reason,
+        authorization_start_time=authorization_start_time,
+        authorization_end_time=authorization_end_time,
+        authorization_remaining_seconds=authorization_remaining_seconds,
+        authorization_expiry_warning=authorization_expiry_warning,
+        expiring_soon=expiring_soon,
+        authorization_audit=audit_summary,
         blocked=blocked,
         blocked_reason=blocked_reason,
         human_approval_required=human_approval_required,
@@ -186,6 +238,30 @@ def build_status(project_path: str | Path) -> ProjectStatusSnapshot:
         next_action=next_action,
         updated_at=utc_now(),
     )
+
+
+def record_authorization_observation(
+    project_path: str | Path,
+    snapshot: ProjectStatusSnapshot,
+    *,
+    source: str,
+) -> ProjectStatusSnapshot:
+    """Append one status observation and return the refreshed audit summary."""
+    path = Path(project_path).expanduser()
+    store = AuthorizationAuditStore(path)
+    store.append(
+        event="status-observed",
+        authorization_status=snapshot.authorization_status,
+        authorization_mode=snapshot.authorization_mode,
+        authorization_reason=snapshot.authorization_reason
+        or "authorization window is active",
+        authorization_expiry_warning=snapshot.authorization_expiry_warning,
+        window_start=snapshot.authorization_start_time,
+        window_end=snapshot.authorization_end_time,
+        remaining_seconds=snapshot.authorization_remaining_seconds,
+        source=source,
+    )
+    return replace(snapshot, authorization_audit=store.summary())
 
 
 def render_status_markdown(snapshot: ProjectStatusSnapshot) -> str:
@@ -201,6 +277,9 @@ def render_status_markdown(snapshot: ProjectStatusSnapshot) -> str:
 | Current stage | `{snapshot.current_stage or 'complete'}` |
 | Completed stages | {completed} |
 | Authorization | `{snapshot.authorization_status}` |
+| Authorization mode | `{snapshot.authorization_mode}` |
+| Expiring soon | {'Yes' if snapshot.expiring_soon else 'No'} |
+| Authorization audit events | {snapshot.authorization_audit['event_count']} |
 | Blocked | {'Yes' if snapshot.blocked else 'No'} |
 | Human approval required | {'Yes' if snapshot.human_approval_required else 'No'} |
 | Evidence records | {snapshot.evidence_count} |
@@ -220,6 +299,7 @@ def render_status_markdown(snapshot: ProjectStatusSnapshot) -> str:
 def refresh_status(project_path: str | Path) -> ProjectStatusSnapshot:
     path = Path(project_path).expanduser()
     snapshot = build_status(path)
+    snapshot = record_authorization_observation(path, snapshot, source="status-refresh")
     write_json(path / "status.json", snapshot.to_dict())
     write_text(path / "status.md", render_status_markdown(snapshot))
     return snapshot

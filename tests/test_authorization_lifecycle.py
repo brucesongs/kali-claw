@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from kali_claw.cli import run_cli
@@ -68,6 +69,37 @@ class AuthorizationLifecycleTests(unittest.TestCase):
         self.assertEqual(document["authorization"]["mode"], "ctf")
         snapshot = build_status(project)
         self.assertEqual(snapshot.authorization_mode, "ctf")
+
+    def test_active_snapshot_exposes_backend_lifecycle_fields(self):
+        start_time, end_time = active_authorization_window()
+        project = self._init_project("Lifecycle", start_time, end_time)
+        snapshot = build_status(project)
+        self.assertEqual(snapshot.authorization_status, "valid")
+        self.assertEqual(snapshot.authorization_start_time, start_time)
+        self.assertEqual(snapshot.authorization_end_time, end_time)
+        self.assertGreater(snapshot.authorization_remaining_seconds or 0, 3600)
+        self.assertIsNone(snapshot.authorization_expiry_warning)
+
+    def test_expiring_soon_warning_is_derived_by_backend(self):
+        now = datetime.now(timezone.utc)
+        start_time = (now - timedelta(minutes=5)).isoformat()
+        end_time = (now + timedelta(minutes=30)).isoformat()
+        project = self._init_project("Expiring Soon", start_time, end_time)
+        snapshot = build_status(project)
+        self.assertEqual(snapshot.authorization_status, "valid")
+        self.assertEqual(snapshot.authorization_expiry_warning, "expiring-soon")
+        self.assertGreaterEqual(snapshot.authorization_remaining_seconds or 0, 0)
+        self.assertLessEqual(snapshot.authorization_remaining_seconds or 0, 1800)
+
+    def test_expired_snapshot_has_no_remaining_time_or_warning(self):
+        start_time, end_time = expired_authorization_window()
+        project = self._init_project("Expired Lifecycle", start_time, end_time)
+        snapshot = build_status(project)
+        self.assertEqual(snapshot.authorization_status, "expired")
+        self.assertEqual(snapshot.authorization_start_time, start_time)
+        self.assertEqual(snapshot.authorization_end_time, end_time)
+        self.assertIsNone(snapshot.authorization_remaining_seconds)
+        self.assertIsNone(snapshot.authorization_expiry_warning)
 
     def test_ctf_and_lab_projects_use_unique_authorization_files(self):
         previous_cwd = Path.cwd()

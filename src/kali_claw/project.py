@@ -12,10 +12,12 @@ from typing import Any
 
 from .schemas import SCHEMA_VERSION, TARGET_TYPES, validate_project_document
 from .scope import ScopeError, validate_scope_entries
+from .authorization_audit import AuthorizationAuditStore
 
 
 PROJECT_DIRECTORIES = (
     "assets",
+    "authorization",
     "recon",
     "threat-model",
     "vulnerabilities",
@@ -272,6 +274,23 @@ def init_project(
         "report_ready": False,
         "updated_at": created_at,
     }
+    current_time = datetime.now(timezone.utc)
+    if current_time < start_dt:
+        created_authorization_status = "not-yet-valid"
+        created_expiry_warning = None
+        created_remaining_seconds = None
+    elif current_time >= end_dt:
+        created_authorization_status = "expired"
+        created_expiry_warning = None
+        created_remaining_seconds = None
+    else:
+        created_authorization_status = "valid"
+        created_remaining_seconds = max(
+            0, int((end_dt - current_time).total_seconds())
+        )
+        created_expiry_warning = (
+            "expiring-soon" if created_remaining_seconds <= 3600 else None
+        )
 
     write_json(output_path / "project.json", project_document)
     write_text(
@@ -293,6 +312,18 @@ def init_project(
     )
     write_json(output_path / "status.json", status_document)
     write_text(output_path / "status.md", render_initial_status_md(project_id, "recon"))
+    (output_path / "authorization").chmod(0o700)
+    AuthorizationAuditStore(output_path).append(
+        event="project-created",
+        authorization_status=created_authorization_status,
+        authorization_mode=authorization_mode,
+        authorization_reason="authorization record created",
+        authorization_expiry_warning=created_expiry_warning,
+        window_start=start_time,
+        window_end=end_time,
+        remaining_seconds=created_remaining_seconds,
+        source="project-init",
+    )
 
     return output_path
 

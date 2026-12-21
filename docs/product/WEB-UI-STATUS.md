@@ -1,10 +1,38 @@
 # Web UI Workbench Status
 
-> Current target: **v0.5.8-alpha** / Python package version `0.5.8a1`.
+> Current target: **v0.5.9-alpha** / Python package version `0.5.9a1`.
 > Status: **backend, frontend, acceptance, documentation, and version complete and integrated**.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-## 0. v0.5.8-alpha target and status
+## 0. v0.5.9-alpha target and status
+
+v0.5.9-alpha adds authorization observability:
+
+1. **Expiring-soon warning** — valid authorization with 60 minutes or less remaining is highlighted without being blocked.
+2. **Lifecycle status fields** — status exposes window start, window end, remaining seconds, warning state, and audit summary.
+3. **Authorization audit log** — each project records append-only, hash-chained lifecycle events.
+4. **Audit privacy boundary** — records contain lifecycle metadata only, never authorization text or local paths.
+5. **Bilingual observability UI** — Dashboard and Project Overview show lifecycle and audit data.
+
+The current branch integrates these changes and passes:
+
+- full unit tests: `Ran 369 tests / OK`
+- existing Web UI acceptance: 24/24
+- bilingual acceptance: 36/36
+- existing v0.5.5 baseline acceptance: 48/48
+- existing v0.5.6 coverage-task acceptance: 39/39
+- existing v0.5.7 humanized UI acceptance: 12/12
+- existing v0.5.8 authorization lifecycle acceptance: 15/15
+- new v0.5.9 authorization observability acceptance: 20/20
+
+Delivery artifact:
+
+```text
+kali_claw-0.5.9a1-py3-none-any.whl
+SHA-256: 07a3ae16b1cf2eaeef75061305024b543c04832e920ceac0a4b919f7a65aa950
+```
+
+## 0.0. v0.5.8-alpha target and status
 
 v0.5.8-alpha hardens the authorization lifecycle:
 
