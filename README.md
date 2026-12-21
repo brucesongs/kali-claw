@@ -34,7 +34,7 @@ v0.5.9-alpha makes authorization state observable:
 - **Audit privacy boundary** — audit records contain metadata only, never authorization text or local paths.
 - **Bilingual observability UI** — Dashboard and Project Overview show lifecycle and audit data in Chinese and English.
 
-Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 369/369 and the v0.5.9 acceptance harness passes 20/20.
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 371/371 and the v0.5.9 acceptance harness passes 20/20.
 
 See [QUICKSTART-v0.5.9-alpha.md](docs/QUICKSTART-v0.5.9-alpha.md), [USER-GUIDE-v0.5.9-alpha.md](docs/USER-GUIDE-v0.5.9-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 

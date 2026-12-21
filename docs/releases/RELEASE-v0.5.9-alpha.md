@@ -177,7 +177,7 @@ v0.5.9-alpha preserves:
 Observed on the integrated branch:
 
 ```text
-full unit tests: Ran 369 tests / OK
+full unit tests: Ran 371 tests / OK
 verify_web_ui.py: 24/24 passed
 verify_web_i18n.py: 36/36 passed
 verify_web_v055.py: 48/48 passed

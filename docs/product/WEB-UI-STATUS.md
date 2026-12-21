@@ -16,7 +16,7 @@ v0.5.9-alpha adds authorization observability:
 
 The current branch integrates these changes and passes:
 
-- full unit tests: `Ran 369 tests / OK`
+- full unit tests: `Ran 371 tests / OK`
 - existing Web UI acceptance: 24/24
 - bilingual acceptance: 36/36
 - existing v0.5.5 baseline acceptance: 48/48

@@ -6,7 +6,7 @@
 
 当前目标版本：`v0.5.9-alpha` / Python package version `0.5.9a1`。
 
-v0.5.9-alpha 完成**授权可观测**：`expiring-soon` 到期预警、授权窗口与剩余时间展示，以及项目内 append-only、哈希链授权审计日志。当前状态为 Web backend、Web frontend、验收脚本、文档与版本已完成集成；全量单元测试 369/369，Web UI 24/24，双语 36/36，v0.5.5 基线 48/48，v0.5.6 闭环 39/39，v0.5.7 人文化 UI 12/12，v0.5.8 生命周期 15/15，新增 v0.5.9 验收 20/20。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
+v0.5.9-alpha 完成**授权可观测**：`expiring-soon` 到期预警、授权窗口与剩余时间展示，以及项目内 append-only、哈希链授权审计日志。当前状态为 Web backend、Web frontend、验收脚本、文档与版本已完成集成；全量单元测试 371/371，Web UI 24/24，双语 36/36，v0.5.5 基线 48/48，v0.5.6 闭环 39/39，v0.5.7 人文化 UI 12/12，v0.5.8 生命周期 15/15，新增 v0.5.9 验收 20/20。Web UI 的范围、页面、API、安全边界与验收见 [WEB-UI-STATUS](WEB-UI-STATUS.md)。
 
 v0.5.8-alpha 的运行时时间窗校验、授权模式持久化、唯一 CTF/Lab 授权记录继续保留。CLI 同时支持本地授权档案复用、`--ctf` 模式和 `--lab` 模式；`--ctf` 与 `--lab` 都会自动生成本地授权记录和 24 小时窗口。
 
