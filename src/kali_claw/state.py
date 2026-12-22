@@ -39,6 +39,7 @@ class ProjectStatusSnapshot:
     authorization_expiry_warning: str | None
     expiring_soon: bool
     authorization_audit: dict[str, Any]
+    authorization_report_boundary: dict[str, Any] | None
     blocked: bool
     blocked_reason: str | None
     human_approval_required: bool
@@ -65,6 +66,7 @@ class ProjectStatusSnapshot:
             "authorization_expiry_warning": self.authorization_expiry_warning,
             "expiring_soon": self.expiring_soon,
             "authorization_audit": self.authorization_audit,
+            "authorization_report_boundary": self.authorization_report_boundary,
             "blocked": self.blocked,
             "blocked_reason": self.blocked_reason,
             "human_approval_required": self.human_approval_required,
@@ -179,6 +181,25 @@ def build_status(
 
     expiring_soon = authorization_expiry_warning == "expiring-soon"
     audit_summary = AuthorizationAuditStore(path).summary()
+    authorization_report_boundary: dict[str, Any] | None = None
+    if auth_status == "expired":
+        authorization_report_boundary = {
+            "code": "expired-report-export-only",
+            "report_generation_allowed": True,
+            "target_interaction_allowed": False,
+        }
+    elif auth_status == "not-yet-valid":
+        authorization_report_boundary = {
+            "code": "not-yet-valid-report-export-only",
+            "report_generation_allowed": True,
+            "target_interaction_allowed": False,
+        }
+    elif auth_status != "valid":
+        authorization_report_boundary = {
+            "code": "authorization-record-unavailable",
+            "report_generation_allowed": False,
+            "target_interaction_allowed": False,
+        }
 
     completed: list[str] = []
     current_stage: str | None = None
@@ -228,6 +249,7 @@ def build_status(
         authorization_expiry_warning=authorization_expiry_warning,
         expiring_soon=expiring_soon,
         authorization_audit=audit_summary,
+        authorization_report_boundary=authorization_report_boundary,
         blocked=blocked,
         blocked_reason=blocked_reason,
         human_approval_required=human_approval_required,

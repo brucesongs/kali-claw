@@ -11,7 +11,7 @@ from typing import Any
 from .assets import AssetError, coverage_for_project
 from .project import load_project, write_text
 from .schemas import validate_evidence_document
-from .state import build_status
+from .state import authorization_state, build_status
 
 
 class ReportError(ValueError):
@@ -206,6 +206,11 @@ def generate_report(project_path: str | Path) -> GeneratedReport:
     path = Path(project_path).expanduser()
     project = load_project(path)
     status = build_status(path)
+    auth_status, auth_reason = authorization_state(project, path)
+    if auth_status not in {"valid", "expired", "not-yet-valid"}:
+        raise ReportError(
+            f"report generation requires a readable authorization record: {auth_reason}"
+        )
     if status.current_stage not in {"evidence-reporting", None}:
         raise ReportError(
             f"report generation requires current stage evidence-reporting; current stage is {status.current_stage}"

@@ -32,6 +32,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .agents import AGENT_ADAPTERS
 from .authorization_audit import AuthorizationAuditStore
+from .authorization_renewal import renew_authorization
 from .assets import AssetGraph
 from .artifacts import ArtifactSubmitResult, submit_artifact
 from .coverage_tasks import CoverageTaskStore
@@ -57,7 +58,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.9-alpha"
+WEB_VERSION_TARGET = "v0.5.10-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -430,6 +431,15 @@ class WebServer:
                     raise _HTTPError(401, "Web workbench session is required")
                 project = self._project_path(project_id)
                 return 200, self._authorization_audit_response(project_id, project), None
+            if action == "authorization/audit/export":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                export = AuthorizationAuditStore(project).export()
+                return 200, {
+                    "project_id": project_id,
+                    "audit_export": export,
+                }, None
             if action == "stage-board":
                 project = self._project_path(project_id)
                 return (
@@ -608,6 +618,62 @@ class WebServer:
         if not action:
             raise WebError("unknown endpoint")
         project = self._project_path(project_id)
+
+        if action == "authorization/renew":
+            previous_project = load_project(project)
+            previous_snapshot = build_status(project)
+            authorization_content = _string(
+                payload, "authorization_content", required=False
+            )
+            if not authorization_content:
+                authorization_content = "\n".join(
+                    [
+                        "Local authorization renewal",
+                        f"Project: {previous_project['name']}",
+                        f"Client: {previous_project['client']}",
+                        f"Scope: {', '.join(previous_project['target']['assets'])}",
+                        f"Window: {_string(payload, 'start_time')} to {_string(payload, 'end_time')}",
+                        f"Emergency contact: {_string(payload, 'emergency_contact', required=False) or str(previous_project['authorization'].get('emergency_contact', ''))}",
+                    ]
+                )
+            with self._project_write_lock(project):
+                renewal = renew_authorization(
+                    project_path=project,
+                    start_time=_string(payload, "start_time"),
+                    end_time=_string(payload, "end_time"),
+                    emergency_contact=_string(
+                        payload, "emergency_contact", required=False
+                    )
+                    or None,
+                    authorization_content=authorization_content,
+                )
+            snapshot = refresh_status(project)
+            current_project = load_project(project)
+            return 201, {
+                "renewal": {
+                    "project_id": project_id,
+                    "authorization_hash": renewal.authorization_hash,
+                    "start_time": renewal.start_time,
+                    "end_time": renewal.end_time,
+                    "emergency_contact": renewal.emergency_contact,
+                    "mode": renewal.mode,
+                    "renewed_at": renewal.renewed_at,
+                    "audit_event_id": renewal.audit_event_id,
+                    "previous": {
+                        "mode": previous_snapshot.authorization_mode,
+                        "start_time": previous_snapshot.authorization_start_time,
+                        "end_time": previous_snapshot.authorization_end_time,
+                        "status": previous_snapshot.authorization_status,
+                    },
+                    "current": {
+                        "mode": current_project["authorization"].get("mode"),
+                        "start_time": current_project["authorization"].get("start_time"),
+                        "end_time": current_project["authorization"].get("end_time"),
+                        "status": snapshot.authorization_status,
+                    },
+                },
+                "status": snapshot.to_dict(),
+            }
 
         if action == "coverage/tasks":
             with self._project_write_lock(project):

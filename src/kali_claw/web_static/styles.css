@@ -323,6 +323,47 @@ button:focus-visible {
   display: none;
 }
 
+.authorization-report-boundary {
+  margin: 12px 0 0;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.10);
+}
+
+.authorization-report-boundary.is-hidden {
+  display: none;
+}
+
+.authorization-actions,
+.authorization-audit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.authorization-renewal-form {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  background: rgba(18, 26, 43, 0.35);
+}
+
+.authorization-renewal-form.is-hidden {
+  display: none;
+}
+
+.authorization-renewal-comparison {
+  margin-top: 14px;
+}
+
+.authorization-renewal-comparison h4 {
+  margin: 0 0 10px;
+}
+
 .panel-secondary-title {
   margin: 18px 0 10px;
   color: var(--muted);

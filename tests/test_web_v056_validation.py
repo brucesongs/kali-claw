@@ -22,8 +22,8 @@ class WebV056ValidationTests(unittest.TestCase):
 
     def test_v056_contract_is_explicit(self):
         module = _load_script("verify_web_v056_contract")
-        self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.9a1")
-        self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.9-alpha")
+        self.assertEqual(module.EXPECTED_PACKAGE_VERSION, "0.5.10a1")
+        self.assertEqual(module.EXPECTED_DISPLAY_VERSION, "v0.5.10-alpha")
         self.assertEqual(
             module.COVERAGE_TASKS_PATH,
             "/api/projects/{project_id}/coverage/tasks",
@@ -125,7 +125,7 @@ class WebV056ValidationTests(unittest.TestCase):
                 "  expected: expected reason",
                 "  actual:   actual reason",
                 "Checks: 1/2 passed",
-                "Web v0.5.9-alpha acceptance: FAIL",
+                "Web v0.5.10-alpha acceptance: FAIL",
             )
         )
         import contextlib

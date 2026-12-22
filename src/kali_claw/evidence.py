@@ -15,6 +15,7 @@ from .project import load_project, utc_now, write_json
 from .scope import is_target_in_scope
 from .assets import AssetGraph
 from .schemas import HIGH_RISK_STAGES, SCHEMA_VERSION, STAGE_REQUIREMENTS, validate_evidence_document
+from .state import authorization_state
 from .untrusted import UntrustedBoundary, UntrustedBoundaryError
 
 from . import __version__
@@ -140,6 +141,10 @@ class EvidenceStore:
         human_approval: str | None = None,
         asset_id: str | None = None,
     ) -> dict[str, Any]:
+        auth_status, auth_reason = authorization_state(self.project, self.project_path)
+        if auth_status != "valid":
+            raise EvidenceError(f"project is blocked by authorization: {auth_reason}")
+
         started = _parse_utc(started_at, "started_at", utc_now())
         ended = _parse_utc(ended_at, "ended_at", utc_now())
         if datetime.fromisoformat(ended.replace("Z", "+00:00")) < datetime.fromisoformat(
@@ -284,6 +289,10 @@ class EvidenceStore:
         expected_current_stage: str | None = None,
     ) -> dict[str, Any]:
         """Append an evidence record that binds a brokered stage artifact."""
+        auth_status, auth_reason = authorization_state(self.project, self.project_path)
+        if auth_status != "valid":
+            raise EvidenceError(f"project is blocked by authorization: {auth_reason}")
+
         if stage not in STAGE_REQUIREMENTS:
             raise EvidenceError(f"unknown workflow stage: {stage}")
         if stage in {"project-scope", "evidence-reporting"}:

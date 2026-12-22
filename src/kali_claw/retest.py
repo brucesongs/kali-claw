@@ -12,7 +12,12 @@ from .evidence import EvidenceStore
 from .findings import FindingRegistry
 from .project import load_project, write_json, write_text
 from .schemas import SCHEMA_VERSION
-from .state import ProjectStatusSnapshot, build_status, refresh_status
+from .state import (
+    ProjectStatusSnapshot,
+    authorization_state,
+    build_status,
+    refresh_status,
+)
 
 
 class RetestError(ValueError):
@@ -96,6 +101,9 @@ def run_retest(
     path = Path(project_path).expanduser()
     project = load_project(path)
     status = build_status(path)
+    auth_status, auth_reason = authorization_state(project, path)
+    if auth_status != "valid":
+        raise RetestError(f"project is blocked by authorization: {auth_reason}")
     if status.current_stage not in {"remediation-retest", None}:
         raise RetestError(
             f"retest requires current stage remediation-retest; current stage is {status.current_stage}"

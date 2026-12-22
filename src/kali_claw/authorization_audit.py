@@ -12,7 +12,13 @@ from typing import Any
 
 AUDIT_SCHEMA_VERSION = 1
 AUDIT_FILE_NAME = Path("authorization") / "audit.jsonl"
-AUDIT_EVENTS = frozenset({"project-created", "status-observed"})
+AUDIT_EVENTS = frozenset(
+    {
+        "project-created",
+        "status-observed",
+        "authorization-renewed",
+    }
+)
 AUTHORIZATION_STATUSES = frozenset(
     {
         "valid",
@@ -176,6 +182,33 @@ class AuthorizationAuditStore:
             "last_mode": latest.get("authorization_mode") if latest else None,
             "last_reason": latest.get("authorization_reason") if latest else None,
             "expiring_soon": warning == "expiring-soon",
+        }
+
+    def verify(self) -> dict[str, Any]:
+        """Return a structured hash-chain verification result.
+
+        A valid result is informational. Callers that need the records should use
+        :meth:`export`, which fails closed when the chain cannot be read.
+        """
+
+        try:
+            self.read()
+        except AuthorizationAuditError as exc:
+            return {"hash_chain_valid": False, "error": str(exc)}
+        return {"hash_chain_valid": True, "error": None}
+
+    def export(self) -> dict[str, Any]:
+        """Export the append-only audit chain and its verification result."""
+
+        records = self.read()
+        latest = records[-1] if records else None
+        return {
+            "schema_version": AUDIT_SCHEMA_VERSION,
+            "event_count": len(records),
+            "hash_chain_valid": True,
+            "latest_event_id": latest.get("event_id") if latest else None,
+            "latest_observed_at": latest.get("observed_at") if latest else None,
+            "records": records,
         }
 
     def append(

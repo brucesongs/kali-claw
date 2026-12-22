@@ -97,6 +97,7 @@
 <dd id="dashboard-authorization-remaining"></dd>
 </dl>
 <p class="authorization-detail" id="dashboard-authorization-detail"></p>
+<div aria-live="polite" class="authorization-report-boundary is-hidden" id="dashboard-authorization-report-boundary" role="note"></div>
 </section>
 <div class="panel-grid">
 <section class="panel">
@@ -163,6 +164,34 @@
 <dd id="overview-authorization-remaining"></dd>
 </dl>
 <p class="authorization-detail" id="overview-authorization-detail"></p>
+<div aria-live="polite" class="authorization-report-boundary is-hidden" id="overview-authorization-report-boundary" role="note"></div>
+<div class="authorization-actions">
+<button class="secondary-button" data-i18n="s.renew-authorization" id="show-authorization-renewal" type="button"></button>
+</div>
+<form autocomplete="off" class="authorization-renewal-form is-hidden" id="authorization-renewal-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.authorization-renewal-start"></span><input name="start_time" required="" type="datetime-local"/></label>
+<label><span data-i18n="s.authorization-renewal-end"></span><input name="end_time" required="" type="datetime-local"/></label>
+</div>
+<label><span data-i18n="s.authorization-renewal-emergency-contact"></span><input maxlength="120" name="emergency_contact" required=""/></label>
+<button class="primary-button" data-i18n="s.submit-authorization-renewal" type="submit"></button>
+</form>
+<section aria-labelledby="authorization-renewal-comparison-title" class="authorization-renewal-comparison">
+<h4 data-i18n="s.authorization-renewal-comparison" id="authorization-renewal-comparison-title"></h4>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th data-i18n="s.authorization"></th>
+<th data-i18n="s.authorization-mode"></th>
+<th data-i18n="s.authorization-window-start"></th>
+<th data-i18n="s.authorization-window-end"></th>
+<th data-i18n="s.authorization-status"></th>
+</tr></thead>
+<tbody id="authorization-renewal-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-project-selected"></td></tr></tbody>
+</table>
+</div>
+<p class="result-box scope-pending" id="authorization-renewal-result"></p>
+</section>
 </section>
 <div class="empty-state" data-i18n="s.select-a-project-from-dashboard" id="overview-content"></div>
 <section aria-labelledby="authorization-audit-title" class="panel">
@@ -182,6 +211,11 @@
 </table>
 </div>
 <p class="muted" data-i18n="s.authorization-audit-note"></p>
+<div class="authorization-audit-actions">
+<button class="secondary-button" data-i18n="s.export-authorization-audit-json" id="export-authorization-audit-json" type="button"></button>
+<button class="secondary-button" data-i18n="s.export-authorization-audit-markdown" id="export-authorization-audit-markdown" type="button"></button>
+</div>
+<p class="result-box scope-pending" id="authorization-audit-export-result"></p>
 </section>
 </section>
 <section aria-labelledby="stage-title" class="app-view is-hidden" id="view-stage-board">
