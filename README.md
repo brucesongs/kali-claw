@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.9-alpha** (2026-12-21) — **授权可观测 Alpha**。在 v0.5.8-alpha 的运行时授权生命周期之上，新增 `expiring-soon` 到期预警、授权窗口与剩余时间展示，以及项目内 append-only、哈希链授权审计日志。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.9-alpha.md](docs/releases/RELEASE-v0.5.9-alpha.md)。
+> **Current Version**: **v0.5.10-alpha** (2026-12-22) — **授权续期与报告边界 Alpha**。在 v0.5.9-alpha 的授权可观测能力之上，新增授权续期、授权审计导出，以及“目标交互阻断、报告可生成/导出”的明确边界。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.10-alpha.md](docs/releases/RELEASE-v0.5.10-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。授权时间窗在运行时持续校验，未开始或已过期的授权会阻断执行。授权审计日志只记录生命周期元数据，不包含授权原文或文件系统位置。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.9-alpha.md](docs/USER-GUIDE-v0.5.9-alpha.md)，快速开始见 [QUICKSTART-v0.5.9-alpha.md](docs/QUICKSTART-v0.5.9-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。授权时间窗在运行时持续校验，未开始或已过期的授权会阻断目标交互和复测；已过期但授权记录可读时，报告生成与导出仍可用于交付已收集证据。授权审计日志只记录生命周期元数据，不包含授权原文或文件系统位置。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.10-alpha.md](docs/USER-GUIDE-v0.5.10-alpha.md)，快速开始见 [QUICKSTART-v0.5.10-alpha.md](docs/QUICKSTART-v0.5.10-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,20 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.10-alpha
+
+v0.5.10-alpha closes the authorization operations loop:
+
+- **Authorization renewal** — create a new project-local authorization record while preserving the previous record.
+- **Renewal audit event** — append `authorization-renewed` to the existing hash-chained authorization audit log.
+- **Authorization audit export** — export the validated audit chain as JSON or Markdown.
+- **Report boundary** — expired authorization blocks target interaction and retest, but keeps evidence-based report generation and export available.
+- **Bilingual operations UI** — Dashboard and Project Overview show the boundary and renewal controls in Chinese and English.
+
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 391/391 and the v0.5.10 acceptance harness passes 27/27.
+
+See [QUICKSTART-v0.5.10-alpha.md](docs/QUICKSTART-v0.5.10-alpha.md), [USER-GUIDE-v0.5.10-alpha.md](docs/USER-GUIDE-v0.5.10-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.9-alpha
 

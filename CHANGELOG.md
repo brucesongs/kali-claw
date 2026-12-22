@@ -1,5 +1,49 @@
 # Changelog
 
+# v0.5.10-alpha (2026-12-22) — 授权续期与报告边界 🔁
+
+## 新增
+
+- 新增 `POST /api/projects/{project_id}/authorization/renew`，支持创建新的项目内授权记录。
+- 续期会生成 `authorization/renewals/renewal-*.txt`，保留旧授权文件，不覆盖历史记录。
+- 续期后更新 `project.json` 与 `authorization.md`，并追加 `authorization-renewed` 审计事件。
+- 新增 `GET /api/projects/{project_id}/authorization/audit/export`，导出已验证的授权审计链。
+- Web Project Overview 新增授权续期表单、新旧授权对比和 JSON / Markdown 审计导出按钮。
+- Dashboard 与 Project Overview 新增后端派生的报告边界提示。
+
+## 安全边界
+
+- 授权续期要求本地 Web session 与 CSRF token。
+- 续期不扩大 scope，不绕过 sandbox、人工审批、append-only 或 SHA-256 校验。
+- 续期响应不返回授权原文或本地文件路径。
+- 审计导出要求本地 Web session，且只包含生命周期元数据。
+- 已过期或未开始的授权阻断目标交互与复测；授权记录可读时，报告生成和导出仍可用。
+- `missing`、`invalid`、`invalid-window`、`hash-mismatch` 状态下报告生成与导出同样阻断。
+
+## 验收
+
+- 新增 `scripts/verify_web_v0510.py`。
+- 新增 `tests/test_authorization_renewal.py`。
+- 新增 `tests/test_web_v0510_backend.py`。
+- 新增 `tests/test_web_v0510_frontend.py`。
+- 新增 `tests/test_web_v0510_validation.py`。
+- 覆盖续期、审计导出、报告边界、中英文、本地静态资源和无浏览器存储。
+
+## 文档
+
+- 新增 `docs/QUICKSTART-v0.5.10-alpha.md`
+- 新增 `docs/USER-GUIDE-v0.5.10-alpha.md`
+- 新增 `docs/releases/RELEASE-v0.5.10-alpha.md`
+- 更新 `README.md`
+- 更新 `docs/product/WEB-UI-STATUS.md`
+- 更新 `docs/product/WORKBENCH-MVP-STATUS.md`
+- 更新 `docs/product/README.md`
+- 更新 `docs/releases/README.md`
+
+## 版本
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 与 `src/kali_claw/web.py` 统一升级为 `0.5.10a1` / `v0.5.10-alpha`。
+
 # v0.5.9-alpha (2026-12-21) — 授权可观测 📊
 
 ## 新增

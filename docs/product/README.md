@@ -6,6 +6,9 @@
 
 | 文档 | 内容 |
 |---|---|
+| [../USER-GUIDE-v0.5.10-alpha.md](../USER-GUIDE-v0.5.10-alpha.md) | v0.5.10-alpha 授权续期、审计导出与报告边界使用手册 |
+| [../QUICKSTART-v0.5.10-alpha.md](../QUICKSTART-v0.5.10-alpha.md) | v0.5.10-alpha 授权续期与审计导出快速开始 |
+| [../releases/RELEASE-v0.5.10-alpha.md](../releases/RELEASE-v0.5.10-alpha.md) | v0.5.10-alpha 发布说明 |
 | [../USER-GUIDE-v0.5.9-alpha.md](../USER-GUIDE-v0.5.9-alpha.md) | v0.5.9-alpha 授权可观测使用手册 |
 | [../QUICKSTART-v0.5.9-alpha.md](../QUICKSTART-v0.5.9-alpha.md) | v0.5.9-alpha 授权可观测快速开始 |
 | [../releases/RELEASE-v0.5.9-alpha.md](../releases/RELEASE-v0.5.9-alpha.md) | v0.5.9-alpha 发布说明 |
