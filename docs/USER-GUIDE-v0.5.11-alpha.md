@@ -248,7 +248,7 @@ kali_claw-0.5.11a1-py3-none-any.whl
 SHA-256:
 
 ```text
-519dd60f54eb9a79faff523015f6b2c4baa9e8ba7cff10047a25ccbd6b2d7b02
+822a6c359709afd0e40451fb24b2c662bec355941c69918c4513ef049d056e22
 ```
 
 ## 11. Documentation
