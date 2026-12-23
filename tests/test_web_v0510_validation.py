@@ -20,8 +20,8 @@ class WebV0510ValidationTests(unittest.TestCase):
         cls.spec.loader.exec_module(cls.module)
 
     def test_version_constants_are_v0510(self):
-        self.assertEqual(self.module.EXPECTED_PACKAGE_VERSION, "0.5.10a1")
-        self.assertEqual(self.module.EXPECTED_DISPLAY_VERSION, "v0.5.10-alpha")
+        self.assertEqual(self.module.EXPECTED_PACKAGE_VERSION, "0.5.11a1")
+        self.assertEqual(self.module.EXPECTED_DISPLAY_VERSION, "v0.5.11-alpha")
 
     def test_script_is_loopback_only_and_does_not_sleep(self):
         source = SCRIPT.read_text(encoding="utf-8")
@@ -35,7 +35,7 @@ class WebV0510ValidationTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("return 0 if passed == total else 1", source)
         self.assertIn(
-            "Web v0.5.10-alpha authorization renewal acceptance: ", source
+            "Web v0.5.11-alpha renewal approval, signed audit, and read-only acceptance: ", source
         )
 
     def test_script_uses_standard_library_and_project_web_server(self):
@@ -69,22 +69,28 @@ class WebV0510ValidationTests(unittest.TestCase):
             "loopback health and version",
             "frontend exposes local static resources",
             "frontend does not use browser storage",
-            "frontend exposes authorization renewal controls",
-            "frontend renewal does not require pasted authorization text",
-            "frontend calls backend renewal and audit export",
-            "frontend renders report boundary from backend state",
-            "bilingual authorization renewal copy has parity",
+            "frontend exposes renewal approval and signed export controls",
+            "frontend calls backend renewal request and decision APIs",
+            "frontend renders report read-only state from the backend",
+            "frontend verifies signed audit export before download",
+            "bilingual renewal approval and signed export copy has parity",
             "authorized project can be created",
-            "active authorization remains valid",
-            "authorization renewal succeeds",
-            "authorization renewal response is privacy-safe",
-            "renewed authorization is active",
-            "authorization audit export requires a session",
+            "project path is available",
+            "renewal request is pending and does not activate authorization",
+            "pending renewal preserves active authorization",
+            "renewal rejection keeps authorization unchanged",
+            "explicit human approval activates renewal",
+            "renewal workflow response is privacy-safe",
+            "signed authorization audit export requires a session",
             "authorization audit export is hash-chain valid",
-            "authorization audit export preserves renewal event",
+            "authorization audit export is signed",
+            "authorization audit preserves request and decision events",
             "authorization audit export is privacy-safe",
-            "expired authorization blocks target interaction",
-            "expired authorization keeps report boundary explicit",
+            "read-only project can be created",
+            "valid authorization generates an existing report",
+            "expired authorization enters report read-only mode",
+            "report read-only mode blocks new report generation",
+            "report read-only mode preserves existing report export",
         }
         for name in required_names:
             self.assertIn(f'"{name}"', source)

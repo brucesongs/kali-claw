@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Fail-closed acceptance checks for kali-claw Web UI v0.5.10-alpha.
+"""Fail-closed acceptance checks for kali-claw Web UI v0.5.11-alpha.
 
 The verifier starts the real local workbench on loopback, seeds deterministic
-project state through existing product paths, and exercises the v0.5.10-alpha
+project state through existing product paths, and exercises the v0.5.11-alpha
 coverage-remediation and evidence-failure contract.  It uses only Python's
 standard-library HTTP client and never contacts an external model or target.
 
-Required v0.5.10-alpha contract:
+Required v0.5.11-alpha contract:
 
-* Version metadata is ``0.5.10a1`` / ``v0.5.10-alpha``.
+* Version metadata is ``0.5.11a1`` / ``v0.5.11-alpha``.
 * Coverage reports expose uncovered in-scope endpoints.
 * ``POST /api/projects/{id}/coverage/tasks`` creates a task for one endpoint.
 * ``GET /api/projects/{id}/coverage/tasks`` lists tasks.
@@ -45,8 +45,8 @@ from typing import Any, Sequence
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ROOT / "src"
 HOST = "127.0.0.1"
-EXPECTED_PACKAGE_VERSION = "0.5.10a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.10-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.11a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.11-alpha"
 COVERAGE_PATH = "/api/projects/{project_id}/assets/coverage"
 COVERAGE_TASKS_PATH = "/api/projects/{project_id}/coverage/tasks"
 COVERAGE_TASK_STATUS_PATH = "/api/projects/{project_id}/coverage/tasks/status"

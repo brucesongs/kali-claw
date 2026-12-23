@@ -32,7 +32,12 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .agents import AGENT_ADAPTERS
 from .authorization_audit import AuthorizationAuditStore
-from .authorization_renewal import renew_authorization
+from .authorization_renewal import (
+    approve_authorization_renewal,
+    list_authorization_renewal_requests,
+    reject_authorization_renewal,
+    request_authorization_renewal,
+)
 from .assets import AssetGraph
 from .artifacts import ArtifactSubmitResult, submit_artifact
 from .coverage_tasks import CoverageTaskStore
@@ -45,7 +50,12 @@ from .sandbox import build_policy, describe_policy, sandbox_available
 from .schemas import HIGH_RISK_STAGES, STAGE_REQUIREMENTS
 from .scope import is_target_in_scope
 from .stage_runner import run_stage
-from .state import build_status, record_authorization_observation, refresh_status
+from .state import (
+    authorization_state,
+    build_status,
+    record_authorization_observation,
+    refresh_status,
+)
 
 
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
@@ -58,7 +68,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.10-alpha"
+WEB_VERSION_TARGET = "v0.5.11-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -440,6 +450,22 @@ class WebServer:
                     "project_id": project_id,
                     "audit_export": export,
                 }, None
+            if action == "authorization/renewal-requests":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                requests = list_authorization_renewal_requests(project)
+                return 200, {
+                    "project_id": project_id,
+                    "renewal_requests": [
+                        {
+                            key: value
+                            for key, value in request.items()
+                            if key != "emergency_contact"
+                        }
+                        for request in requests
+                    ],
+                }, None
             if action == "stage-board":
                 project = self._project_path(project_id)
                 return (
@@ -637,7 +663,7 @@ class WebServer:
                     ]
                 )
             with self._project_write_lock(project):
-                renewal = renew_authorization(
+                request = request_authorization_renewal(
                     project_path=project,
                     start_time=_string(payload, "start_time"),
                     end_time=_string(payload, "end_time"),
@@ -649,22 +675,90 @@ class WebServer:
                 )
             snapshot = refresh_status(project)
             current_project = load_project(project)
-            return 201, {
-                "renewal": {
+            return 202, {
+                "renewal_request": {
                     "project_id": project_id,
-                    "authorization_hash": renewal.authorization_hash,
-                    "start_time": renewal.start_time,
-                    "end_time": renewal.end_time,
-                    "emergency_contact": renewal.emergency_contact,
-                    "mode": renewal.mode,
-                    "renewed_at": renewal.renewed_at,
-                    "audit_event_id": renewal.audit_event_id,
+                    "request_id": request.request_id,
+                    "status": request.status,
+                    "authorization_hash": request.authorization_hash,
+                    "start_time": request.start_time,
+                    "end_time": request.end_time,
+                    "mode": request.mode,
+                    "requested_at": request.requested_at,
+                    "audit_event_id": request.audit_event_id,
                     "previous": {
                         "mode": previous_snapshot.authorization_mode,
                         "start_time": previous_snapshot.authorization_start_time,
                         "end_time": previous_snapshot.authorization_end_time,
                         "status": previous_snapshot.authorization_status,
                     },
+                    "current": {
+                        "mode": current_project["authorization"].get("mode"),
+                        "start_time": current_project["authorization"].get("start_time"),
+                        "end_time": current_project["authorization"].get("end_time"),
+                        "status": snapshot.authorization_status,
+                    },
+                },
+                "status": snapshot.to_dict(),
+            }
+
+        if action == "authorization/renew/approve":
+            with self._project_write_lock(project):
+                approval = approve_authorization_renewal(
+                    project_path=project,
+                    request_id=_string(payload, "request_id"),
+                    approved_by=_string(payload, "approved_by"),
+                    approval_note=_string(payload, "approval_note", required=False)
+                    or None,
+                )
+            snapshot = refresh_status(project)
+            current_project = load_project(project)
+            return 200, {
+                "renewal": {
+                    "project_id": project_id,
+                    "request_id": approval.request_id,
+                    "status": approval.status,
+                    "approved_by": approval.approved_by,
+                    "approved_at": approval.approved_at,
+                    "approval_audit_event_id": approval.approval_audit_event_id,
+                    "authorization_hash": approval.renewal.authorization_hash,
+                    "start_time": approval.renewal.start_time,
+                    "end_time": approval.renewal.end_time,
+                    "mode": approval.renewal.mode,
+                    "renewed_at": approval.renewal.renewed_at,
+                    "audit_event_id": approval.renewal.audit_event_id,
+                    "current": {
+                        "mode": current_project["authorization"].get("mode"),
+                        "start_time": current_project["authorization"].get("start_time"),
+                        "end_time": current_project["authorization"].get("end_time"),
+                        "status": snapshot.authorization_status,
+                    },
+                },
+                "status": snapshot.to_dict(),
+            }
+
+        if action == "authorization/renew/reject":
+            with self._project_write_lock(project):
+                rejection = reject_authorization_renewal(
+                    project_path=project,
+                    request_id=_string(payload, "request_id"),
+                    rejected_by=_string(payload, "rejected_by"),
+                    rejection_reason=_string(
+                        payload, "rejection_reason", required=False
+                    )
+                    or None,
+                )
+            snapshot = refresh_status(project)
+            current_project = load_project(project)
+            return 200, {
+                "renewal": {
+                    "project_id": project_id,
+                    "request_id": rejection.request_id,
+                    "status": rejection.status,
+                    "rejected_by": rejection.rejected_by,
+                    "rejected_at": rejection.rejected_at,
+                    "rejection_reason": rejection.rejection_reason,
+                    "audit_event_id": rejection.audit_event_id,
                     "current": {
                         "mode": current_project["authorization"].get("mode"),
                         "start_time": current_project["authorization"].get("start_time"),
@@ -1731,6 +1825,7 @@ class WebServer:
         }
 
     def _final_report_download(self, project: Path) -> WebFileResponse:
+        self._ensure_report_read_allowed(project)
         report_path = project / "report" / "final-report.md"
         resolved = report_path.resolve()
         if (
@@ -1746,6 +1841,7 @@ class WebServer:
         )
 
     def _report_records(self, project: Path) -> list[dict[str, Any]]:
+        self._ensure_report_read_allowed(project)
         project_root = project.resolve()
         report_dir = project / "report"
         candidates: list[Path] = [report_dir / name for name in REPORT_BASE_FILES]
@@ -1781,6 +1877,15 @@ class WebServer:
                 }
             )
         return records
+
+    def _ensure_report_read_allowed(self, project: Path) -> None:
+        project_document = load_project(project)
+        auth_status, _ = authorization_state(project_document, project)
+        if auth_status not in {"valid", "expired", "not-yet-valid"}:
+            raise _HTTPError(
+                403,
+                "report read-only mode requires a readable authorization record",
+            )
 
     def _report_file_download(self, project: Path, filename: str) -> WebFileResponse:
         records = self._report_records(project)

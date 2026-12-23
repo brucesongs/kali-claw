@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end acceptance checks for kali-claw v0.5.10-alpha."""
+"""End-to-end regression checks for the current kali-claw Web authorization flow."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from kali_claw.web import WebServer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-EXPECTED_PACKAGE_VERSION = "0.5.10a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.10-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.11a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.11-alpha"
 HOST = "127.0.0.1"
 
 
@@ -318,10 +318,10 @@ def _api_checks(session: HttpSession, root: Path) -> list[CheckResult]:
     renewal_document = renewal.json
     results.append(
         _check(
-            "authorization renewal succeeds",
-            renewal.status == 201
+            "authorization renewal request is pending approval",
+            renewal.status == 202
             and isinstance(renewal_document, dict)
-            and renewal_document.get("renewal", {}).get("mode") == "web-local",
+            and renewal_document.get("renewal_request", {}).get("status") == "pending",
             f"status={renewal.status}",
         )
     )
@@ -333,6 +333,32 @@ def _api_checks(session: HttpSession, root: Path) -> list[CheckResult]:
                 "utf-8", errors="replace"
             ),
             "renewal must not expose local paths or authorization text",
+        )
+    )
+
+    request_id = (
+        renewal_document.get("renewal_request", {}).get("request_id")
+        if isinstance(renewal_document, dict)
+        else None
+    )
+    approval = session.request(
+        f"/api/projects/{project_id}/authorization/renew/approve",
+        "POST",
+        {
+            "request_id": request_id,
+            "approved_by": "Acceptance reviewer",
+            "approval_note": "Approved by acceptance review",
+        },
+    )
+    approval_document = approval.json
+    results.append(
+        _check(
+            "authorization renewal approval succeeds",
+            approval.status == 200
+            and isinstance(approval_document, dict)
+            and approval_document.get("renewal", {}).get("status") == "approved"
+            and approval_document.get("renewal", {}).get("mode") == "web-local",
+            f"status={approval.status}",
         )
     )
 
@@ -386,6 +412,7 @@ def _api_checks(session: HttpSession, root: Path) -> list[CheckResult]:
             "authorization audit export preserves renewal event",
             any(
                 record.get("event") == "authorization-renewed"
+                or record.get("event") == "authorization-renewal-approved"
                 for record in exported.get("records", [])
             )
             if exported
@@ -430,7 +457,9 @@ def _api_checks(session: HttpSession, root: Path) -> list[CheckResult]:
         _check(
             "expired authorization keeps report boundary explicit",
             bool(boundary)
-            and boundary.get("report_generation_allowed") is True
+            and boundary.get("report_read_only") is True
+            and boundary.get("report_generation_allowed") is False
+            and boundary.get("report_export_allowed") is True
             and boundary.get("target_interaction_allowed") is False,
             f"boundary={boundary}",
         )
@@ -491,7 +520,7 @@ def main() -> int:
         )
     print(f"Checks: {passed}/{total} passed")
     print(
-        "Web v0.5.10-alpha authorization renewal acceptance: "
+        "Web v0.5.11-alpha authorization renewal acceptance: "
         + ("PASS" if passed == total else "FAIL")
     )
     return 0 if passed == total else 1

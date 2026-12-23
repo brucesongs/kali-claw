@@ -8,6 +8,8 @@
   const API_AUTHORIZATION_AUDIT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/audit`;
   const API_AUTHORIZATION_AUDIT_EXPORT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/audit/export`;
   const API_AUTHORIZATION_RENEW = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/renew`;
+  const API_AUTHORIZATION_RENEWAL_REQUESTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/renewal-requests`;
+  const API_AUTHORIZATION_RENEWAL_DECISION = (projectId, decision) => `/api/projects/${encodeURIComponent(projectId)}/authorization/renew/${encodeURIComponent(decision)}`;
   const API_SCOPE_CHECK = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/scope-check`;
   const API_ASSET_GRAPH = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/graph`;
   const API_COVERAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/assets/coverage`;
@@ -94,6 +96,9 @@
   const AUTHORIZATION_AUDIT_EVENT_LABELS = new Map([
     ["project-created", "d.authorizationAuditEventProjectCreated"],
     ["status-observed", "d.authorizationAuditEventStatusObserved"],
+    ["authorization-renewal-requested", "d.authorizationAuditEventRenewalRequested"],
+    ["authorization-renewal-approved", "d.authorizationAuditEventRenewalApproved"],
+    ["authorization-renewal-rejected", "d.authorizationAuditEventRenewalRejected"],
   ]);
 
   const state = {
@@ -102,7 +107,11 @@
     project: null,
     status: null,
     authorizationAudit: [],
+    authorizationAuditExport: null,
+    authorizationAuditExportError: null,
     authorizationRenewal: null,
+    authorizationRenewalRequests: [],
+    authorizationRenewalApprovalResult: null,
     evidence: [],
     findings: [],
     assetGraph: null,
@@ -459,9 +468,23 @@
   }
 
   function authorizationRenewalLifecycle(payload) {
-    const renewal = payload && typeof payload === "object" ? (payload.renewal ?? payload) : {};
+    const renewal = payload && typeof payload === "object"
+      ? (payload.renewal_request ?? payload.renewal ?? payload)
+      : {};
+    const renewalRequest = payload && typeof payload === "object"
+      ? (payload.renewal_request ?? null)
+      : null;
     const status = payload && typeof payload === "object" ? (payload.status ?? payload) : {};
-    return normalizeAuthorizationLifecycle(renewal, status);
+    const source = renewalRequest ?? renewal;
+    return {
+      ...normalizeAuthorizationLifecycle(source, status),
+      auditEventId: String(
+        renewal.audit_event_id
+          ?? renewal.auditEventId
+          ?? status.authorization_audit_event_id
+          ?? "",
+      ),
+    };
   }
 
   function normalizeAuthorizationRenewal(payload, previousLifecycle) {
@@ -473,23 +496,174 @@
   }
 
   function renderAuthorizationReportBoundary() {
-    const lifecycle = normalizeAuthorizationLifecycle(state.project, state.status || statusFromProject(state.project));
     const boundary = state.status?.authorization_report_boundary ?? state.project?.authorization_report_boundary;
     const backendMessage = typeof boundary === "string"
       ? boundary
       : boundary?.message ?? boundary?.detail ?? "";
-    const backendBoundaryAllowsReportsOnly = Boolean(
-      boundary
-        && boundary.report_generation_allowed === true
-        && boundary.target_interaction_allowed === false,
+    const reportReadOnly = Boolean(
+      boundary?.report_read_only === true
+        || state.status?.report_read_only === true,
     );
-    const message = backendMessage
-      || (backendBoundaryAllowsReportsOnly || lifecycle.status === "expired"
-        ? t("d.authorizationReportBoundaryExpired")
-        : "");
+    const message = backendMessage || (reportReadOnly ? t("d.authorizationReportBoundaryExpired") : "");
     for (const element of document.querySelectorAll("[id$='-authorization-report-boundary']")) {
       element.textContent = message;
       element.classList.toggle("is-hidden", !message);
+    }
+    setReportReadonly(reportReadOnly);
+  }
+
+  function setReportReadonly(readonly) {
+    const isReadonly = Boolean(readonly);
+    document.body.classList.toggle("report-readonly-mode", isReadonly);
+    document.body.dataset.authorizationReadonly = isReadonly ? "true" : "false";
+    const banner = qs("#report-readonly-banner");
+    if (banner) banner.classList.toggle("is-hidden", !isReadonly);
+    const detail = qs("#report-readonly-detail");
+    if (detail) detail.textContent = t("s.report-readonly-detail");
+    for (const formId of [
+      "agent-run-form",
+      "retest-form",
+      "artifact-form",
+      "artifact-upload-form",
+    ]) {
+      const form = qs(`#${formId}`);
+      if (!form) continue;
+      form.setAttribute("aria-readonly", isReadonly ? "true" : "false");
+      for (const element of form.elements) element.disabled = isReadonly;
+    }
+    const generateReportButton = qs("#generate-report");
+    if (generateReportButton) generateReportButton.disabled = isReadonly;
+  }
+
+  function normalizeAuthorizationRenewalRequests() {
+    const source = state.authorizationRenewalRequests ?? [];
+    if (!Array.isArray(source)) return [];
+    return source
+      .filter((request) => request && typeof request === "object")
+      .map((request) => {
+        const proposed = request.proposed_authorization ?? request.renewal ?? request;
+        return {
+          requestId: String(request.request_id ?? request.id ?? ""),
+          status: String(request.status ?? ""),
+          mode: String(proposed.mode ?? proposed.authorization_mode ?? ""),
+          startTime: String(proposed.start_time ?? proposed.start_time ?? ""),
+          endTime: String(proposed.end_time ?? proposed.end_time ?? ""),
+          requestedAt: String(request.requested_at ?? request.created_at ?? ""),
+          auditEventId: String(request.audit_event_id ?? ""),
+        };
+      });
+  }
+
+  function renderAuthorizationRenewalRequests() {
+    const tbody = qs("#authorization-renewal-request-table-body");
+    if (!tbody) return;
+    if (!state.selectedProjectId) {
+      emptyRow(tbody, 7, t("d.noProjectSelected"));
+      return;
+    }
+    const requests = normalizeAuthorizationRenewalRequests();
+    if (!requests.length) {
+      emptyRow(tbody, 7, t("d.noPendingAuthorizationRenewals"));
+      return;
+    }
+    tbody.replaceChildren();
+    for (const request of requests) {
+      const row = document.createElement("tr");
+      for (const value of [
+        request.requestId,
+        request.status,
+        authorizationModeLabel(request.mode),
+        formatAuthorizationTime(request.startTime),
+        formatAuthorizationTime(request.endTime),
+        formatAuthorizationTime(request.requestedAt),
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      const actionCell = document.createElement("td");
+      const group = document.createElement("div");
+      group.className = "approval-button-group";
+      for (const decision of ["approve", "reject"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = decision === "approve" ? "primary-button" : "secondary-button";
+        button.dataset.requestId = request.requestId;
+        button.dataset.decision = decision;
+        button.disabled = request.status !== "pending";
+        button.textContent = decision === "approve" ? t("s.approve") : t("s.reject");
+        button.addEventListener("click", submitAuthorizationRenewalApproval);
+        group.append(button);
+      }
+      actionCell.append(group);
+      row.append(actionCell);
+      tbody.append(row);
+    }
+  }
+
+  async function loadAuthorizationRenewalRequests() {
+    if (!state.selectedProjectId) {
+      state.authorizationRenewalRequests = [];
+      renderAuthorizationRenewalRequests();
+      return;
+    }
+    const payload = await apiFetch(API_AUTHORIZATION_RENEWAL_REQUESTS(state.selectedProjectId));
+    const source = payload && typeof payload === "object"
+      ? (payload.renewal_requests ?? payload.authorization_renewal_requests ?? [])
+      : [];
+    state.authorizationRenewalRequests = Array.isArray(source) ? source : [];
+    renderAuthorizationRenewalRequests();
+  }
+
+  async function submitAuthorizationRenewalApproval(event) {
+    const button = event.currentTarget;
+    const requestId = String(button.dataset.requestId || "");
+    const decision = String(button.dataset.decision || "");
+    const result = qs("#authorization-renewal-approval-result");
+    if (!state.selectedProjectId || !requestId || !["approve", "reject"].includes(decision)) {
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    try {
+      button.disabled = true;
+      const approvalForm = qs("#authorization-renewal-approval-form");
+      const reviewer = formValue(approvalForm, "approved_by");
+      const note = formValue(approvalForm, "approval_note");
+      if (!reviewer) {
+        throw new Error(t("d.authorizationRenewalReviewerRequired"));
+      }
+      result.textContent = t("d.authorizationRenewalApproving");
+      result.className = "result-box scope-pending";
+      const payload = await apiFetch(
+        API_AUTHORIZATION_RENEWAL_DECISION(state.selectedProjectId, decision),
+        {
+          method: "POST",
+          body: {
+            request_id: requestId,
+            approved_by: reviewer,
+            rejected_by: reviewer,
+            approval_note: note || null,
+            rejection_reason: note || null,
+          },
+        },
+      );
+      const renewal = payload && typeof payload === "object" ? (payload.renewal ?? payload) : {};
+      const current = renewal.current ?? renewal;
+      const mode = authorizationModeLabel(String(current.mode ?? ""));
+      const window = `${formatAuthorizationTime(String(current.start_time ?? ""))} → ${formatAuthorizationTime(String(current.end_time ?? ""))}`;
+      const auditEvent = String(renewal.audit_event_id ?? current.audit_event_id ?? "—");
+      const decisionText = decision === "approve"
+        ? t("d.authorizationRenewalApproved")
+        : t("d.authorizationRenewalRejected");
+      result.textContent = `${decisionText} · ${mode} · ${window} · ${t("s.audit-event")}: ${auditEvent}`;
+      result.className = decision === "approve" ? "result-box scope-pass" : "result-box scope-reject";
+      state.authorizationRenewalApprovalResult = result.textContent;
+      await loadProject();
+    } catch (error) {
+      button.disabled = false;
+      result.textContent = `${t("d.authorizationRenewalApprovalFailed")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
     }
   }
 
@@ -513,6 +687,7 @@
         formatAuthorizationTime(row.lifecycle.startTime),
         formatAuthorizationTime(row.lifecycle.endTime),
         authorizationLabel(row.lifecycle.status),
+        row.lifecycle.auditEventId || "—",
       ]) {
         const cell = document.createElement("td");
         cell.textContent = value;
@@ -587,7 +762,7 @@
       state.authorizationRenewal = normalizeAuthorizationRenewal(payload, previousLifecycle);
       renderAuthorizationRenewalComparison();
       result.textContent = t("d.authorizationRenewalSubmitted");
-      result.className = "result-box scope-pass";
+      result.className = "result-box scope-pending";
       await loadProject();
     } catch (error) {
       result.textContent = `${t("d.authorizationRenewalFailed")} · ${backendError(error.message)}`;
@@ -597,16 +772,174 @@
     }
   }
 
+  function normalizeAuthorizationAuditExport(payload) {
+    const exportDocument = payload && typeof payload === "object"
+      ? (payload.audit_export ?? payload)
+      : {};
+    const integritySource = exportDocument.integrity ?? {};
+    const verificationSource = exportDocument.verification
+      ?? exportDocument.signature_verification
+      ?? exportDocument.signature_status
+      ?? exportDocument.signature
+      ?? {};
+    const signatureSource = verificationSource && typeof verificationSource === "object"
+      ? verificationSource
+      : {};
+    const integrity = integritySource && typeof integritySource === "object" ? integritySource : {};
+    const signature = signatureSource && typeof signatureSource === "object" ? signatureSource : {};
+    const checklistSource = exportDocument.verification_checklist
+      ?? exportDocument.checklist
+      ?? signature.verification_checklist
+      ?? [];
+    const checklist = Array.isArray(checklistSource)
+      ? checklistSource.map((item) => {
+          if (typeof item === "string") return { label: item, status: "" };
+          if (!item || typeof item !== "object") return { label: "", status: "" };
+          return {
+            label: String(item.label ?? item.name ?? item.check ?? item.description ?? ""),
+            status: String(item.status ?? item.result ?? item.state ?? ""),
+          };
+        })
+      : [];
+    const signatureValid = typeof signature.valid === "boolean"
+      ? signature.valid
+      : typeof exportDocument.signature_valid === "boolean"
+      ? exportDocument.signature_valid
+      : null;
+    return {
+      hashChainValid: typeof signature.hash_chain_valid === "boolean"
+        ? signature.hash_chain_valid
+        : typeof exportDocument.hash_chain_valid === "boolean"
+        ? exportDocument.hash_chain_valid
+        : null,
+      signatureValid,
+      signatureAlgorithm: String(
+        signature.algorithm
+          ?? integrity.algorithm
+          ?? exportDocument.signature_algorithm
+          ?? "",
+      ),
+      signedAt: String(
+        signature.signed_at
+          ?? exportDocument.exported_at
+          ?? exportDocument.signed_at
+          ?? "",
+      ),
+      eventCount: Number(exportDocument.event_count ?? ""),
+      checklist,
+    };
+  }
+
+  function triStateLabel(value, validKey, invalidKey, unknownKey) {
+    if (value === true) return t(validKey);
+    if (value === false) return t(invalidKey);
+    return t(unknownKey);
+  }
+
+  function renderAuthorizationAuditExport() {
+    const hashStatus = qs("#authorization-audit-hash-chain-status");
+    const signatureStatus = qs("#authorization-audit-signature-status");
+    const checklist = qs("#authorization-audit-checklist");
+    if (!hashStatus || !signatureStatus || !checklist) return;
+    const exportDocument = state.authorizationAuditExport;
+    const hashValid = exportDocument ? exportDocument.hashChainValid : null;
+    const signatureValid = exportDocument ? exportDocument.signatureValid : null;
+    setPill(
+      hashStatus,
+      triStateLabel(
+        hashValid,
+        "d.authorizationAuditHashChainValid",
+        "d.authorizationAuditHashChainInvalid",
+        "d.authorizationAuditHashChainUnknown",
+      ),
+      hashValid === true ? "success" : hashValid === false ? "danger" : "warning",
+    );
+    setPill(
+      signatureStatus,
+      triStateLabel(
+        signatureValid,
+        "d.authorizationAuditSignatureValid",
+        "d.authorizationAuditSignatureInvalid",
+        "d.authorizationAuditSignatureUnknown",
+      ),
+      signatureValid === true ? "success" : signatureValid === false ? "danger" : "warning",
+    );
+    text(qs("#authorization-audit-signature-algorithm"), exportDocument?.signatureAlgorithm || "—");
+    text(qs("#authorization-audit-signed-at"), formatAuthorizationTime(exportDocument?.signedAt || ""));
+    text(
+      qs("#authorization-audit-event-count"),
+      Number.isFinite(exportDocument?.eventCount) ? exportDocument.eventCount : "—",
+    );
+    checklist.replaceChildren();
+    if (state.authorizationAuditExportError) {
+      const item = document.createElement("li");
+      item.textContent = backendError(state.authorizationAuditExportError);
+      checklist.append(item);
+      return;
+    }
+    if (!exportDocument || !exportDocument.checklist.length) {
+      const item = document.createElement("li");
+      item.textContent = t("d.authorizationAuditChecklistEmpty");
+      checklist.append(item);
+      return;
+    }
+    for (const entry of exportDocument.checklist) {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = entry.label || "—";
+      item.append(label);
+      if (entry.status) {
+        const status = document.createElement("span");
+        status.className = "status-pill";
+        status.textContent = entry.status;
+        item.append(status);
+      }
+      checklist.append(item);
+    }
+  }
+
+  async function loadAuthorizationAuditExport() {
+    if (!state.selectedProjectId) {
+      state.authorizationAuditExport = null;
+      state.authorizationAuditExportError = null;
+      renderAuthorizationAuditExport();
+      return;
+    }
+    try {
+      state.authorizationAuditExport = normalizeAuthorizationAuditExport(
+        await apiFetch(API_AUTHORIZATION_AUDIT_EXPORT(state.selectedProjectId)),
+      );
+      state.authorizationAuditExportError = null;
+    } catch (error) {
+      state.authorizationAuditExport = null;
+      state.authorizationAuditExportError = error.message;
+    }
+    renderAuthorizationAuditExport();
+  }
+
   function authorizationAuditMarkdown(exportPayload) {
     const exportDocument = exportPayload?.audit_export ?? exportPayload ?? {};
     const records = normalizeRecords(exportDocument, ["records"]);
+    const normalized = normalizeAuthorizationAuditExport(exportPayload);
     const lines = [
       "# Authorization audit",
       `Project ID: ${String(exportPayload?.project_id ?? state.selectedProjectId ?? "—")}`,
       `Hash chain valid: ${String(exportDocument.hash_chain_valid ?? "—")}`,
+      `Signature valid: ${String(normalized.signatureValid ?? "—")}`,
+      `Signature algorithm: ${normalized.signatureAlgorithm || "—"}`,
+      `Signed at: ${normalized.signedAt || "—"}`,
       `Event count: ${String(exportDocument.event_count ?? records.length)}`,
       "",
+      "## Verification checklist",
     ];
+    if (!normalized.checklist.length) {
+      lines.push(`- ${t("d.authorizationAuditChecklistEmpty")}`);
+    } else {
+      for (const entry of normalized.checklist) {
+        lines.push(`- ${entry.label || "—"}: ${entry.status || "—"}`);
+      }
+    }
+    lines.push("", "## Audit records");
     for (const record of records) {
       lines.push(`## ${String(record.event_id ?? record.id ?? "—")}`);
       lines.push(`- Event: ${String(record.event ?? "—")}`);
@@ -643,15 +976,22 @@
       result.textContent = t("d.authorizationAuditExporting");
       result.className = "result-box scope-pending";
       const exportPayload = await apiFetch(API_AUTHORIZATION_AUDIT_EXPORT(state.selectedProjectId));
-    const isJson = format === "json";
-    const content = isJson
+      const normalized = normalizeAuthorizationAuditExport(exportPayload);
+      state.authorizationAuditExport = normalized;
+      state.authorizationAuditExportError = null;
+      renderAuthorizationAuditExport();
+      if (normalized.hashChainValid === false || normalized.signatureValid === false) {
+        throw new Error(t("d.authorizationAuditVerificationFailed"));
+      }
+      const isJson = format === "json";
+      const content = isJson
         ? JSON.stringify(exportPayload, null, 2)
         : authorizationAuditMarkdown(exportPayload);
-    const blob = new Blob([content], { type: isJson ? "application/json" : "text/markdown" });
-    const filename = `authorization-audit.${isJson ? "json" : "md"}`;
-    triggerAuthorizationAuditDownload(blob, filename);
-    result.textContent = t("d.authorizationAuditExported", { format: isJson ? "JSON" : "Markdown" });
-    result.className = "result-box scope-pass";
+      const blob = new Blob([content], { type: isJson ? "application/json" : "text/markdown" });
+      const filename = `authorization-audit.${isJson ? "json" : "md"}`;
+      triggerAuthorizationAuditDownload(blob, filename);
+      result.textContent = t("d.authorizationAuditExported", { format: isJson ? "JSON" : "Markdown" });
+      result.className = "result-box scope-pass";
     } catch (error) {
       result.textContent = `${t("d.authorizationAuditExportFailed")} · ${backendError(error.message)}`;
       result.className = "result-box scope-reject";
@@ -866,8 +1206,15 @@
       state.project = null;
       state.status = null;
       state.authorizationAudit = [];
+      state.authorizationAuditExport = null;
+      state.authorizationAuditExportError = null;
       state.authorizationRenewal = null;
+      state.authorizationRenewalApprovalResult = null;
+      state.authorizationRenewalRequests = [];
+      state.authorizationRenewalRequests = [];
       renderAuthorizationLifecycle();
+      renderAuthorizationAuditExport();
+      renderAuthorizationRenewalRequests();
       return;
     }
     select.disabled = false;
@@ -913,6 +1260,8 @@
     setPill(qs("#overview-project"), state.project ? state.project.name || state.selectedProjectId : t("d.noProject"));
     renderAuthorizationLifecycle();
     renderAuthorizationAudit();
+    renderAuthorizationAuditExport();
+    renderAuthorizationRenewalRequests();
     renderAuthorizationRenewalComparison();
     if (!state.project || !state.status) {
       content.replaceChildren();
@@ -2152,6 +2501,11 @@
     if (!state.selectedProjectId) {
       state.project = null;
       state.status = null;
+      state.authorizationAudit = [];
+      state.authorizationAuditExport = null;
+      state.authorizationAuditExportError = null;
+      state.authorizationRenewal = null;
+      state.authorizationRenewalApprovalResult = null;
       state.evidence = [];
       state.findings = [];
       state.assetGraph = null;
@@ -2165,6 +2519,8 @@
       state.batchResults = [];
       state.loadedProjectId = null;
       renderOverview();
+      renderAuthorizationAuditExport();
+      renderAuthorizationRenewalRequests();
       renderStageBoard();
       renderScope();
       renderEvidence();
@@ -2183,7 +2539,10 @@
       return;
     }
     const projectChanged = state.loadedProjectId !== state.selectedProjectId;
-    if (projectChanged) state.authorizationRenewal = null;
+    if (projectChanged) {
+      state.authorizationRenewal = null;
+      state.authorizationRenewalApprovalResult = null;
+    }
     state.loadedProjectId = state.selectedProjectId;
     const [project, status] = await Promise.all([
       apiFetch(API_PROJECT(state.selectedProjectId)),
@@ -2195,6 +2554,8 @@
       await apiFetch(API_AUTHORIZATION_AUDIT(state.selectedProjectId)),
       ["records"],
     );
+    await loadAuthorizationRenewalRequests();
+    await loadAuthorizationAuditExport();
     populateStageSelects();
     renderOverview();
     renderStageBoard();

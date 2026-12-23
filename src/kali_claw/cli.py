@@ -493,6 +493,21 @@ def _print_status(snapshot: ProjectStatusSnapshot) -> None:
         f"{audit.get('event_count', 0)} events; "
         f"last={audit.get('last_event_id') or 'none'}"
     )
+    boundary = snapshot.authorization_report_boundary
+    print(f"Report mode: {'read-only' if snapshot.report_read_only else 'workflow'}")
+    if boundary is not None:
+        print(
+            "Report generation allowed: "
+            f"{'yes' if boundary.get('report_generation_allowed') else 'no'}"
+        )
+        print(
+            "Report export allowed: "
+            f"{'yes' if boundary.get('report_export_allowed') else 'no'}"
+        )
+        print(
+            "Target interaction allowed: "
+            f"{'yes' if boundary.get('target_interaction_allowed') else 'no'}"
+        )
     print(f"Blocked: {'yes' if snapshot.blocked else 'no'}")
     if snapshot.blocked_reason:
         print(f"Blocked reason: {snapshot.blocked_reason}")

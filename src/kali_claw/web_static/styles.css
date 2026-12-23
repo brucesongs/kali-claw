@@ -336,6 +336,39 @@ button:focus-visible {
   display: none;
 }
 
+.report-readonly-banner {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.report-readonly-banner.is-hidden {
+  display: none;
+}
+
+.report-readonly-banner h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.report-readonly-banner p {
+  margin: 0;
+  color: rgba(253, 230, 138, 0.9);
+}
+
+.report-readonly-mode #agent-run-form,
+.report-readonly-mode #retest-form,
+.report-readonly-mode #artifact-form,
+.report-readonly-mode #artifact-upload-form {
+  opacity: 0.68;
+  filter: saturate(0.75);
+}
+
 .authorization-actions,
 .authorization-audit-actions {
   display: flex;
@@ -362,6 +395,61 @@ button:focus-visible {
 
 .authorization-renewal-comparison h4 {
   margin: 0 0 10px;
+}
+
+.authorization-renewal-requests {
+  margin-top: 14px;
+}
+
+.authorization-renewal-requests h4 {
+  margin: 0 0 10px;
+}
+
+.authorization-renewal-approval-form {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  background: rgba(18, 26, 43, 0.24);
+}
+
+.approval-button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.authorization-audit-summary {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  background: rgba(18, 26, 43, 0.28);
+}
+
+.authorization-audit-summary h4,
+.authorization-audit-summary h5 {
+  margin: 0;
+}
+
+.authorization-audit-definition-grid {
+  padding: 0;
+}
+
+.authorization-audit-checklist {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.authorization-audit-checklist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .panel-secondary-title {

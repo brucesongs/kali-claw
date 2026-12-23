@@ -211,6 +211,11 @@ def generate_report(project_path: str | Path) -> GeneratedReport:
         raise ReportError(
             f"report generation requires a readable authorization record: {auth_reason}"
         )
+    boundary = status.authorization_report_boundary
+    if boundary is not None and boundary.get("report_generation_allowed") is not True:
+        raise ReportError(
+            "report generation is not allowed by the authorization report boundary"
+        )
     if status.current_stage not in {"evidence-reporting", None}:
         raise ReportError(
             f"report generation requires current stage evidence-reporting; current stage is {status.current_stage}"

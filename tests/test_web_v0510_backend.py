@@ -84,10 +84,10 @@ class WebV0510BackendTests(unittest.TestCase):
         self.assertEqual(response.status, 201, response.body)
         return response.json()
 
-    def test_health_reports_v0510(self):
+    def test_health_reports_v0511(self):
         response = self.request("GET", "/api/health")
         self.assertEqual(response.status, 200)
-        self.assertEqual(response.json()["version"], "v0.5.10-alpha")
+        self.assertEqual(response.json()["version"], "v0.5.11-alpha")
 
     def test_authorization_renewal_requires_session_and_csrf(self):
         self.create_session()
@@ -143,11 +143,27 @@ class WebV0510BackendTests(unittest.TestCase):
             payload,
             headers=self.session_headers,
         )
-        self.assertEqual(response.status, 201, response.body)
+        self.assertEqual(response.status, 202, response.body)
         document = response.json()
-        self.assertEqual(document["renewal"]["mode"], "web-local")
+        self.assertEqual(document["renewal_request"]["mode"], "web-local")
+        self.assertEqual(document["renewal_request"]["status"], "pending")
         self.assertNotIn(str(self.root), response.body.decode("utf-8"))
         self.assertNotIn("renewed authorization", response.body.decode("utf-8"))
+
+        approval = self.request(
+            "POST",
+            f"/api/projects/{project_id}/authorization/renew/approve",
+            {
+                "request_id": document["renewal_request"]["request_id"],
+                "approved_by": "Security duty manager",
+                "approval_note": "Approved after human review",
+            },
+            headers=self.session_headers,
+        )
+        self.assertEqual(approval.status, 200, approval.body)
+        self.assertEqual(approval.json()["renewal"]["status"], "approved")
+        self.assertNotIn(str(self.root), approval.body.decode("utf-8"))
+        self.assertNotIn("renewed authorization", approval.body.decode("utf-8"))
 
         export = self.request(
             "GET", f"/api/projects/{project_id}/authorization/audit/export"

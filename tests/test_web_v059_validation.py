@@ -20,8 +20,8 @@ class WebV059ValidationTests(unittest.TestCase):
         cls.spec.loader.exec_module(cls.module)
 
     def test_version_constants_are_v059(self):
-        self.assertEqual(self.module.EXPECTED_PACKAGE_VERSION, "0.5.10a1")
-        self.assertEqual(self.module.EXPECTED_DISPLAY_VERSION, "v0.5.10-alpha")
+        self.assertEqual(self.module.EXPECTED_PACKAGE_VERSION, "0.5.11a1")
+        self.assertEqual(self.module.EXPECTED_DISPLAY_VERSION, "v0.5.11-alpha")
 
     def test_script_is_loopback_only_and_does_not_sleep(self):
         source = SCRIPT.read_text(encoding="utf-8")
@@ -34,7 +34,7 @@ class WebV059ValidationTests(unittest.TestCase):
     def test_acceptance_fails_closed_when_any_check_fails(self):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("return 0 if passed == total else 1", source)
-        self.assertIn("Web v0.5.10-alpha authorization observability acceptance: ", source)
+        self.assertIn("Web v0.5.11-alpha authorization observability acceptance: ", source)
 
     def test_script_uses_standard_library_and_project_web_server(self):
         tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))

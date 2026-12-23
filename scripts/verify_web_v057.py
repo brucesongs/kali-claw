@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static acceptance checks for the v0.5.10-alpha humanized Web UI."""
+"""Static acceptance checks for the v0.5.11-alpha humanized Web UI."""
 
 from __future__ import annotations
 
@@ -106,8 +106,8 @@ def _run_checks() -> list[CheckResult]:
     )
     checks.append(
         _check(
-            "package version is 0.5.10a1",
-            completed.returncode == 0 and "kali-claw 0.5.10a1" in completed.stdout,
+            "package version is 0.5.11a1",
+            completed.returncode == 0 and "kali-claw 0.5.11a1" in completed.stdout,
             completed.stdout.strip() or completed.stderr.strip(),
         )
     )
@@ -121,7 +121,7 @@ def main() -> int:
     passed = sum(result.passed for result in results)
     total = len(results)
     print(f"Checks: {passed}/{total} passed")
-    print("Web v0.5.10-alpha humanized UI acceptance: " + ("PASS" if passed == total else "FAIL"))
+    print("Web v0.5.11-alpha humanized UI acceptance: " + ("PASS" if passed == total else "FAIL"))
     return 0 if passed == total else 1
 
 

@@ -50,10 +50,9 @@ class WebV0510FrontendTests(unittest.TestCase):
         for token in required_tokens:
             self.assertIn(token, source)
         self.assertIn("authorization_report_boundary", source)
-        self.assertIn("report_generation_allowed", source)
-        self.assertIn("target_interaction_allowed", source)
+        self.assertIn("report_read_only", source)
         self.assertIn("authorization_content: authorizationContent", source)
-        self.assertIn('lifecycle.status === "expired"', source)
+        self.assertNotIn('lifecycle.status === "expired"', source)
         self.assertNotIn("Date.now", source)
         self.assertNotIn("new Date().getTime", source)
         self.assertNotIn("performance.now", source)

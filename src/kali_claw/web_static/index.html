@@ -64,6 +64,10 @@
 </header>
 <main class="app-shell">
 <div aria-live="polite" class="message is-hidden" id="global-message" role="status"></div>
+<section aria-labelledby="report-readonly-title" class="report-readonly-banner is-hidden" id="report-readonly-banner" role="status">
+<h3 data-i18n="s.report-readonly-mode" id="report-readonly-title"></h3>
+<p data-i18n="s.report-readonly-detail" id="report-readonly-detail"></p>
+</section>
 <section aria-labelledby="dashboard-title" class="app-view" id="view-dashboard">
 <div class="view-header">
 <div>
@@ -176,6 +180,30 @@
 <label><span data-i18n="s.authorization-renewal-emergency-contact"></span><input maxlength="120" name="emergency_contact" required=""/></label>
 <button class="primary-button" data-i18n="s.submit-authorization-renewal" type="submit"></button>
 </form>
+<section aria-labelledby="authorization-renewal-requests-title" class="authorization-renewal-requests">
+<h4 data-i18n="s.pending-authorization-renewals" id="authorization-renewal-requests-title"></h4>
+<form autocomplete="off" class="authorization-renewal-approval-form" id="authorization-renewal-approval-form" novalidate="">
+<div class="form-grid">
+<label><span data-i18n="s.approval-reviewer"></span><input id="authorization-renewal-approved-by" maxlength="120" name="approved_by" required=""/></label>
+<label><span data-i18n="s.approval-note"></span><input id="authorization-renewal-approval-note" maxlength="4096" name="approval_note"/></label>
+</div>
+</form>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th data-i18n="s.request-id"></th>
+<th data-i18n="s.authorization-status"></th>
+<th data-i18n="s.authorization-mode"></th>
+<th data-i18n="s.authorization-window-start"></th>
+<th data-i18n="s.authorization-window-end"></th>
+<th data-i18n="s.requested-at"></th>
+<th data-i18n="s.action"></th>
+</tr></thead>
+<tbody id="authorization-renewal-request-table-body"><tr><td class="empty-cell" colspan="7" data-i18n="s.no-project-selected"></td></tr></tbody>
+</table>
+</div>
+<p aria-live="polite" class="result-box scope-pending" id="authorization-renewal-approval-result"></p>
+</section>
 <section aria-labelledby="authorization-renewal-comparison-title" class="authorization-renewal-comparison">
 <h4 data-i18n="s.authorization-renewal-comparison" id="authorization-renewal-comparison-title"></h4>
 <div class="table-wrap">
@@ -186,8 +214,9 @@
 <th data-i18n="s.authorization-window-start"></th>
 <th data-i18n="s.authorization-window-end"></th>
 <th data-i18n="s.authorization-status"></th>
+<th data-i18n="s.audit-event"></th>
 </tr></thead>
-<tbody id="authorization-renewal-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-project-selected"></td></tr></tbody>
+<tbody id="authorization-renewal-table-body"><tr><td class="empty-cell" colspan="6" data-i18n="s.no-project-selected"></td></tr></tbody>
 </table>
 </div>
 <p class="result-box scope-pending" id="authorization-renewal-result"></p>
@@ -211,6 +240,23 @@
 </table>
 </div>
 <p class="muted" data-i18n="s.authorization-audit-note"></p>
+<section aria-labelledby="authorization-audit-export-status-title" class="authorization-audit-summary">
+<h4 data-i18n="s.authorization-audit-export-status" id="authorization-audit-export-status-title"></h4>
+<dl class="definition-grid authorization-audit-definition-grid">
+<dt data-i18n="s.hash-chain"></dt>
+<dd><span class="status-pill" id="authorization-audit-hash-chain-status"></span></dd>
+<dt data-i18n="s.signature-status"></dt>
+<dd><span class="status-pill" id="authorization-audit-signature-status"></span></dd>
+<dt data-i18n="s.signature-algorithm"></dt>
+<dd id="authorization-audit-signature-algorithm"></dd>
+<dt data-i18n="s.signed-at"></dt>
+<dd id="authorization-audit-signed-at"></dd>
+<dt data-i18n="s.event-count"></dt>
+<dd id="authorization-audit-event-count"></dd>
+</dl>
+<h5 data-i18n="s.verification-checklist"></h5>
+<ul aria-live="polite" class="authorization-audit-checklist" id="authorization-audit-checklist"></ul>
+</section>
 <div class="authorization-audit-actions">
 <button class="secondary-button" data-i18n="s.export-authorization-audit-json" id="export-authorization-audit-json" type="button"></button>
 <button class="secondary-button" data-i18n="s.export-authorization-audit-markdown" id="export-authorization-audit-markdown" type="button"></button>

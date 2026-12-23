@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authorization lifecycle acceptance checks for kali-claw v0.5.10-alpha."""
+"""Authorization lifecycle acceptance checks for kali-claw v0.5.11-alpha."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from kali_claw.state import authorization_state, build_status
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-EXPECTED_PACKAGE_VERSION = "0.5.10a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.10-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.11a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.11-alpha"
 
 
 @dataclass(frozen=True)
@@ -271,7 +271,7 @@ def main() -> int:
     total = len(results)
     print(f"Checks: {passed}/{total} passed")
     print(
-        "Web v0.5.10-alpha authorization lifecycle acceptance: "
+        "Web v0.5.11-alpha authorization lifecycle acceptance: "
         + ("PASS" if passed == total else "FAIL")
     )
     return 0 if passed == total else 1

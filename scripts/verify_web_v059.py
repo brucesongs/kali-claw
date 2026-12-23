@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end acceptance checks for kali-claw v0.5.10-alpha."""
+"""End-to-end acceptance checks for kali-claw v0.5.11-alpha."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from kali_claw.web import WebServer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-EXPECTED_PACKAGE_VERSION = "0.5.10a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.10-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.11a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.11-alpha"
 HOST = "127.0.0.1"
 
 
@@ -478,7 +478,7 @@ def main() -> int:
     total = len(results)
     print(f"Checks: {passed}/{total} passed")
     print(
-        "Web v0.5.10-alpha authorization observability acceptance: "
+        "Web v0.5.11-alpha authorization observability acceptance: "
         + ("PASS" if passed == total else "FAIL")
     )
     return 0 if passed == total else 1

@@ -40,6 +40,7 @@ class ProjectStatusSnapshot:
     expiring_soon: bool
     authorization_audit: dict[str, Any]
     authorization_report_boundary: dict[str, Any] | None
+    report_read_only: bool
     blocked: bool
     blocked_reason: str | None
     human_approval_required: bool
@@ -67,6 +68,7 @@ class ProjectStatusSnapshot:
             "expiring_soon": self.expiring_soon,
             "authorization_audit": self.authorization_audit,
             "authorization_report_boundary": self.authorization_report_boundary,
+            "report_read_only": self.report_read_only,
             "blocked": self.blocked,
             "blocked_reason": self.blocked_reason,
             "human_approval_required": self.human_approval_required,
@@ -182,23 +184,41 @@ def build_status(
     expiring_soon = authorization_expiry_warning == "expiring-soon"
     audit_summary = AuthorizationAuditStore(path).summary()
     authorization_report_boundary: dict[str, Any] | None = None
+    report_read_only = False
     if auth_status == "expired":
         authorization_report_boundary = {
-            "code": "expired-report-export-only",
-            "report_generation_allowed": True,
+            "code": "expired-report-read-only",
+            "mode": "report-read-only",
+            "report_generation_allowed": False,
+            "report_export_allowed": True,
             "target_interaction_allowed": False,
+            "new_execution_evidence_allowed": False,
+            "retest_allowed": False,
+            "report_read_only": True,
         }
+        report_read_only = True
     elif auth_status == "not-yet-valid":
         authorization_report_boundary = {
-            "code": "not-yet-valid-report-export-only",
-            "report_generation_allowed": True,
+            "code": "not-yet-valid-report-read-only",
+            "mode": "report-read-only",
+            "report_generation_allowed": False,
+            "report_export_allowed": True,
             "target_interaction_allowed": False,
+            "new_execution_evidence_allowed": False,
+            "retest_allowed": False,
+            "report_read_only": True,
         }
+        report_read_only = True
     elif auth_status != "valid":
         authorization_report_boundary = {
             "code": "authorization-record-unavailable",
+            "mode": "blocked",
             "report_generation_allowed": False,
+            "report_export_allowed": False,
             "target_interaction_allowed": False,
+            "new_execution_evidence_allowed": False,
+            "retest_allowed": False,
+            "report_read_only": False,
         }
 
     completed: list[str] = []
@@ -224,7 +244,10 @@ def build_status(
         if auth_status == "not-yet-valid":
             next_action = "Wait until the authorization window starts."
         elif auth_status == "expired":
-            next_action = "Obtain a new authorization record before continuing."
+            next_action = (
+                "Report read-only mode: review and export collected reports; "
+                "obtain an approved renewal before execution, retest, or new evidence."
+            )
         else:
             next_action = "Restore the authorization document or update the authorized project record."
     elif current_stage is None:
@@ -250,6 +273,7 @@ def build_status(
         expiring_soon=expiring_soon,
         authorization_audit=audit_summary,
         authorization_report_boundary=authorization_report_boundary,
+        report_read_only=report_read_only,
         blocked=blocked,
         blocked_reason=blocked_reason,
         human_approval_required=human_approval_required,
@@ -302,6 +326,7 @@ def render_status_markdown(snapshot: ProjectStatusSnapshot) -> str:
 | Authorization mode | `{snapshot.authorization_mode}` |
 | Expiring soon | {'Yes' if snapshot.expiring_soon else 'No'} |
 | Authorization audit events | {snapshot.authorization_audit['event_count']} |
+| Report mode | {'read-only' if snapshot.report_read_only else 'workflow'} |
 | Blocked | {'Yes' if snapshot.blocked else 'No'} |
 | Human approval required | {'Yes' if snapshot.human_approval_required else 'No'} |
 | Evidence records | {snapshot.evidence_count} |
