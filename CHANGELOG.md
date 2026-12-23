@@ -1,5 +1,72 @@
 # Changelog
 
+# v0.5.11-alpha (2026-12-23) — 续期审批、签名审计与报告只读 🔐
+
+## 新增
+
+- `POST /api/projects/{project_id}/authorization/renew` 改为创建待审批续期请求，返回 `202`，不直接激活新授权。
+- 新增 `GET /api/projects/{project_id}/authorization/renewal-requests`，列出待审批与已决策请求。
+- 新增 `POST /api/projects/{project_id}/authorization/renew/approve`，必须提供 `request_id` 与 `approved_by`，审批后才激活新授权。
+- 新增 `POST /api/projects/{project_id}/authorization/renew/reject`，必须提供 `request_id` 与 `rejected_by`，拒绝后不改变当前授权。
+- 新增 append-only、哈希链校验的 `authorization/renewal-requests.jsonl` 与项目内暂存的续期请求文件。
+- 授权审计导出新增 payload hash、manifest、HMAC-SHA256 签名、签名状态和校验清单。
+- 项目内新增 `authorization/audit-export.key`，仅用于本地导出完整性校验，不会通过 API 返回。
+- Web Project Overview 新增待审批请求表、审批人、审批备注、批准 / 拒绝操作和审批结果。
+- Web Project Overview 新增审计导出签名与哈希链状态、签名算法、签名时间和校验清单。
+- 新增报告只读模式提示条；授权失效但记录可读时，可查看 / 导出既有报告，不可生成新报告。
+
+## 安全边界
+
+- 续期请求、批准、拒绝均要求本地 Web session 与 CSRF token。
+- 续期审批必须记录人工审核人；未审批请求不会改变 `project.json` 中的当前授权。
+- 拒绝续期不改变当前授权文件、hash 或时间窗。
+- 批准前会重新读取暂存授权并校验 SHA-256。
+- 授权审计导出要求本地 Web session。
+- 前端在哈希链或签名校验失败时不生成本地下载文件。
+- 授权失效但记录可读时，目标交互、复测、新增执行证据和新报告生成全部阻断，仅保留既有报告读取与导出。
+- 授权记录缺失、为空、时间窗非法或 hash 不匹配时，报告读取与生成均阻断。
+- API 与前端不返回授权原文、本地绝对路径、目标凭据或原始工具输出。
+- 前端继续不使用 `localStorage`、`sessionStorage` 或 `document.cookie`。
+
+## 验收
+
+- 新增 `scripts/verify_web_v0511.py`。
+- 新增 `tests/test_web_v0511_backend.py`。
+- 新增 `tests/test_web_v0511_frontend.py`。
+- 新增 `tests/test_web_v0511_validation.py`。
+- 更新 `tests/test_authorization_renewal.py` 与 v0.5.10 相关回归测试。
+- 覆盖待审批请求、拒绝不变更、人工批准、审计请求 / 决策事件、签名导出、篡改拒绝、报告只读、中英文、本地静态资源和无浏览器存储。
+
+## 验证结果
+
+- 全量单元测试：`Ran 410 tests / OK`。
+- Web UI 基线验收：`24/24`。
+- 双语验收：`36/36`。
+- v0.5.5 基线回归：`48/48`。
+- v0.5.6 回归：`39/39`。
+- v0.5.7 人文化 UI 回归：`12/12`。
+- v0.5.8 生命周期回归：`15/15`。
+- v0.5.9 可观测回归：`20/20`。
+- v0.5.10 授权操作回归：`28/28`。
+- v0.5.11 专项验收：`31/31`。
+- `ruff check src tests scripts`、`node --check app.js`、`node --check i18n.js` 通过。
+- wheel 安装冒烟输出 `kali-claw 0.5.11a1`。
+
+## 文档
+
+- 新增 `docs/QUICKSTART-v0.5.11-alpha.md`
+- 新增 `docs/USER-GUIDE-v0.5.11-alpha.md`
+- 新增 `docs/releases/RELEASE-v0.5.11-alpha.md`
+- 更新 `README.md`
+- 更新 `docs/product/WEB-UI-STATUS.md`
+- 更新 `docs/product/WORKBENCH-MVP-STATUS.md`
+- 更新 `docs/product/README.md`
+- 更新 `docs/releases/README.md`
+
+## 版本
+
+- `VERSION`、`pyproject.toml`、`src/kali_claw/__init__.py` 与 `src/kali_claw/web.py` 统一升级为 `0.5.11a1` / `v0.5.11-alpha`。
+
 # v0.5.10-alpha (2026-12-22) — 授权续期与报告边界 🔁
 
 ## 新增

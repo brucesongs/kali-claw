@@ -1,10 +1,39 @@
 # Web UI Workbench Status
 
-> Current target: **v0.5.10-alpha** / Python package version `0.5.10a1`.
+> Current target: **v0.5.11-alpha** / Python package version `0.5.11a1`.
 > Status: **backend, frontend, acceptance, documentation, and version complete and integrated**.
 > Primary user: one authorized penetration testing engineer on one local machine.
 
-## 0. v0.5.10-alpha target and status
+## 0. v0.5.11-alpha target and status
+
+v0.5.11-alpha hardens the authorization operations loop:
+
+1. **Pending renewal approval** — renewal requests stay pending until explicit human approval; rejection leaves the active authorization unchanged.
+2. **Signed authorization audit export** — export payloads include a payload hash, manifest, HMAC-SHA256 signature, signature status, and verification checklist.
+3. **Report read-only mode** — expired or not-yet-valid authorization with a readable record permits existing report viewing/export and blocks new report generation, execution, retest, and new evidence.
+4. **Bilingual operations UI** — approval, signed export, and read-only controls have Chinese/English parity.
+
+The current branch integrates these changes and passes:
+
+- full unit tests: `Ran 410 tests / OK`
+- existing Web UI acceptance: 24/24
+- bilingual acceptance: 36/36
+- existing v0.5.5 baseline acceptance: 48/48
+- existing v0.5.6 coverage-task acceptance: 39/39
+- existing v0.5.7 humanized UI acceptance: 12/12
+- existing v0.5.8 authorization lifecycle acceptance: 15/15
+- existing v0.5.9 authorization observability acceptance: 20/20
+- existing v0.5.10 authorization operations regression: 28/28
+- new v0.5.11 renewal approval / signed audit / read-only acceptance: 31/31
+
+Delivery artifact:
+
+```text
+kali_claw-0.5.11a1-py3-none-any.whl
+SHA-256: 519dd60f54eb9a79faff523015f6b2c4baa9e8ba7cff10047a25ccbd6b2d7b02
+```
+
+## 0.0. v0.5.10-alpha target and status
 
 v0.5.10-alpha closes the authorization operations loop:
 

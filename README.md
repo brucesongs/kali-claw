@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.10-alpha** (2026-12-22) — **授权续期与报告边界 Alpha**。在 v0.5.9-alpha 的授权可观测能力之上，新增授权续期、授权审计导出，以及“目标交互阻断、报告可生成/导出”的明确边界。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.10-alpha.md](docs/releases/RELEASE-v0.5.10-alpha.md)。
+> **Current Version**: **v0.5.11-alpha** (2026-12-23) — **续期审批、签名审计与报告只读 Alpha**。在 v0.5.10-alpha 的授权操作能力之上，新增待审批续期请求、人工批准/拒绝、HMAC-SHA256 审计导出签名，以及“既有报告可导出、新报告不可生成”的报告只读边界。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.11-alpha.md](docs/releases/RELEASE-v0.5.11-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。授权时间窗在运行时持续校验，未开始或已过期的授权会阻断目标交互和复测；已过期但授权记录可读时，报告生成与导出仍可用于交付已收集证据。授权审计日志只记录生命周期元数据，不包含授权原文或文件系统位置。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.10-alpha.md](docs/USER-GUIDE-v0.5.10-alpha.md)，快速开始见 [QUICKSTART-v0.5.10-alpha.md](docs/QUICKSTART-v0.5.10-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。授权时间窗在运行时持续校验，未开始或已过期的授权会阻断目标交互、复测、新增证据和新报告生成；已过期但授权记录可读时，仍可查看和导出既有报告。续期必须先创建请求，再由人工批准或拒绝；审计导出使用项目内 HMAC-SHA256 签名并在前端校验后才下载。授权审计日志只记录生命周期元数据，不包含授权原文或文件系统位置。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.11-alpha.md](docs/USER-GUIDE-v0.5.11-alpha.md)，快速开始见 [QUICKSTART-v0.5.11-alpha.md](docs/QUICKSTART-v0.5.11-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,19 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.11-alpha
+
+v0.5.11-alpha hardens the authorization operations loop:
+
+- **Pending renewal approval** — a renewal request is staged and returned as `pending`; it activates only after explicit human approval, and rejection leaves the active authorization unchanged.
+- **Signed audit export** — authorization audit exports include a payload hash, manifest, HMAC-SHA256 signature, signature status, and verification checklist; the UI refuses downloads when verification fails.
+- **Report read-only mode** — expired or not-yet-valid authorization with a readable record permits existing report viewing/export and blocks new report generation, execution, retest, and new evidence.
+- **Bilingual operations UI** — approval, signed export, and read-only controls are available in Chinese and English without browser storage.
+
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 410/410 and the v0.5.11 acceptance harness passes 31/31.
+
+See [QUICKSTART-v0.5.11-alpha.md](docs/QUICKSTART-v0.5.11-alpha.md), [USER-GUIDE-v0.5.11-alpha.md](docs/USER-GUIDE-v0.5.11-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.10-alpha
 
