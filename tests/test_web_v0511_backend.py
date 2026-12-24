@@ -140,7 +140,6 @@ class WebV0511BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/approve",
             {
                 "request_id": request_record["request_id"],
-                "approved_by": "Security duty manager",
                 "approval_note": "Approved after human review",
             },
             headers=self.session_headers,
@@ -148,6 +147,8 @@ class WebV0511BackendTests(unittest.TestCase):
         self.assertEqual(approval.status, 200, approval.body)
         approved = approval.json()
         self.assertEqual(approved["renewal"]["status"], "approved")
+        self.assertEqual(approved["renewal"]["approved_by_type"], "system-user")
+        self.assertIsInstance(approved["renewal"]["approved_by_uid"], int)
         self.assertEqual(approved["status"]["authorization_status"], "valid")
         self.assertNotEqual(
             approved["renewal"]["authorization_hash"],
@@ -161,7 +162,6 @@ class WebV0511BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/approve",
             {
                 "request_id": request_record["request_id"],
-                "approved_by": "Security duty manager",
             },
             headers=self.session_headers,
         )
@@ -192,7 +192,6 @@ class WebV0511BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/approve",
             {
                 "request_id": request_id,
-                "approved_by": "Security duty manager",
             },
             headers={"Origin": self.base_url},
         )
@@ -241,7 +240,6 @@ class WebV0511BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/reject",
             {
                 "request_id": request_id,
-                "rejected_by": "Security duty manager",
                 "rejection_reason": "Renewal window was not approved",
             },
             headers=self.session_headers,
@@ -266,7 +264,6 @@ class WebV0511BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/reject",
             {
                 "request_id": request_id,
-                "rejected_by": "Security duty manager",
             },
             headers=self.session_headers,
         )
@@ -291,7 +288,6 @@ class WebV0511BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/approve",
             {
                 "request_id": second_request_id,
-                "approved_by": "Security duty manager",
             },
             headers=self.session_headers,
         )

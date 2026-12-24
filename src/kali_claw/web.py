@@ -27,11 +27,18 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Mapping
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .agents import AGENT_ADAPTERS
-from .authorization_audit import AuthorizationAuditStore
+from .authorization_audit import (
+    AuthorizationAuditStore,
+    AuthorizationAuditError,
+    parse_authorization_audit_markdown,
+    render_audit_export_markdown,
+)
+from .authorization_delivery import build_read_only_delivery
+from .authorization_identity import current_system_user_identity
 from .authorization_renewal import (
     approve_authorization_renewal,
     list_authorization_renewal_requests,
@@ -68,7 +75,7 @@ MAX_ACTIVE_AGENT_JOBS = 4
 SESSION_COOKIE = "kali_claw_session"
 SESSION_TTL_SECONDS = 12 * 60 * 60
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-WEB_VERSION_TARGET = "v0.5.11-alpha"
+WEB_VERSION_TARGET = "v0.5.12-alpha"
 REPORT_BASE_FILES = (
     "final-report.md",
     "executive-summary.md",
@@ -384,7 +391,9 @@ class WebServer:
     ) -> tuple[int, dict[str, Any] | WebFileResponse, str | None]:
         self._validate_request_host(headers)
         self._reject_cross_origin(headers)
-        path = unquote(raw_path.split("?", 1)[0]).rstrip("/")
+        parsed_url = urlparse(raw_path)
+        query = parse_qs(parsed_url.query)
+        path = unquote(parsed_url.path).rstrip("/")
         if path in {"/api/health", "/healthz"}:
             return (
                 200,
@@ -446,10 +455,24 @@ class WebServer:
                     raise _HTTPError(401, "Web workbench session is required")
                 project = self._project_path(project_id)
                 export = AuthorizationAuditStore(project).export()
+                export_format = (query.get("format") or ["json"])[0].lower()
+                if export_format == "markdown":
+                    return 200, WebFileResponse(
+                        body=render_audit_export_markdown(export).encode("utf-8"),
+                        content_type="text/markdown; charset=utf-8",
+                        filename="authorization-audit.md",
+                    ), None
+                if export_format != "json":
+                    raise WebError("format must be json or markdown")
                 return 200, {
                     "project_id": project_id,
                     "audit_export": export,
                 }, None
+            if action == "authorization/approval-identity":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                return 200, self._approval_identity_response(project_id, project), None
             if action == "authorization/renewal-requests":
                 if self._session_from_cookie(headers.get("Cookie")) is None:
                     raise _HTTPError(401, "Web workbench session is required")
@@ -581,6 +604,22 @@ class WebServer:
                     raise _HTTPError(401, "Web workbench session is required")
                 project = self._project_path(project_id)
                 return 200, self._reports_zip_download(project), None
+            if action == "reports/read-only-package":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                _package, summary = build_read_only_delivery(project)
+                return 200, {"project_id": project_id, "package": summary}, None
+            if action == "reports/read-only-package/download":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                return 200, self._read_only_delivery_download(project), None
+            if action == "reports/delivery":
+                if self._session_from_cookie(headers.get("Cookie")) is None:
+                    raise _HTTPError(401, "Web workbench session is required")
+                project = self._project_path(project_id)
+                return 200, self._read_only_delivery_download(project), None
             if action.startswith("reports/"):
                 if self._session_from_cookie(headers.get("Cookie")) is None:
                     raise _HTTPError(401, "Web workbench session is required")
@@ -645,6 +684,34 @@ class WebServer:
             raise WebError("unknown endpoint")
         project = self._project_path(project_id)
 
+        if action == "authorization/audit/verify":
+            document_value = payload.get("document")
+            if document_value is None:
+                markdown = _string(payload, "markdown", required=False)
+                if not markdown:
+                    raise WebError("document or markdown is required")
+                try:
+                    document_value = parse_authorization_audit_markdown(markdown)
+                except AuthorizationAuditError as exc:
+                    return 200, {
+                        "project_id": project_id,
+                        "verification": {
+                            "valid": False,
+                            "signature_valid": False,
+                            "hash_chain_valid": False,
+                            "algorithm": "hmac-sha256",
+                            "payload_sha256": None,
+                            "error": str(exc),
+                        },
+                    }
+            if not isinstance(document_value, Mapping):
+                raise WebError("document must be a JSON object")
+            verification = AuthorizationAuditStore(project).verify_export(document_value)
+            return 200, {
+                "project_id": project_id,
+                "verification": verification,
+            }
+
         if action == "authorization/renew":
             previous_project = load_project(project)
             previous_snapshot = build_status(project)
@@ -707,7 +774,7 @@ class WebServer:
                 approval = approve_authorization_renewal(
                     project_path=project,
                     request_id=_string(payload, "request_id"),
-                    approved_by=_string(payload, "approved_by"),
+                    approved_by=_string(payload, "approved_by", required=False) or None,
                     approval_note=_string(payload, "approval_note", required=False)
                     or None,
                 )
@@ -719,6 +786,8 @@ class WebServer:
                     "request_id": approval.request_id,
                     "status": approval.status,
                     "approved_by": approval.approved_by,
+                    "approved_by_type": approval.approved_by_type,
+                    "approved_by_uid": approval.approved_by_uid,
                     "approved_at": approval.approved_at,
                     "approval_audit_event_id": approval.approval_audit_event_id,
                     "authorization_hash": approval.renewal.authorization_hash,
@@ -742,7 +811,7 @@ class WebServer:
                 rejection = reject_authorization_renewal(
                     project_path=project,
                     request_id=_string(payload, "request_id"),
-                    rejected_by=_string(payload, "rejected_by"),
+                    rejected_by=_string(payload, "rejected_by", required=False) or None,
                     rejection_reason=_string(
                         payload, "rejection_reason", required=False
                     )
@@ -756,6 +825,8 @@ class WebServer:
                     "request_id": rejection.request_id,
                     "status": rejection.status,
                     "rejected_by": rejection.rejected_by,
+                    "rejected_by_type": rejection.rejected_by_type,
+                    "rejected_by_uid": rejection.rejected_by_uid,
                     "rejected_at": rejection.rejected_at,
                     "rejection_reason": rejection.rejection_reason,
                     "audit_event_id": rejection.audit_event_id,
@@ -1102,6 +1173,24 @@ class WebServer:
             "count": len(records),
             "latest_event_id": latest["event_id"] if latest else None,
             "records": records,
+        }
+
+    def _approval_identity_response(
+        self, project_id: str, project: Path
+    ) -> dict[str, Any]:
+        identity = current_system_user_identity()
+        key = AuthorizationAuditStore(project).approval_key_metadata()
+        return {
+            "project_id": project_id,
+            "identity": {
+                "name": identity.user,
+                "type": identity.identity_type,
+                "uid": identity.uid,
+                "bound": True,
+            },
+            "key": key,
+            "identity_bound": True,
+            "key_valid": key["valid"],
         }
 
     def _project_summaries(self) -> list[dict[str, Any]]:
@@ -1925,6 +2014,14 @@ class WebServer:
             body=buffer.getvalue(),
             content_type="application/zip",
             filename="kali-claw-reports.zip",
+        )
+
+    def _read_only_delivery_download(self, project: Path) -> WebFileResponse:
+        package, _summary = build_read_only_delivery(project)
+        return WebFileResponse(
+            body=package,
+            content_type="application/zip",
+            filename="kali-claw-read-only-delivery.zip",
         )
 
     def _submit_agent_job(

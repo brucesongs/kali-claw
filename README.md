@@ -6,9 +6,9 @@
 
 **kali-claw** is a self-evolving security agent from the [OpenClaw](https://github.com/openclaw/openclaw.git) project. It operates 24/7 on Kali Linux, systematically learning and practicing penetration testing across **139 security domains**. It thinks like a hacker — first principles, divergent thinking, assume breach — and acts like a senior engineer: direct, hands-on, results-driven.
 
-> **Current Version**: **v0.5.11-alpha** (2026-12-23) — **续期审批、签名审计与报告只读 Alpha**。在 v0.5.10-alpha 的授权操作能力之上，新增待审批续期请求、人工批准/拒绝、HMAC-SHA256 审计导出签名，以及“既有报告可导出、新报告不可生成”的报告只读边界。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.11-alpha.md](docs/releases/RELEASE-v0.5.11-alpha.md)。
+> **Current Version**: **v0.5.12-alpha** (2026-12-24) — **审批身份绑定、离线验签与只读交付 Alpha**。在 v0.5.11-alpha 的续期审批和报告只读能力之上，新增本机系统用户身份绑定、JSON/Markdown 审计离线验签，以及包含报告、隐私安全证据索引和签名审计链的只读交付包。当前状态为**已完成集成并验收通过**。详见 [RELEASE-v0.5.12-alpha.md](docs/releases/RELEASE-v0.5.12-alpha.md)。
 >
-> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。授权时间窗在运行时持续校验，未开始或已过期的授权会阻断目标交互、复测、新增证据和新报告生成；已过期但授权记录可读时，仍可查看和导出既有报告。续期必须先创建请求，再由人工批准或拒绝；审计导出使用项目内 HMAC-SHA256 签名并在前端校验后才下载。授权审计日志只记录生命周期元数据，不包含授权原文或文件系统位置。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.11-alpha.md](docs/USER-GUIDE-v0.5.11-alpha.md)，快速开始见 [QUICKSTART-v0.5.11-alpha.md](docs/QUICKSTART-v0.5.11-alpha.md)。
+> Alpha 说明：Web UI 仍为本机单用户形态，默认只绑定 `127.0.0.1`，不提供远程访问、TLS 或多用户认证；所有写操作继续走既有领域层，不绕过授权、范围、CSRF、沙箱、人工审批、append-only 和 SHA-256 校验。授权时间窗在运行时持续校验，未开始或已过期的授权会阻断目标交互、复测、新增证据和新报告生成；已过期但授权记录可读时，仍可查看和导出既有报告。续期审批会绑定当前有效系统用户和 UID，错误身份会被拒绝。审计导出支持 JSON 和带机器可验证封套的 Markdown，可用 CLI 离线验签。只读交付包包含签名 manifest、审计导出、隐私安全证据索引和报告，不包含 HMAC key、原始工具输出、授权原文或本地绝对路径。界面文案默认为简体中文，可通过 URL 参数切换 English，但不翻译用户输入、项目数据、证据原始输出或报告正文。使用手册见 [USER-GUIDE-v0.5.12-alpha.md](docs/USER-GUIDE-v0.5.12-alpha.md)，快速开始见 [QUICKSTART-v0.5.12-alpha.md](docs/QUICKSTART-v0.5.12-alpha.md)。
 > 历史发布说明统一归档在 [docs/releases/README.md](docs/releases/README.md)。
 
 ---
@@ -23,6 +23,19 @@
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 
 Product documents live in [docs/product/README.md](docs/product/README.md).
+
+### Web UI Workbench v0.5.12-alpha
+
+v0.5.12-alpha hardens authorization decision and delivery trust:
+
+- **Approval identity binding** — renewal decisions record the effective local account and numeric UID; a claimed name that does not match the effective user is rejected.
+- **Offline audit verification** — signed authorization audit exports can be verified offline as JSON or machine-verifiable Markdown through the CLI.
+- **Read-only delivery package** — export reports, a privacy-safe evidence index, and the signed audit chain as one verifiable ZIP; raw outputs and the signing key are excluded.
+- **Bilingual delivery UI** — identity, verification guide, and package controls have Chinese/English parity without browser storage.
+
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 430/430 and the v0.5.12 acceptance harness passes 33/33.
+
+See [QUICKSTART-v0.5.12-alpha.md](docs/QUICKSTART-v0.5.12-alpha.md), [USER-GUIDE-v0.5.12-alpha.md](docs/USER-GUIDE-v0.5.12-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
 ### Web UI Workbench v0.5.11-alpha
 

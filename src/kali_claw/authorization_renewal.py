@@ -20,6 +20,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .authorization_audit import AuthorizationAuditStore
+from .authorization_identity import (
+    AuthorizationIdentityError,
+    bind_decision_identity,
+    current_system_user_identity,
+)
 from .project import (
     load_project,
     parse_datetime,
@@ -35,7 +40,8 @@ class AuthorizationRenewalError(ValueError):
     """Raised when a renewal request or approval is invalid."""
 
 
-RENEWAL_REQUEST_SCHEMA_VERSION = 1
+RENEWAL_REQUEST_SCHEMA_VERSION = 2
+RENEWAL_REQUEST_SUPPORTED_SCHEMA_VERSIONS = frozenset({1, 2})
 RENEWAL_REQUEST_FILE_NAME = Path("authorization") / "renewal-requests.jsonl"
 RENEWAL_REQUEST_EVENTS = frozenset({"requested", "approved", "rejected"})
 RENEWAL_REQUEST_ID_PATTERN = re.compile(r"^AR-(\d{4,})$")
@@ -74,6 +80,8 @@ class AuthorizationRenewalApprovalResult:
     request_id: str
     status: str
     approved_by: str
+    approved_by_type: str
+    approved_by_uid: int
     approved_at: str
     renewal: AuthorizationRenewalResult
     approval_audit_event_id: str
@@ -84,6 +92,8 @@ class AuthorizationRenewalRejectionResult:
     request_id: str
     status: str
     rejected_by: str
+    rejected_by_type: str
+    rejected_by_uid: int
     rejected_at: str
     rejection_reason: str | None
     audit_event_id: str
@@ -158,6 +168,15 @@ def _request_event_hash(event: Mapping[str, Any]) -> str:
     return f"sha256:{hashlib.sha256(_canonical_request_event(event)).hexdigest()}"
 
 
+def _valid_identity_binding(identity_type: Any, uid: Any) -> bool:
+    return (
+        identity_type == "system-user"
+        and isinstance(uid, int)
+        and not isinstance(uid, bool)
+        and uid >= 0
+    )
+
+
 def _validate_request_record(
     record: Any,
     index: int,
@@ -171,6 +190,11 @@ def _validate_request_record(
             f"authorization renewal request record {index + 1} is not an object"
         )
     event = str(record.get("event", ""))
+    schema_version = record.get("schema_version")
+    if schema_version not in RENEWAL_REQUEST_SUPPORTED_SCHEMA_VERSIONS:
+        raise AuthorizationRenewalError(
+            f"authorization renewal request record {index + 1} has unsupported schema_version"
+        )
     if event == "requested":
         expected_fields = {
             "schema_version",
@@ -186,6 +210,9 @@ def _validate_request_record(
             "previous_hash",
             "event_hash",
         }
+        if schema_version == 2:
+            expected_fields.add("requested_by_type")
+            expected_fields.add("requested_by_uid")
     elif event == "approved":
         expected_fields = {
             "schema_version",
@@ -199,6 +226,9 @@ def _validate_request_record(
             "previous_hash",
             "event_hash",
         }
+        if schema_version == 2:
+            expected_fields.add("approved_by_type")
+            expected_fields.add("approved_by_uid")
     elif event == "rejected":
         expected_fields = {
             "schema_version",
@@ -211,6 +241,9 @@ def _validate_request_record(
             "previous_hash",
             "event_hash",
         }
+        if schema_version == 2:
+            expected_fields.add("rejected_by_type")
+            expected_fields.add("rejected_by_uid")
     else:
         raise AuthorizationRenewalError(
             f"authorization renewal request record {index + 1} has an unknown event"
@@ -221,10 +254,6 @@ def _validate_request_record(
         raise AuthorizationRenewalError(
             f"authorization renewal request record {index + 1} has invalid fields; "
             f"missing={missing}; extra={extra}"
-        )
-    if record["schema_version"] != RENEWAL_REQUEST_SCHEMA_VERSION:
-        raise AuthorizationRenewalError(
-            f"authorization renewal request record {index + 1} has unsupported schema_version"
         )
     if str(record["event_id"]) != f"AR-{index + 1:04d}":
         raise AuthorizationRenewalError(
@@ -258,6 +287,12 @@ def _validate_request_record(
             raise AuthorizationRenewalError(
                 f"authorization renewal request record {index + 1} has an invalid authorization hash"
             )
+        if schema_version == 2 and not _valid_identity_binding(
+            record.get("requested_by_type"), record.get("requested_by_uid")
+        ):
+            raise AuthorizationRenewalError(
+                f"authorization renewal request record {index + 1} has invalid requester identity"
+            )
     else:
         if request_id not in requested_ids:
             raise AuthorizationRenewalError(
@@ -283,6 +318,12 @@ def _validate_request_record(
                 raise AuthorizationRenewalError(
                     f"authorization renewal approval {record['event_id']} has an invalid result hash"
                 )
+            if schema_version == 2 and not _valid_identity_binding(
+                record.get("approved_by_type"), record.get("approved_by_uid")
+            ):
+                raise AuthorizationRenewalError(
+                    f"authorization renewal approval {record['event_id']} has invalid identity binding"
+                )
         else:
             if not isinstance(record["rejected_by"], str) or not record["rejected_by"].strip():
                 raise AuthorizationRenewalError(
@@ -293,6 +334,12 @@ def _validate_request_record(
             ):
                 raise AuthorizationRenewalError(
                     f"authorization renewal rejection {record['event_id']} has invalid rejection_reason"
+                )
+            if schema_version == 2 and not _valid_identity_binding(
+                record.get("rejected_by_type"), record.get("rejected_by_uid")
+            ):
+                raise AuthorizationRenewalError(
+                    f"authorization renewal rejection {record['event_id']} has invalid identity binding"
                 )
     if record["previous_hash"] != previous_hash:
         raise AuthorizationRenewalError(
@@ -369,11 +416,15 @@ class AuthorizationRenewalRequestStore:
                     "mode": record["authorization_mode"],
                     "authorization_sha256": record["authorization_sha256"],
                     "requested_at": record["observed_at"],
+                    "requested_by_type": record.get("requested_by_type"),
+                    "requested_by_uid": record.get("requested_by_uid"),
                 }
             elif record["event"] == "approved":
                 request = by_id[request_id]
                 request["status"] = "approved"
                 request["approved_by"] = record["approved_by"]
+                request["approved_by_type"] = record.get("approved_by_type")
+                request["approved_by_uid"] = record.get("approved_by_uid")
                 request["approved_at"] = record["observed_at"]
                 request["approval_note"] = record["approval_note"]
                 request["result_authorization_sha256"] = record[
@@ -383,6 +434,8 @@ class AuthorizationRenewalRequestStore:
                 request = by_id[request_id]
                 request["status"] = "rejected"
                 request["rejected_by"] = record["rejected_by"]
+                request["rejected_by_type"] = record.get("rejected_by_type")
+                request["rejected_by_uid"] = record.get("rejected_by_uid")
                 request["rejected_at"] = record["observed_at"]
                 request["rejection_reason"] = record["rejection_reason"]
         return list(by_id.values())
@@ -490,6 +543,7 @@ def request_authorization_renewal(
 
     authorization_hash = f"sha256:{hashlib.sha256(payload).hexdigest()}"
     authorization_status, authorization_reason = authorization_state(project, path)
+    requester = current_system_user_identity()
     try:
         store._append(
             {
@@ -500,6 +554,8 @@ def request_authorization_renewal(
                 "emergency_contact": contact.strip(),
                 "authorization_mode": mode,
                 "authorization_sha256": authorization_hash,
+                "requested_by_type": requester.identity_type,
+                "requested_by_uid": requester.uid,
             }
         )
     except AuthorizationRenewalError:
@@ -635,16 +691,18 @@ def approve_authorization_renewal(
     *,
     project_path: str | Path,
     request_id: str,
-    approved_by: str,
+    approved_by: str | None = None,
     approval_note: str | None = None,
 ) -> AuthorizationRenewalApprovalResult:
     """Apply one pending renewal only after an explicit human approval."""
 
     path = Path(project_path).expanduser()
     project = load_project(path)
-    approved_by = approved_by.strip()
-    if not approved_by:
-        raise AuthorizationRenewalError("approved_by is required")
+    try:
+        identity = bind_decision_identity(approved_by)
+    except AuthorizationIdentityError as exc:
+        raise AuthorizationRenewalError(str(exc)) from exc
+    approved_by = identity.user
     if approval_note is not None and not approval_note.strip():
         raise AuthorizationRenewalError("approval_note cannot be empty")
     note = approval_note.strip() if approval_note is not None else None
@@ -693,6 +751,8 @@ def approve_authorization_renewal(
             "event": "approved",
             "request_id": request["request_id"],
             "approved_by": approved_by,
+            "approved_by_type": identity.identity_type,
+            "approved_by_uid": identity.uid,
             "approval_note": note,
             "result_authorization_sha256": renewal.authorization_hash,
         }
@@ -714,6 +774,8 @@ def approve_authorization_renewal(
         request_id=request["request_id"],
         status="approved",
         approved_by=approved_by,
+        approved_by_type=identity.identity_type,
+        approved_by_uid=identity.uid,
         approved_at=str(approval_record["observed_at"]),
         renewal=renewal,
         approval_audit_event_id=str(approval_record["event_id"]),
@@ -724,16 +786,18 @@ def reject_authorization_renewal(
     *,
     project_path: str | Path,
     request_id: str,
-    rejected_by: str,
+    rejected_by: str | None = None,
     rejection_reason: str | None = None,
 ) -> AuthorizationRenewalRejectionResult:
     """Reject a pending renewal without changing the active authorization."""
 
     path = Path(project_path).expanduser()
     project = load_project(path)
-    rejected_by = rejected_by.strip()
-    if not rejected_by:
-        raise AuthorizationRenewalError("rejected_by is required")
+    try:
+        identity = bind_decision_identity(rejected_by)
+    except AuthorizationIdentityError as exc:
+        raise AuthorizationRenewalError(str(exc)) from exc
+    rejected_by = identity.user
     if rejection_reason is not None and not rejection_reason.strip():
         raise AuthorizationRenewalError("rejection_reason cannot be empty")
     reason = rejection_reason.strip() if rejection_reason is not None else None
@@ -750,6 +814,8 @@ def reject_authorization_renewal(
             "event": "rejected",
             "request_id": request["request_id"],
             "rejected_by": rejected_by,
+            "rejected_by_type": identity.identity_type,
+            "rejected_by_uid": identity.uid,
             "rejection_reason": reason,
         }
     )
@@ -768,6 +834,8 @@ def reject_authorization_renewal(
         request_id=str(request["request_id"]),
         status="rejected",
         rejected_by=rejected_by,
+        rejected_by_type=identity.identity_type,
+        rejected_by_uid=identity.uid,
         rejected_at=str(audit_record["observed_at"]),
         rejection_reason=reason,
         audit_event_id=str(audit_record["event_id"]),

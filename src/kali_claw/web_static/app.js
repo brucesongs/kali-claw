@@ -7,6 +7,7 @@
   const API_STATUS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/status`;
   const API_AUTHORIZATION_AUDIT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/audit`;
   const API_AUTHORIZATION_AUDIT_EXPORT = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/audit/export`;
+  const API_AUTHORIZATION_APPROVAL_IDENTITY = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/approval-identity`;
   const API_AUTHORIZATION_RENEW = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/renew`;
   const API_AUTHORIZATION_RENEWAL_REQUESTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/authorization/renewal-requests`;
   const API_AUTHORIZATION_RENEWAL_DECISION = (projectId, decision) => `/api/projects/${encodeURIComponent(projectId)}/authorization/renew/${encodeURIComponent(decision)}`;
@@ -27,6 +28,8 @@
   const API_REPORTS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/reports`;
   const API_REPORTS_DOWNLOAD = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/reports/download`;
   const API_REPORT_FILE = (projectId, filename) => `/api/projects/${encodeURIComponent(projectId)}/reports/${encodeURIComponent(filename)}`;
+  const API_READ_ONLY_DELIVERY_PACKAGE = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/reports/read-only-package`;
+  const API_READ_ONLY_DELIVERY_PACKAGE_DOWNLOAD = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/reports/read-only-package/download`;
   const API_RUNS = (projectId) => `/api/projects/${encodeURIComponent(projectId)}/runs`;
   const API_JOB = (jobId) => `/api/jobs/${encodeURIComponent(jobId)}`;
   const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
@@ -109,9 +112,14 @@
     authorizationAudit: [],
     authorizationAuditExport: null,
     authorizationAuditExportError: null,
+    authorizationApprovalIdentity: null,
+    authorizationApprovalIdentityValid: false,
+    authorizationApprovalIdentityError: null,
     authorizationRenewal: null,
     authorizationRenewalRequests: [],
     authorizationRenewalApprovalResult: null,
+    readOnlyDeliveryPackage: null,
+    readOnlyDeliveryPackageError: null,
     evidence: [],
     findings: [],
     assetGraph: null,
@@ -326,6 +334,115 @@
     return status || (project && (project.status || project.status_snapshot)) || {};
   }
 
+  function normalizeAuthorizationApprovalIdentity(payload) {
+    if (!payload) return null;
+    if (typeof payload === "string") {
+      return {
+        name: payload,
+        keyId: "",
+        keyFingerprint: "",
+        algorithm: "",
+        bound: true,
+        valid: true,
+      };
+    }
+    const source = payload && typeof payload === "object" ? payload : {};
+    const identity = source.identity && typeof source.identity === "object" ? source.identity : source;
+    const key = source.key && typeof source.key === "object" ? source.key : source;
+    const bound = source.identity_bound === true
+      || source.bound === true
+      || identity.bound === true
+      || identity.identity_bound === true;
+    const valid = source.key_valid === true
+      || source.valid === true
+      || key.valid === true
+      || key.key_valid === true;
+    return {
+      name: String(
+        identity.name
+          ?? identity.identity
+          ?? identity.reviewer
+          ?? source.name
+          ?? "",
+      ),
+      keyId: String(key.key_id ?? key.id ?? source.key_id ?? source.keyId ?? ""),
+      keyFingerprint: String(
+        key.fingerprint
+          ?? key.key_fingerprint
+          ?? source.fingerprint
+          ?? source.key_fingerprint
+          ?? "",
+      ),
+      algorithm: String(key.algorithm ?? source.algorithm ?? ""),
+      bound,
+      valid,
+    };
+  }
+
+  function renderAuthorizationApprovalIdentity() {
+    const name = qs("#authorization-approval-identity-name");
+    const keyId = qs("#authorization-approval-key-id");
+    const keyFingerprint = qs("#authorization-approval-key-fingerprint");
+    const algorithm = qs("#authorization-approval-key-algorithm");
+    const status = qs("#authorization-approval-identity-status");
+    if (!name || !keyId || !keyFingerprint || !algorithm || !status) return;
+    const payload = state.status?.authorization_approval_identity
+      ?? state.project?.authorization_approval_identity
+      ?? state.authorizationApprovalIdentity;
+    const identity = normalizeAuthorizationApprovalIdentity(payload);
+    state.authorizationApprovalIdentity = identity;
+    state.authorizationApprovalIdentityValid = Boolean(identity && identity.bound && identity.valid);
+    text(name, identity?.name || "—");
+    text(keyId, identity?.keyId || "—");
+    text(keyFingerprint, identity?.keyFingerprint || "—");
+    text(algorithm, identity?.algorithm || "—");
+    setPill(
+      status,
+      state.authorizationApprovalIdentityValid
+        ? t("d.authorizationApprovalIdentityBound")
+        : identity
+          ? t("d.authorizationApprovalIdentityInvalid")
+          : t("d.authorizationApprovalIdentityUnknown"),
+      state.authorizationApprovalIdentityValid ? "success" : "warning",
+    );
+    const reviewerInput = qs("#authorization-renewal-approved-by");
+    if (
+      state.authorizationApprovalIdentityValid
+      && identity?.name
+      && reviewerInput
+      && !reviewerInput.value
+    ) {
+      reviewerInput.value = identity.name;
+    }
+  }
+
+  async function loadAuthorizationApprovalIdentity() {
+    const embedded = state.status?.authorization_approval_identity
+      ?? state.project?.authorization_approval_identity;
+    if (embedded) {
+      state.authorizationApprovalIdentity = normalizeAuthorizationApprovalIdentity(embedded);
+      state.authorizationApprovalIdentityError = null;
+      renderAuthorizationApprovalIdentity();
+      return;
+    }
+    if (!state.selectedProjectId) {
+      state.authorizationApprovalIdentity = null;
+      state.authorizationApprovalIdentityError = null;
+      renderAuthorizationApprovalIdentity();
+      return;
+    }
+    try {
+      state.authorizationApprovalIdentity = normalizeAuthorizationApprovalIdentity(
+        await apiFetch(API_AUTHORIZATION_APPROVAL_IDENTITY(state.selectedProjectId)),
+      );
+      state.authorizationApprovalIdentityError = null;
+    } catch (error) {
+      state.authorizationApprovalIdentity = null;
+      state.authorizationApprovalIdentityError = error.message;
+    }
+    renderAuthorizationApprovalIdentity();
+  }
+
   function normalizeAuthorizationLifecycle(project, status) {
     const authorization = project && typeof project === "object" && project.authorization && typeof project.authorization === "object"
       ? project.authorization
@@ -533,6 +650,8 @@
     }
     const generateReportButton = qs("#generate-report");
     if (generateReportButton) generateReportButton.disabled = isReadonly;
+    const readOnlyPackageButton = qs("#export-read-only-delivery-package");
+    if (readOnlyPackageButton) readOnlyPackageButton.disabled = false;
   }
 
   function normalizeAuthorizationRenewalRequests() {
@@ -590,7 +709,7 @@
         button.className = decision === "approve" ? "primary-button" : "secondary-button";
         button.dataset.requestId = request.requestId;
         button.dataset.decision = decision;
-        button.disabled = request.status !== "pending";
+        button.disabled = request.status !== "pending" || !state.authorizationApprovalIdentityValid;
         button.textContent = decision === "approve" ? t("s.approve") : t("s.reject");
         button.addEventListener("click", submitAuthorizationRenewalApproval);
         group.append(button);
@@ -632,6 +751,9 @@
       const note = formValue(approvalForm, "approval_note");
       if (!reviewer) {
         throw new Error(t("d.authorizationRenewalReviewerRequired"));
+      }
+      if (!state.authorizationApprovalIdentityValid) {
+        throw new Error(t("d.authorizationApprovalIdentityRequired"));
       }
       result.textContent = t("d.authorizationRenewalApproving");
       result.className = "result-box scope-pending";
@@ -954,6 +1076,50 @@
     return lines.join("\n");
   }
 
+  function authorizationAuditVerificationGuideMarkdown(exportPayload) {
+    const exportDocument = exportPayload?.audit_export ?? exportPayload ?? {};
+    const records = normalizeRecords(exportDocument, ["records"]);
+    const normalized = normalizeAuthorizationAuditExport(exportPayload);
+    const lines = [
+      "# Authorization audit offline verification",
+      `Project ID: ${String(exportPayload?.project_id ?? state.selectedProjectId ?? "—")}`,
+      `Hash chain valid: ${String(normalized.hashChainValid ?? "—")}`,
+      `Signature valid: ${String(normalized.signatureValid ?? "—")}`,
+      `Signature algorithm: ${normalized.signatureAlgorithm || "—"}`,
+      `Signed at: ${normalized.signedAt || "—"}`,
+      `Event count: ${String(exportDocument.event_count ?? records.length)}`,
+      "",
+      "## Offline verification steps",
+      "1. Keep the exported JSON and the local signing key on the offline reviewer machine.",
+      "2. Recompute the payload SHA-256 and compare it with the export integrity metadata.",
+      "3. Verify the HMAC-SHA256 signature over the exported payload and integrity manifest.",
+      "4. Validate every audit event hash-chain link from the first record to the latest record.",
+      "5. Confirm the event count and the latest event ID before accepting the audit export.",
+      "",
+      "## Verification checklist",
+    ];
+    if (!normalized.checklist.length) {
+      lines.push(`- ${t("d.authorizationAuditChecklistEmpty")}`);
+    } else {
+      for (const entry of normalized.checklist) {
+        lines.push(`- ${entry.label || "—"}: ${entry.status || "—"}`);
+      }
+    }
+    lines.push("", "## Audit records");
+    for (const record of records) {
+      lines.push(`### ${String(record.event_id ?? record.id ?? "—")}`);
+      lines.push(`- Event: ${String(record.event ?? "—")}`);
+      lines.push(`- Observed at: ${String(record.observed_at ?? "—")}`);
+      lines.push(`- Authorization status: ${String(record.authorization_status ?? "—")}`);
+      lines.push(`- Authorization mode: ${String(record.authorization_mode ?? "—")}`);
+      lines.push(`- Warning: ${String(record.authorization_expiry_warning ?? "—")}`);
+      lines.push(`- Remaining seconds: ${String(record.remaining_seconds ?? "—")}`);
+      lines.push(`- Source: ${String(record.source ?? "—")}`);
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
   function triggerAuthorizationAuditDownload(blob, filename) {
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -994,6 +1160,40 @@
       result.className = "result-box scope-pass";
     } catch (error) {
       result.textContent = `${t("d.authorizationAuditExportFailed")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+    }
+  }
+
+  async function downloadAuthorizationAuditVerificationGuide() {
+    const result = qs("#authorization-audit-export-result");
+    if (!state.selectedProjectId) {
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    try {
+      result.textContent = t("d.authorizationAuditGuideExporting");
+      result.className = "result-box scope-pending";
+      const exportPayload = state.authorizationAuditExportError
+        ? null
+        : await apiFetch(API_AUTHORIZATION_AUDIT_EXPORT(state.selectedProjectId));
+      if (!exportPayload) {
+        throw new Error(t("d.authorizationAuditGuideEmpty"));
+      }
+      const normalized = normalizeAuthorizationAuditExport(exportPayload);
+      state.authorizationAuditExport = normalized;
+      state.authorizationAuditExportError = null;
+      renderAuthorizationAuditExport();
+      if (normalized.hashChainValid === false || normalized.signatureValid === false) {
+        throw new Error(t("d.authorizationAuditVerificationFailed"));
+      }
+      const content = authorizationAuditVerificationGuideMarkdown(exportPayload);
+      const blob = new Blob([content], { type: "text/markdown" });
+      triggerAuthorizationAuditDownload(blob, "authorization-audit-verification-guide.md");
+      result.textContent = t("d.authorizationAuditGuideExported");
+      result.className = "result-box scope-pass";
+    } catch (error) {
+      result.textContent = `${t("d.authorizationAuditGuideExportFailed")} · ${backendError(error.message)}`;
       result.className = "result-box scope-reject";
     }
   }
@@ -1208,8 +1408,13 @@
       state.authorizationAudit = [];
       state.authorizationAuditExport = null;
       state.authorizationAuditExportError = null;
+      state.authorizationApprovalIdentity = null;
+      state.authorizationApprovalIdentityValid = false;
+      state.authorizationApprovalIdentityError = null;
       state.authorizationRenewal = null;
       state.authorizationRenewalApprovalResult = null;
+      state.readOnlyDeliveryPackage = null;
+      state.readOnlyDeliveryPackageError = null;
       state.authorizationRenewalRequests = [];
       state.authorizationRenewalRequests = [];
       renderAuthorizationLifecycle();
@@ -1261,6 +1466,7 @@
     renderAuthorizationLifecycle();
     renderAuthorizationAudit();
     renderAuthorizationAuditExport();
+    renderAuthorizationApprovalIdentity();
     renderAuthorizationRenewalRequests();
     renderAuthorizationRenewalComparison();
     if (!state.project || !state.status) {
@@ -2520,7 +2726,9 @@
       state.loadedProjectId = null;
       renderOverview();
       renderAuthorizationAuditExport();
+      renderAuthorizationApprovalIdentity();
       renderAuthorizationRenewalRequests();
+      renderReadOnlyDeliveryPackage();
       renderStageBoard();
       renderScope();
       renderEvidence();
@@ -2550,6 +2758,7 @@
     ]);
     state.project = project && typeof project === "object" && (project.project || project.detail) ? project.project || project.detail : project;
     state.status = status && status.status ? status.status : status;
+    await loadAuthorizationApprovalIdentity();
     state.authorizationAudit = normalizeRecords(
       await apiFetch(API_AUTHORIZATION_AUDIT(state.selectedProjectId)),
       ["records"],
@@ -2596,6 +2805,7 @@
     }
     if (!qs("#view-report-download").classList.contains("is-hidden")) {
       loadReports().catch((error) => message("error", error.message));
+      loadReadOnlyDeliveryPackage().catch((error) => message("error", error.message));
     }
     state.evidence = normalizeRecords(await apiFetch(API_EVIDENCE(state.selectedProjectId)), ["records", "items", "evidence"]);
     state.findings = normalizeRecords(await apiFetch(API_FINDINGS(state.selectedProjectId)), ["findings", "records", "items"]);
@@ -2643,6 +2853,7 @@
     }
     if (name === "report-download") {
       loadReports().catch((error) => message("error", error.message));
+      loadReadOnlyDeliveryPackage().catch((error) => message("error", error.message));
     }
   }
 
@@ -3167,6 +3378,228 @@
     }
   }
 
+  function normalizeReadOnlyDeliveryPackage(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    const source = payload.package ?? payload.read_only_package ?? payload;
+    const filesSource = normalizeRecords(source, [
+      "files",
+      "manifest",
+      "file_manifest",
+      "items",
+    ]);
+    const files = filesSource
+      .map((file) => {
+        if (!file || typeof file !== "object") return null;
+        return {
+          filename: String(file.filename ?? file.name ?? "—"),
+          size: Number(file.size ?? file.size_bytes ?? file.bytes ?? ""),
+          sha256: String(file.sha256 ?? file.hash ?? file.digest ?? "—"),
+          updatedAt: String(file.updated_at ?? file.modified_at ?? file.timestamp ?? ""),
+          signatureValid: typeof file.signature_valid === "boolean"
+            ? file.signature_valid
+            : null,
+        };
+      })
+      .filter(Boolean);
+    const signatureSource = source.signature
+      ?? source.integrity
+      ?? source.verification
+      ?? source.signature_status
+      ?? {};
+    const signature = signatureSource && typeof signatureSource === "object" ? signatureSource : {};
+    return {
+      files,
+      fileCount: Number(source.file_count ?? files.length),
+      hashChainValid: typeof source.hash_chain_valid === "boolean"
+        ? source.hash_chain_valid
+        : typeof signature.hash_chain_valid === "boolean"
+          ? signature.hash_chain_valid
+          : null,
+      signatureValid: typeof signature.valid === "boolean"
+        ? signature.valid
+        : typeof source.signature_valid === "boolean"
+          ? source.signature_valid
+          : null,
+      signatureAlgorithm: String(
+        signature.algorithm
+          ?? source.signature_algorithm
+          ?? signature.integrity?.algorithm
+          ?? "",
+      ),
+      signedAt: String(
+        signature.signed_at
+          ?? source.signed_at
+          ?? signature.exported_at
+          ?? "",
+      ),
+    };
+  }
+
+  function renderReadOnlyDeliveryPackage() {
+    const status = qs("#read-only-delivery-package-status");
+    const hashStatus = qs("#read-only-delivery-package-hash-status");
+    const signatureStatus = qs("#read-only-delivery-package-signature-status");
+    const signatureAlgorithm = qs("#read-only-delivery-package-signature-algorithm");
+    const signedAt = qs("#read-only-delivery-package-signed-at");
+    const fileCount = qs("#read-only-delivery-package-file-count");
+    const tbody = qs("#read-only-delivery-package-file-table-body");
+    if (
+      !status
+      || !hashStatus
+      || !signatureStatus
+      || !signatureAlgorithm
+      || !signedAt
+      || !fileCount
+      || !tbody
+    ) {
+      return;
+    }
+    const packageDocument = state.readOnlyDeliveryPackage;
+    if (state.readOnlyDeliveryPackageError) {
+      setPill(status, t("d.readOnlyDeliveryPackageUnavailable"), "danger");
+    } else if (!packageDocument) {
+      setPill(status, t("d.readOnlyDeliveryPackageEmpty"), "warning");
+    } else {
+      setPill(status, t("d.readOnlyDeliveryPackageReady"), "success");
+    }
+    const hashValid = packageDocument ? packageDocument.hashChainValid : null;
+    const signatureValid = packageDocument ? packageDocument.signatureValid : null;
+    setPill(
+      hashStatus,
+      triStateLabel(
+        hashValid,
+        "d.authorizationAuditHashChainValid",
+        "d.authorizationAuditHashChainInvalid",
+        "d.authorizationAuditHashChainUnknown",
+      ),
+      hashValid === true ? "success" : hashValid === false ? "danger" : "warning",
+    );
+    setPill(
+      signatureStatus,
+      triStateLabel(
+        signatureValid,
+        "d.authorizationAuditSignatureValid",
+        "d.authorizationAuditSignatureInvalid",
+        "d.authorizationAuditSignatureUnknown",
+      ),
+      signatureValid === true ? "success" : signatureValid === false ? "danger" : "warning",
+    );
+    text(signatureAlgorithm, packageDocument?.signatureAlgorithm || "—");
+    text(signedAt, formatAuthorizationTime(packageDocument?.signedAt || ""));
+    text(fileCount, Number.isFinite(packageDocument?.fileCount) ? packageDocument.fileCount : "—");
+    if (!state.selectedProjectId) {
+      emptyRow(tbody, 5, t("d.noProjectSelected"));
+      return;
+    }
+    if (!packageDocument || !packageDocument.files.length) {
+      emptyRow(tbody, 5, t("d.readOnlyDeliveryPackageNoFiles"));
+      return;
+    }
+    tbody.replaceChildren();
+    for (const file of packageDocument.files) {
+      const row = document.createElement("tr");
+      for (const value of [
+        file.filename,
+        Number.isFinite(file.size) ? formatBytes(file.size) : "—",
+        file.sha256,
+        formatAuthorizationTime(file.updatedAt),
+        triStateLabel(
+          file.signatureValid,
+          "d.authorizationAuditSignatureValid",
+          "d.authorizationAuditSignatureInvalid",
+          "d.authorizationAuditSignatureUnknown",
+        ),
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      tbody.append(row);
+    }
+  }
+
+  async function loadReadOnlyDeliveryPackage() {
+    if (!state.selectedProjectId) {
+      state.readOnlyDeliveryPackage = null;
+      state.readOnlyDeliveryPackageError = null;
+      renderReadOnlyDeliveryPackage();
+      return;
+    }
+    try {
+      state.readOnlyDeliveryPackage = normalizeReadOnlyDeliveryPackage(
+        await apiFetch(API_READ_ONLY_DELIVERY_PACKAGE(state.selectedProjectId)),
+      );
+      state.readOnlyDeliveryPackageError = null;
+    } catch (error) {
+      state.readOnlyDeliveryPackage = null;
+      state.readOnlyDeliveryPackageError = error.message;
+    }
+    renderReadOnlyDeliveryPackage();
+  }
+
+  function readOnlyDeliveryPackageDownloadFilename(response) {
+    const fallback = safeDownloadFilename(
+      `kali-claw-${String(state.selectedProjectId || "project")}-read-only-package.zip`,
+      "kali-claw-read-only-package.zip",
+    );
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    return safeDownloadFilename(match ? match[1] : "", fallback);
+  }
+
+  async function downloadReadOnlyDeliveryPackage() {
+    const button = qs("#export-read-only-delivery-package");
+    const status = qs("#read-only-delivery-package-status");
+    const result = qs("#read-only-delivery-package-result");
+    if (!state.selectedProjectId) {
+      setPill(status, t("d.readOnlyDeliveryPackageExportFailed"), "danger");
+      result.textContent = t("d.noProjectSelected");
+      result.className = "result-box scope-reject";
+      return;
+    }
+    let objectUrl = null;
+    try {
+      button.disabled = true;
+      setPill(status, t("d.readOnlyDeliveryPackageExporting"), "warning");
+      result.textContent = t("d.readOnlyDeliveryPackageExporting");
+      result.className = "result-box scope-pending";
+      const response = await fetch(API_READ_ONLY_DELIVERY_PACKAGE_DOWNLOAD(state.selectedProjectId), {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "application/octet-stream, application/json" },
+      });
+      if (!response.ok) {
+        const payload = await readJson(response);
+        throw new Error(backendError(extractError(payload, response)));
+      }
+      const blob = await response.blob();
+      objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = readOnlyDeliveryPackageDownloadFilename(response);
+      if (!link.download.toLowerCase().endsWith(".zip")) {
+        link.download = safeDownloadFilename(
+          `kali-claw-${String(state.selectedProjectId || "project")}-read-only-package.zip`,
+          link.download,
+        );
+      }
+      document.body.append(link);
+      link.click();
+      link.remove();
+      result.textContent = t("d.readOnlyDeliveryPackageExported", { filename: link.download });
+      result.className = "result-box scope-pass";
+      setPill(status, t("d.readOnlyDeliveryPackageExportedLabel"), "success");
+    } catch (error) {
+      result.textContent = `${t("d.readOnlyDeliveryPackageExportFailed")} · ${backendError(error.message)}`;
+      result.className = "result-box scope-reject";
+      setPill(status, t("d.readOnlyDeliveryPackageExportFailed"), "danger");
+      message("error", error.message);
+    } finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      button.disabled = false;
+    }
+  }
+
   async function generateReport() {
     const button = qs("#generate-report");
     const status = qs("#report-status");
@@ -3219,6 +3652,7 @@
     qs("#authorization-renewal-form").addEventListener("submit", submitAuthorizationRenewal);
     qs("#export-authorization-audit-json").addEventListener("click", () => downloadAuthorizationAuditExport("json"));
     qs("#export-authorization-audit-markdown").addEventListener("click", () => downloadAuthorizationAuditExport("markdown"));
+    qs("#export-authorization-audit-verification-guide").addEventListener("click", downloadAuthorizationAuditVerificationGuide);
     qs("#create-project-form").addEventListener("submit", submitProject);
     qs("#scope-check-form").addEventListener("submit", submitScopeCheck);
     qs("#asset-anchor-form").addEventListener("submit", submitAssetAnchor);
@@ -3232,6 +3666,10 @@
     qs("#agent-run-form").addEventListener("submit", submitAgentRun);
     qs("#generate-report").addEventListener("click", generateReport);
     qs("#download-report").addEventListener("click", downloadReport);
+    qs("#refresh-read-only-delivery-package").addEventListener("click", () => {
+      loadReadOnlyDeliveryPackage().catch((error) => message("error", error.message));
+    });
+    qs("#export-read-only-delivery-package").addEventListener("click", downloadReadOnlyDeliveryPackage);
     qs("#refresh-reports").addEventListener("click", () => {
       loadReports().catch((error) => message("error", error.message));
     });

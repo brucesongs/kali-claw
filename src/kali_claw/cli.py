@@ -13,6 +13,11 @@ from . import __version__
 from .agents import AGENT_ADAPTERS
 from .artifacts import ArtifactError, submit_artifact
 from .assets import ASSET_TYPES, AssetError, AssetGraph, render_mermaid, render_tree
+from .authorization_audit import verify_audit_export_file
+from .authorization_delivery import (
+    build_read_only_delivery,
+    verify_read_only_delivery,
+)
 from .authorization_profile import AuthorizationProfile, load_profile, save_profile
 from .evidence import EvidenceStore
 from .fake_model import DEFAULT_FAKE_MODEL_API_KEY, FakeModelServer
@@ -397,6 +402,63 @@ def build_parser() -> argparse.ArgumentParser:
     report_commands = report.add_subparsers(dest="report_command", required=True)
     report_generate = report_commands.add_parser("generate", help="Generate a draft report")
     report_generate.add_argument("--project", default=".", help="Project directory")
+
+    authorization_audit = commands.add_parser(
+        "authorization-audit", help="Verify authorization audit exports offline"
+    )
+    authorization_audit_commands = authorization_audit.add_subparsers(
+        dest="authorization_audit_command", required=True
+    )
+    authorization_audit_verify = authorization_audit_commands.add_parser(
+        "verify", help="Verify a signed authorization audit JSON or Markdown export"
+    )
+    authorization_audit_verify.add_argument(
+        "--key-file",
+        default=None,
+        help="Path to the 32-byte offline HMAC verification key",
+    )
+    authorization_audit_verify.add_argument(
+        "--project",
+        default=None,
+        help="Project directory containing the local signing key (if --key-file is omitted)",
+    )
+    authorization_audit_verify.add_argument(
+        "--export", required=True, help="Path to authorization-audit.json or .md"
+    )
+    authorization_audit_verify.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
+
+    delivery = commands.add_parser(
+        "delivery", help="Export and verify read-only authorization delivery packages"
+    )
+    delivery_commands = delivery.add_subparsers(dest="delivery_command", required=True)
+    delivery_export = delivery_commands.add_parser(
+        "export", help="Export a signed read-only delivery ZIP"
+    )
+    delivery_export.add_argument("--project", default=".", help="Project directory")
+    delivery_export.add_argument(
+        "--output", required=True, help="Path for the read-only delivery ZIP"
+    )
+    delivery_verify = delivery_commands.add_parser(
+        "verify", help="Verify a signed read-only delivery ZIP"
+    )
+    delivery_verify.add_argument(
+        "--key-file",
+        default=None,
+        help="Path to the 32-byte offline HMAC verification key",
+    )
+    delivery_verify.add_argument(
+        "--project",
+        default=None,
+        help="Project directory containing the local signing key (if --key-file is omitted)",
+    )
+    delivery_verify.add_argument(
+        "--package", required=True, help="Path to kali-claw-read-only-delivery.zip"
+    )
+    delivery_verify.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
 
     retest = commands.add_parser("retest", help="Manage remediation retests")
     retest_commands = retest.add_subparsers(dest="retest_command", required=True)
@@ -996,6 +1058,74 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 print(f"Artifact trail: {generated.artifact_trail}")
                 print(f"Remediation plan: {generated.remediation_plan}")
                 return 0
+
+        if args.top_command == "authorization-audit":
+            if args.authorization_audit_command == "verify":
+                try:
+                    if args.key_file:
+                        result = verify_audit_export_file(args.export, args.key_file)
+                    else:
+                        if not args.project:
+                            raise CLIError("provide --key-file or --project")
+                        export_path = Path(args.export).expanduser()
+                        key_path = (
+                            Path(args.project).expanduser()
+                            / "authorization"
+                            / "audit-export.key"
+                        )
+                        result = verify_audit_export_file(export_path, key_path)
+                except ValueError as exc:
+                    raise CLIError(str(exc)) from exc
+                if args.format == "json":
+                    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+                else:
+                    print(f"Valid: {'yes' if result.get('valid') else 'no'}")
+                    print(f"Hash chain: {'valid' if result.get('hash_chain_valid') else 'invalid'}")
+                    print(f"Signature: {'valid' if result.get('signature_valid') else 'invalid'}")
+                    if result.get("error"):
+                        print(f"Error: {result['error']}")
+                return 0 if result.get("valid") else 2
+
+        if args.top_command == "delivery":
+            if args.delivery_command == "export":
+                try:
+                    package, summary = build_read_only_delivery(args.project)
+                    output = Path(args.output).expanduser()
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    temporary = output.with_name(f".{output.name}.{secrets.token_hex(8)}.tmp")
+                    temporary.write_bytes(package)
+                    temporary.replace(output)
+                except ValueError as exc:
+                    raise CLIError(str(exc)) from exc
+                except OSError as exc:
+                    raise CLIError(f"read-only delivery package could not be written: {exc}") from exc
+                print(f"Exported read-only delivery: {output}")
+                print(f"Reports: {summary['report_count']}")
+                print(f"Audit events: {summary['audit_event_count']}")
+                print(f"Manifest SHA-256: {summary['manifest_sha256']}")
+                print(f"Audit export SHA-256: {summary['audit_export_sha256']}")
+                return 0
+
+            if args.delivery_command == "verify":
+                try:
+                    result = verify_read_only_delivery(
+                        args.package,
+                        project_path=args.project,
+                        key_path=args.key_file,
+                    )
+                except ValueError as exc:
+                    raise CLIError(str(exc)) from exc
+                if args.format == "json":
+                    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+                else:
+                    print(f"Valid: {'yes' if result.get('valid') else 'no'}")
+                    print(f"Manifest: {'valid' if result.get('manifest_valid') else 'invalid'}")
+                    print(f"Audit export: {'valid' if result.get('audit_export_valid') else 'invalid'}")
+                    print(f"Report hashes: {'valid' if result.get('report_hashes_valid') else 'invalid'}")
+                    print(f"Reports: {result.get('report_count') or 0}")
+                    if result.get("error"):
+                        print(f"Error: {result['error']}")
+                return 0 if result.get("valid") else 2
 
         if args.top_command == "retest":
             if args.retest_command == "run":

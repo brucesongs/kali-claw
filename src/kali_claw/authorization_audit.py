@@ -7,6 +7,7 @@ import hmac
 import json
 import re
 import secrets
+import base64
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
@@ -52,6 +53,11 @@ AUDIT_EXPORT_MANIFEST_FIELDS = (
     "verification_checklist",
     "records",
 )
+AUDIT_EXPORT_SIGNATURE_PREFIX = "hmac-sha256:"
+AUDIT_MARKDOWN_MARKER = "kali-claw-authorization-audit-export"
+AUDIT_MARKDOWN_PATTERN = re.compile(
+    rf"<!-- {AUDIT_MARKDOWN_MARKER}:([A-Za-z0-9+/=]+) -->"
+)
 
 
 def _utc_now() -> str:
@@ -85,6 +91,229 @@ def _export_payload(document: Mapping[str, Any]) -> dict[str, Any]:
 
 def _payload_sha256(document: Mapping[str, Any]) -> str:
     return f"sha256:{hashlib.sha256(_canonical_document(_export_payload(document))).hexdigest()}"
+
+
+def _plain_payload_sha256(document: Mapping[str, Any]) -> str:
+    return f"sha256:{hashlib.sha256(_canonical_document(document)).hexdigest()}"
+
+
+def _verify_signed_document_with_key(
+    document: Mapping[str, Any], key: bytes
+) -> dict[str, Any]:
+    """Verify payload SHA-256 and HMAC without exposing the signing key."""
+
+    if not isinstance(document, Mapping):
+        raise AuthorizationAuditError("signed document must be an object")
+    integrity_value = document.get("integrity")
+    if not isinstance(integrity_value, Mapping):
+        raise AuthorizationAuditError("signed document integrity is missing")
+    integrity = dict(integrity_value)
+    signature = str(integrity.pop("signature", ""))
+    if integrity.get("algorithm") != "hmac-sha256":
+        raise AuthorizationAuditError("signed document algorithm is unsupported")
+    if not signature.startswith(AUDIT_EXPORT_SIGNATURE_PREFIX):
+        raise AuthorizationAuditError("signed document signature is malformed")
+    payload = _export_payload(document)
+    expected_payload_hash = _plain_payload_sha256(payload)
+    if not hmac.compare_digest(
+        str(integrity.get("payload_sha256", "")), expected_payload_hash
+    ):
+        raise AuthorizationAuditError("signed document payload hash mismatch")
+    signature_input = dict(payload)
+    signature_input["integrity"] = integrity
+    expected_signature = (
+        AUDIT_EXPORT_SIGNATURE_PREFIX
+        + hmac.new(key, _canonical_document(signature_input), hashlib.sha256).hexdigest()
+    )
+    if not hmac.compare_digest(signature, expected_signature):
+        raise AuthorizationAuditError("signed document signature mismatch")
+    return integrity
+
+
+def _validate_audit_export_document(document: Mapping[str, Any]) -> None:
+    expected_fields = set(AUDIT_EXPORT_MANIFEST_FIELDS) | {"integrity"}
+    if set(document) != expected_fields:
+        raise AuthorizationAuditError("audit export has invalid fields")
+    records = document.get("records")
+    if not isinstance(records, list):
+        raise AuthorizationAuditError("audit export records must be an array")
+    previous_hash: str | None = None
+    for index, record in enumerate(records):
+        _validate_record(record, index, previous_hash)
+        previous_hash = record["event_hash"]
+    if document.get("schema_version") != AUDIT_SCHEMA_VERSION:
+        raise AuthorizationAuditError("audit export schema_version is unsupported")
+    if document.get("hash_chain_valid") is not True:
+        raise AuthorizationAuditError("audit export hash_chain_valid is not true")
+    if document.get("event_count") != len(records):
+        raise AuthorizationAuditError("audit export event_count mismatch")
+    latest_event_id = records[-1]["event_id"] if records else None
+    if document.get("latest_event_id") != latest_event_id:
+        raise AuthorizationAuditError("audit export latest_event_id mismatch")
+    signature = document.get("signature")
+    if not isinstance(signature, Mapping) or (
+        signature.get("algorithm") != "hmac-sha256"
+        or signature.get("valid") is not True
+        or signature.get("signed_at") != document.get("exported_at")
+    ):
+        raise AuthorizationAuditError("audit export signature block is invalid")
+    if document.get("signature_valid") is not True:
+        raise AuthorizationAuditError("audit export signature_valid is not true")
+
+
+def verify_audit_export_with_key(
+    document: Mapping[str, Any], key: bytes
+) -> dict[str, Any]:
+    """Verify an audit export's HMAC, payload hash, and full hash chain."""
+
+    signature_valid = False
+    payload_sha256: str | None = None
+    error: str | None = None
+    try:
+        integrity = _verify_signed_document_with_key(document, key)
+        signature_valid = True
+        payload_sha256 = str(integrity.get("payload_sha256"))
+        _validate_audit_export_document(document)
+    except AuthorizationAuditError as exc:
+        error = str(exc)
+    valid = signature_valid and error is None
+    return {
+        "valid": valid,
+        "signature_valid": signature_valid,
+        "hash_chain_valid": valid,
+        "algorithm": "hmac-sha256",
+        "payload_sha256": payload_sha256,
+        "error": error,
+    }
+
+
+def verify_delivery_manifest_with_key(
+    document: Mapping[str, Any], key: bytes
+) -> dict[str, Any]:
+    """Verify a signed read-only delivery manifest with an offline key."""
+
+    try:
+        integrity = _verify_signed_document_with_key(document, key)
+    except AuthorizationAuditError as exc:
+        return {
+            "valid": False,
+            "signature_valid": False,
+            "hash_chain_valid": False,
+            "error": str(exc),
+        }
+    return {
+        "valid": True,
+        "signature_valid": True,
+        "hash_chain_valid": True,
+        "algorithm": "hmac-sha256",
+        "payload_sha256": integrity.get("payload_sha256"),
+        "error": None,
+    }
+
+
+def load_audit_verification_key(key_path: str | Path) -> bytes:
+    """Load a 32-byte HMAC verification key for fully offline verification."""
+
+    path = Path(key_path).expanduser()
+    try:
+        key = path.read_bytes()
+    except OSError as exc:
+        raise AuthorizationAuditError(
+            "authorization audit verification key is not readable"
+        ) from exc
+    if len(key) != AUDIT_EXPORT_KEY_BYTES:
+        raise AuthorizationAuditError(
+            "authorization audit verification key has an invalid length"
+        )
+    return key
+
+
+def _load_audit_export_document(path: Path) -> dict[str, Any]:
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise AuthorizationAuditError("audit export file is not readable") from exc
+    if content.lstrip().startswith("{"):
+        try:
+            document = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise AuthorizationAuditError("audit export JSON is malformed") from exc
+    else:
+        document = _parse_audit_markdown(content)
+    if not isinstance(document, dict):
+        raise AuthorizationAuditError("audit export must be an object")
+    return document
+
+
+def verify_audit_export_file(
+    export_path: str | Path, key_path: str | Path
+) -> dict[str, Any]:
+    """Verify JSON or machine-verifiable Markdown fully offline."""
+
+    document = _load_audit_export_document(Path(export_path).expanduser())
+    key = load_audit_verification_key(key_path)
+    return verify_audit_export_with_key(document, key)
+
+
+def render_audit_export_markdown(document: Mapping[str, Any]) -> str:
+    """Render audit metadata plus an embedded, verifiable JSON envelope."""
+
+    encoded = base64.b64encode(_canonical_document(document)).decode("ascii")
+    records = document.get("records", [])
+    if not isinstance(records, list):
+        records = []
+    integrity = document.get("integrity", {})
+    payload_sha256 = (
+        integrity.get("payload_sha256", "—") if isinstance(integrity, Mapping) else "—"
+    )
+    lines = [
+        "# Authorization audit export",
+        "",
+        f"Event count: {document.get('event_count', len(records))}",
+        f"Latest event: {document.get('latest_event_id', '—')}",
+        f"Exported at: {document.get('exported_at', '—')}",
+        f"Hash chain valid: {document.get('hash_chain_valid', False)}",
+        f"Signature valid: {document.get('signature_valid', False)}",
+        f"Payload SHA-256: {payload_sha256}",
+        "",
+        "## Records",
+    ]
+    for record in records:
+        if isinstance(record, Mapping):
+            lines.append(
+                f"- {record.get('event_id', '—')}: {record.get('event', '—')} "
+                f"at {record.get('observed_at', '—')}"
+            )
+    lines.extend(
+        [
+            "",
+            "## Machine-verifiable envelope",
+            "",
+            f"<!-- {AUDIT_MARKDOWN_MARKER}:{encoded} -->",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _parse_audit_markdown(content: str) -> dict[str, Any]:
+    match = AUDIT_MARKDOWN_PATTERN.search(content)
+    if match is None:
+        raise AuthorizationAuditError("audit Markdown envelope is missing")
+    try:
+        decoded = base64.b64decode(match.group(1), validate=True)
+        document = json.loads(decoded.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise AuthorizationAuditError("audit Markdown envelope is malformed") from exc
+    if not isinstance(document, dict):
+        raise AuthorizationAuditError("audit Markdown envelope is not an object")
+    return document
+
+
+def parse_authorization_audit_markdown(content: str) -> dict[str, Any]:
+    """Public parser for API-submitted Markdown audit exports."""
+
+    return _parse_audit_markdown(content)
 
 
 def _validate_record(record: Any, index: int, previous_hash: str | None) -> None:
@@ -213,6 +442,18 @@ class AuthorizationAuditStore:
                 "authorization audit export key could not be created"
             ) from exc
 
+    def approval_key_metadata(self) -> dict[str, Any]:
+        """Return non-secret metadata for the project-local approval key."""
+
+        key = self._export_key()
+        digest = hashlib.sha256(key).hexdigest()
+        return {
+            "key_id": f"AK-{digest[:16]}",
+            "fingerprint": f"sha256:{digest}",
+            "algorithm": "hmac-sha256",
+            "valid": True,
+        }
+
     def read(self) -> list[dict[str, Any]]:
         if not self.path.is_file():
             return []
@@ -298,12 +539,20 @@ class AuthorizationAuditStore:
             "records": records,
         }
         integrity: dict[str, Any] = {
-            "algorithm": "hmac-sha256",
-            "payload_sha256": _payload_sha256(payload),
             "manifest": {
                 "payload_fields": list(AUDIT_EXPORT_MANIFEST_FIELDS),
                 "record_fields": sorted(records[0]) if records else [],
-            },
+            }
+        }
+        return self._sign_payload(payload, integrity)
+
+    def _sign_payload(
+        self, payload: Mapping[str, Any], extra_integrity: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        integrity: dict[str, Any] = {
+            "algorithm": "hmac-sha256",
+            "payload_sha256": _plain_payload_sha256(payload),
+            **dict(extra_integrity),
         }
         signature_input = dict(payload)
         signature_input["integrity"] = integrity
@@ -315,39 +564,23 @@ class AuthorizationAuditStore:
         document["integrity"]["signature"] = f"hmac-sha256:{signature}"
         return document
 
-    def verify_export(self, document: Mapping[str, Any]) -> dict[str, Any]:
-        """Verify a signed audit export without returning the signing key."""
+    def sign_delivery_manifest(
+        self, manifest: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Sign a read-only delivery manifest with the project-local key."""
+
+        return self._sign_payload(manifest, {})
+
+    def _verify_payload(self, document: Mapping[str, Any]) -> dict[str, Any]:
+        return _verify_signed_document_with_key(document, self._export_key())
+
+    def verify_delivery_manifest(
+        self, document: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Verify a signed read-only delivery manifest without exposing the key."""
 
         try:
-            if not isinstance(document, Mapping):
-                raise AuthorizationAuditError("audit export must be an object")
-            integrity_value = document.get("integrity")
-            if not isinstance(integrity_value, Mapping):
-                raise AuthorizationAuditError("audit export integrity is missing")
-            integrity = dict(integrity_value)
-            signature = str(integrity.pop("signature", ""))
-            if integrity.get("algorithm") != "hmac-sha256":
-                raise AuthorizationAuditError("audit export algorithm is unsupported")
-            if not signature.startswith("hmac-sha256:"):
-                raise AuthorizationAuditError("audit export signature is malformed")
-            payload = _export_payload(document)
-            expected_payload_hash = _payload_sha256(payload)
-            if not hmac.compare_digest(
-                str(integrity.get("payload_sha256", "")), expected_payload_hash
-            ):
-                raise AuthorizationAuditError("audit export payload hash mismatch")
-            signature_input = dict(payload)
-            signature_input["integrity"] = integrity
-            expected_signature = (
-                "hmac-sha256:"
-                + hmac.new(
-                    self._export_key(),
-                    _canonical_document(signature_input),
-                    hashlib.sha256,
-                ).hexdigest()
-            )
-            if not hmac.compare_digest(signature, expected_signature):
-                raise AuthorizationAuditError("audit export signature mismatch")
+            integrity = self._verify_payload(document)
         except AuthorizationAuditError as exc:
             return {
                 "valid": False,
@@ -363,6 +596,11 @@ class AuthorizationAuditStore:
             "payload_sha256": integrity["payload_sha256"],
             "error": None,
         }
+
+    def verify_export(self, document: Mapping[str, Any]) -> dict[str, Any]:
+        """Verify an audit export with this project's local signing key."""
+
+        return verify_audit_export_with_key(document, self._export_key())
 
     def append(
         self,

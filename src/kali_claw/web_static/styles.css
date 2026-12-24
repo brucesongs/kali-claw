@@ -405,6 +405,24 @@ button:focus-visible {
   margin: 0 0 10px;
 }
 
+.authorization-approval-identity {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  background: rgba(18, 26, 43, 0.28);
+}
+
+.authorization-approval-identity h4 {
+  margin: 0;
+}
+
+.authorization-approval-identity-grid {
+  padding: 0;
+}
+
 .authorization-renewal-approval-form {
   margin-bottom: 12px;
   border: 1px solid var(--border);
@@ -450,6 +468,20 @@ button:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+.read-only-delivery-package {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.read-only-delivery-package-summary {
+  padding: 0;
+}
+
+.read-only-delivery-package .panel-toolbar {
+  align-items: center;
 }
 
 .panel-secondary-title {

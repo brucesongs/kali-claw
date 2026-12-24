@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed acceptance checks for kali-claw v0.5.11-alpha.
+"""Fail-closed acceptance checks for kali-claw v0.5.12-alpha.
 
 The checks cover the three product closures in this release: pending renewal
 approval, signed authorization audit export, and read-only report delivery when
@@ -30,8 +30,8 @@ from kali_claw.web import WebServer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-EXPECTED_PACKAGE_VERSION = "0.5.11a1"
-EXPECTED_DISPLAY_VERSION = "v0.5.11-alpha"
+EXPECTED_PACKAGE_VERSION = "0.5.12a1"
+EXPECTED_DISPLAY_VERSION = "v0.5.12-alpha"
 HOST = "127.0.0.1"
 
 
@@ -705,7 +705,7 @@ def main() -> int:
         )
     print(f"Checks: {passed}/{total} passed")
     print(
-        "Web v0.5.11-alpha renewal approval, signed audit, and read-only acceptance: "
+        "Web v0.5.12-alpha renewal approval, signed audit, and read-only acceptance: "
         + ("PASS" if passed == total else "FAIL")
     )
     return 0 if passed == total else 1

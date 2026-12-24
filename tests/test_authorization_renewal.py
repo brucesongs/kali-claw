@@ -1,5 +1,6 @@
 import contextlib
 import copy
+import getpass
 import hashlib
 import io
 import tempfile
@@ -107,7 +108,7 @@ class AuthorizationRenewalTests(unittest.TestCase):
         approval = approve_authorization_renewal(
             project_path=project,
             request_id=request.request_id,
-            approved_by="Security duty manager",
+            approved_by=getpass.getuser(),
             approval_note="Approved after human review",
         )
 
@@ -134,7 +135,9 @@ class AuthorizationRenewalTests(unittest.TestCase):
 
         requests = AuthorizationRenewalRequestStore(project).requests()
         self.assertEqual(requests[0]["status"], "approved")
-        self.assertEqual(requests[0]["approved_by"], "Security duty manager")
+        self.assertEqual(requests[0]["approved_by"], getpass.getuser())
+        self.assertEqual(requests[0]["approved_by_type"], "system-user")
+        self.assertIsInstance(requests[0]["approved_by_uid"], int)
 
         records = AuthorizationAuditStore(project).read()
         events = [record["event"] for record in records]
@@ -156,7 +159,7 @@ class AuthorizationRenewalTests(unittest.TestCase):
                 approval = approve_authorization_renewal(
                     project_path=project,
                     request_id=request.request_id,
-                    approved_by="Security duty manager",
+                    approved_by=getpass.getuser(),
                 )
                 self.assertEqual(approval.renewal.mode, mode)
                 self.assertEqual(load_project(project)["authorization"]["mode"], mode)
@@ -187,13 +190,13 @@ class AuthorizationRenewalTests(unittest.TestCase):
         approve_authorization_renewal(
             project_path=project,
             request_id=request.request_id,
-            approved_by="Security duty manager",
+            approved_by=getpass.getuser(),
         )
         with self.assertRaises(AuthorizationRenewalError):
             approve_authorization_renewal(
                 project_path=project,
                 request_id=request.request_id,
-                approved_by="Security duty manager",
+            approved_by=getpass.getuser(),
             )
 
     def test_tampered_pending_payload_fails_closed(self):
@@ -218,7 +221,7 @@ class AuthorizationRenewalTests(unittest.TestCase):
             approve_authorization_renewal(
                 project_path=project,
                 request_id=request.request_id,
-                approved_by="Security duty manager",
+                approved_by=getpass.getuser(),
             )
         after = load_project(project)
         self.assertEqual(

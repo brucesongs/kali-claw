@@ -1,5 +1,60 @@
 # Changelog
 
+# v0.5.12-alpha (2026-12-24) — 审批身份绑定、离线验签与只读交付 🔐
+
+## 新增
+
+- 新增 `GET /api/projects/{project_id}/authorization/approval-identity`，返回当前有效系统用户、UID、身份类型和项目内 HMAC key 的非敏感元数据。
+- 续期请求、批准和拒绝事件记录 requester / approver / rejector 的 `system-user` 身份类型和 UID。
+- 错误的审批人名称会被拒绝，且不会改变当前授权。
+- 新增 `kali-claw authorization-audit verify` CLI，支持 JSON 与机器可验证 Markdown 离线验签。
+- 新增 `GET /api/projects/{project_id}/authorization/audit/export?format=markdown`。
+- 新增 `POST /api/projects/{project_id}/authorization/audit/verify`，支持提交 JSON 或 Markdown 验签。
+- 新增 `kali-claw delivery export` 与 `kali-claw delivery verify` CLI。
+- 新增 `GET /api/projects/{project_id}/reports/read-only-package` 与 `/download`。
+- 只读交付包包含签名 manifest、授权审计导出、隐私安全 evidence index 和已生成报告。
+- Web Project Overview 新增审批身份绑定面板和审批入口禁用逻辑。
+- Web Report Download 新增只读交付包状态、签名状态、文件数量和文件清单。
+
+## 安全边界
+
+- 审批身份由后端根据当前进程的有效账户和 UID 派生，前端不自行判断身份。
+- 身份 API 只返回 key ID、指纹和算法，不返回 HMAC key 字节。
+- 离线验签校验 payload SHA-256、HMAC-SHA256 签名、完整哈希链、事件数量和最新事件 ID。
+- 只读交付包 manifest 签名覆盖报告哈希、证据索引哈希、审计导出哈希和只读边界。
+- 交付包校验会拒绝意外成员、报告哈希不匹配、证据索引不匹配、manifest 签名不匹配或审计签名不匹配。
+- 交付包不包含 HMAC key、原始工具输出、授权原文、目标凭据或本地绝对路径。
+- 授权记录缺失、非法、时间窗非法或 hash 不匹配时，不允许导出交付包。
+- 前端继续不使用 `localStorage`、`sessionStorage`、`document.cookie` 或浏览器时间判断授权状态。
+
+## 验收
+
+- 新增 `scripts/verify_web_v0512.py`：33/33。
+- 新增 `tests/test_web_v0512_backend.py`、`tests/test_web_v0512_frontend.py`、`tests/test_web_v0512_validation.py`。
+- 覆盖身份绑定、错误身份拒绝、离线 JSON/Markdown 验签、CLI 验签、交付包导出、交付包离线校验、篡改拒绝、隐私边界、中英文、本地静态资源和无浏览器存储。
+
+## 验证结果
+
+- 全量单元测试：`Ran 430 tests / OK`。
+- `ruff check src tests scripts`：通过。
+- `node --check app.js`、`node --check i18n.js`：通过。
+- Web UI：24/24。
+- 双语：36/36。
+- v0.5.5：48/48。
+- v0.5.6：39/39。
+- v0.5.7：12/12。
+- v0.5.8：15/15。
+- v0.5.9：20/20。
+- v0.5.10：28/28。
+- v0.5.11：31/31。
+- v0.5.12：33/33。
+
+## 文档
+
+- 新增 `docs/QUICKSTART-v0.5.12-alpha.md`。
+- 新增 `docs/USER-GUIDE-v0.5.12-alpha.md`。
+- 新增 `docs/releases/RELEASE-v0.5.12-alpha.md`。
+
 # v0.5.11-alpha (2026-12-23) — 续期审批、签名审计与报告只读 🔐
 
 ## 新增

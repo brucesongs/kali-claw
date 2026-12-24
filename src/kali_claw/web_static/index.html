@@ -221,6 +221,22 @@
 </div>
 <p class="result-box scope-pending" id="authorization-renewal-result"></p>
 </section>
+<section aria-labelledby="authorization-approval-identity-title" class="authorization-approval-identity">
+<h4 data-i18n="s.approval-identity-binding" id="authorization-approval-identity-title"></h4>
+<dl class="definition-grid authorization-approval-identity-grid">
+<dt data-i18n="s.approval-identity"></dt>
+<dd id="authorization-approval-identity-name"></dd>
+<dt data-i18n="s.approval-key-id"></dt>
+<dd id="authorization-approval-key-id"></dd>
+<dt data-i18n="s.approval-key-fingerprint"></dt>
+<dd id="authorization-approval-key-fingerprint"></dd>
+<dt data-i18n="s.approval-key-algorithm"></dt>
+<dd id="authorization-approval-key-algorithm"></dd>
+<dt data-i18n="s.approval-identity-status"></dt>
+<dd><span class="status-pill" id="authorization-approval-identity-status"></span></dd>
+</dl>
+<p class="muted" data-i18n="s.approval-identity-note"></p>
+</section>
 </section>
 <div class="empty-state" data-i18n="s.select-a-project-from-dashboard" id="overview-content"></div>
 <section aria-labelledby="authorization-audit-title" class="panel">
@@ -260,6 +276,7 @@
 <div class="authorization-audit-actions">
 <button class="secondary-button" data-i18n="s.export-authorization-audit-json" id="export-authorization-audit-json" type="button"></button>
 <button class="secondary-button" data-i18n="s.export-authorization-audit-markdown" id="export-authorization-audit-markdown" type="button"></button>
+<button class="secondary-button" data-i18n="s.export-authorization-audit-verification-guide" id="export-authorization-audit-verification-guide" type="button"></button>
 </div>
 <p class="result-box scope-pending" id="authorization-audit-export-result"></p>
 </section>
@@ -711,6 +728,40 @@
 </table>
 </div>
 <div aria-live="polite" class="result-box" data-i18n="s.no-download-result" data-i18n-once="true" id="report-download-result"></div>
+</section>
+<section aria-labelledby="read-only-delivery-package-title" class="panel read-only-delivery-package">
+<h3 data-i18n="s.read-only-delivery-package" id="read-only-delivery-package-title"></h3>
+<p data-i18n="s.read-only-delivery-package-note"></p>
+<div class="panel-toolbar">
+<button class="secondary-button" data-i18n="s.refresh-read-only-delivery-package" id="refresh-read-only-delivery-package" type="button"></button>
+<button class="primary-button" data-i18n="s.export-read-only-delivery-package" id="export-read-only-delivery-package" type="button"></button>
+<span class="status-pill" data-i18n="s.not-started" id="read-only-delivery-package-status"></span>
+</div>
+<dl class="definition-grid read-only-delivery-package-summary">
+<dt data-i18n="s.package-file-count"></dt>
+<dd id="read-only-delivery-package-file-count"></dd>
+<dt data-i18n="s.package-hash"></dt>
+<dd><span class="status-pill" id="read-only-delivery-package-hash-status"></span></dd>
+<dt data-i18n="s.package-signature"></dt>
+<dd><span class="status-pill" id="read-only-delivery-package-signature-status"></span></dd>
+<dt data-i18n="s.signature-algorithm"></dt>
+<dd id="read-only-delivery-package-signature-algorithm"></dd>
+<dt data-i18n="s.signed-at"></dt>
+<dd id="read-only-delivery-package-signed-at"></dd>
+</dl>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th data-i18n="s.filename"></th>
+<th data-i18n="s.size"></th>
+<th data-i18n="s.sha-256"></th>
+<th data-i18n="s.updated-at"></th>
+<th data-i18n="s.package-signature"></th>
+</tr></thead>
+<tbody id="read-only-delivery-package-file-table-body"><tr><td class="empty-cell" colspan="5" data-i18n="s.no-read-only-delivery-package-files"></td></tr></tbody>
+</table>
+</div>
+<p aria-live="polite" class="result-box" data-i18n="s.no-read-only-delivery-package-result" data-i18n-once="true" id="read-only-delivery-package-result"></p>
 </section>
 </section>
 <section aria-labelledby="agent-run-title" class="app-view is-hidden" id="view-agent-run">

@@ -20,8 +20,8 @@ class WebV0511ValidationTests(unittest.TestCase):
         cls.spec.loader.exec_module(cls.module)
 
     def test_version_constants_are_v0511(self):
-        self.assertEqual(self.module.EXPECTED_PACKAGE_VERSION, "0.5.11a1")
-        self.assertEqual(self.module.EXPECTED_DISPLAY_VERSION, "v0.5.11-alpha")
+        self.assertEqual(self.module.EXPECTED_PACKAGE_VERSION, "0.5.12a1")
+        self.assertEqual(self.module.EXPECTED_DISPLAY_VERSION, "v0.5.12-alpha")
 
     def test_script_is_loopback_only_and_does_not_sleep(self):
         source = SCRIPT.read_text(encoding="utf-8")
@@ -35,7 +35,7 @@ class WebV0511ValidationTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("return 0 if passed == total else 1", source)
         self.assertIn(
-            "Web v0.5.11-alpha renewal approval, signed audit, and read-only acceptance: ", source
+            "Web v0.5.12-alpha renewal approval, signed audit, and read-only acceptance: ", source
         )
 
     def test_script_uses_standard_library_and_project_web_server(self):

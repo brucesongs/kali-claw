@@ -87,7 +87,7 @@ class WebV0510BackendTests(unittest.TestCase):
     def test_health_reports_v0511(self):
         response = self.request("GET", "/api/health")
         self.assertEqual(response.status, 200)
-        self.assertEqual(response.json()["version"], "v0.5.11-alpha")
+        self.assertEqual(response.json()["version"], "v0.5.12-alpha")
 
     def test_authorization_renewal_requires_session_and_csrf(self):
         self.create_session()
@@ -155,7 +155,6 @@ class WebV0510BackendTests(unittest.TestCase):
             f"/api/projects/{project_id}/authorization/renew/approve",
             {
                 "request_id": document["renewal_request"]["request_id"],
-                "approved_by": "Security duty manager",
                 "approval_note": "Approved after human review",
             },
             headers=self.session_headers,
