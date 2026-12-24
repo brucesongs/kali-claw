@@ -31,7 +31,7 @@ Delivery artifact:
 
 ```text
 kali_claw-0.5.12a1-py3-none-any.whl
-SHA-256: c74b262603477656591e5fc6ef3c40c11a990ca665ea3592e1d85a1fa6a9e6fe
+SHA-256: 6d74efd602e451f77ece561db865bb4725da03ad85b9c69ac7bceae9fc866cab
 ```
 
 ## 0.0. v0.5.11-alpha target and status
