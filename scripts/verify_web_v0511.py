@@ -10,6 +10,7 @@ library HTTP client, and does not contact a model or an external target.
 from __future__ import annotations
 
 import json
+import getpass
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -382,7 +383,7 @@ def _renewal_approval_checks(
         "POST",
         {
             "request_id": renewal_request.get("request_id"),
-            "rejected_by": "Acceptance reviewer",
+            "rejected_by": getpass.getuser(),
             "rejection_reason": "Rejected by acceptance review",
         },
     )
@@ -425,7 +426,7 @@ def _renewal_approval_checks(
         "POST",
         {
             "request_id": second_request_record.get("request_id"),
-            "approved_by": "Acceptance duty manager",
+            "approved_by": getpass.getuser(),
             "approval_note": "Approved after human review",
         },
     )
@@ -602,7 +603,7 @@ def _report_readonly_checks(session: HttpSession, root: Path) -> list[CheckResul
     approve_authorization_renewal(
         project_path=path,
         request_id=expired_request.request_id,
-        approved_by="Acceptance duty manager",
+        approved_by=getpass.getuser(),
         approval_note="Approve the expired window for read-only validation",
     )
     expired_status = _status(session, str(project_id))

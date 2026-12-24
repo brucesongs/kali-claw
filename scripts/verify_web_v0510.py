@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import getpass
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -346,7 +347,7 @@ def _api_checks(session: HttpSession, root: Path) -> list[CheckResult]:
         "POST",
         {
             "request_id": request_id,
-            "approved_by": "Acceptance reviewer",
+            "approved_by": getpass.getuser(),
             "approval_note": "Approved by acceptance review",
         },
     )
