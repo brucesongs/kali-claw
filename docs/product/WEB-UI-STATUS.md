@@ -15,7 +15,7 @@ v0.5.12-alpha hardens authorization decision and delivery trust:
 
 The current branch integrates these changes and passes:
 
-- full unit tests: `Ran 430 tests / OK`
+- full unit tests: `Ran 431 tests / OK`
 - existing Web UI acceptance: 24/24
 - bilingual acceptance: 36/36
 - existing v0.5.5 baseline acceptance: 48/48

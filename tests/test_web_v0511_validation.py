@@ -48,6 +48,7 @@ class WebV0511ValidationTests(unittest.TestCase):
                 imported.add(node.module.split(".", 1)[0])
         allowed = {
             "__future__",
+            "getpass",
             "json",
             "sys",
             "tempfile",

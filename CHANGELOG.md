@@ -35,7 +35,7 @@
 
 ## 验证结果
 
-- 全量单元测试：`Ran 430 tests / OK`。
+- 全量单元测试：`Ran 431 tests / OK`。
 - `ruff check src tests scripts`：通过。
 - `node --check app.js`、`node --check i18n.js`：通过。
 - Web UI：24/24。

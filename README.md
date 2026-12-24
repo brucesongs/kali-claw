@@ -33,7 +33,7 @@ v0.5.12-alpha hardens authorization decision and delivery trust:
 - **Read-only delivery package** — export reports, a privacy-safe evidence index, and the signed audit chain as one verifiable ZIP; raw outputs and the signing key are excluded.
 - **Bilingual delivery UI** — identity, verification guide, and package controls have Chinese/English parity without browser storage.
 
-Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 430/430 and the v0.5.12 acceptance harness passes 33/33.
+Current status: backend, frontend, acceptance, documentation, and version complete and integrated; the full unit-test suite passes 431/431 and the v0.5.12 acceptance harness passes 33/33.
 
 See [QUICKSTART-v0.5.12-alpha.md](docs/QUICKSTART-v0.5.12-alpha.md), [USER-GUIDE-v0.5.12-alpha.md](docs/USER-GUIDE-v0.5.12-alpha.md), and [WEB-UI-STATUS.md](docs/product/WEB-UI-STATUS.md).
 
