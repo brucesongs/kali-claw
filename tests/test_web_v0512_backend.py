@@ -1,6 +1,7 @@
 import contextlib
 import copy
 import getpass
+import hashlib
 import io
 import json
 import tempfile
@@ -24,6 +25,8 @@ from kali_claw.authorization_delivery import (
 )
 from kali_claw.authorization_renewal import (
     AuthorizationRenewalError,
+    AuthorizationRenewalRequestStore,
+    _request_event_hash,
     approve_authorization_renewal,
     request_authorization_renewal,
 )
@@ -125,6 +128,42 @@ class WebV0512BackendTests(unittest.TestCase):
         self.assertEqual(approval.approved_by, getpass.getuser())
         self.assertEqual(approval.approved_by_type, "system-user")
         self.assertGreaterEqual(approval.approved_by_uid, 0)
+
+    def test_legacy_schema_v1_renewal_log_remains_readable(self):
+        project = self._project("Legacy Renewal Log")
+        payload = b"legacy renewal authorization\n"
+        request_dir = project / "authorization" / "renewal-requests"
+        request_dir.mkdir(parents=True, exist_ok=True)
+        (request_dir / "AR-0001.txt").write_bytes(payload)
+        record = {
+            "schema_version": 1,
+            "event_id": "AR-0001",
+            "event": "requested",
+            "request_id": "AR-0001",
+            "observed_at": "2026-01-01T00:00:00Z",
+            "start_time": active_authorization_window()[0],
+            "end_time": active_authorization_window()[1],
+            "emergency_contact": "Duty desk",
+            "authorization_mode": "external",
+            "authorization_sha256": f"sha256:{hashlib.sha256(payload).hexdigest()}",
+            "previous_hash": None,
+        }
+        record["event_hash"] = _request_event_hash(record)
+        log_path = project / "authorization" / "renewal-requests.jsonl"
+        log_path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+
+        requests = AuthorizationRenewalRequestStore(project).requests()
+        self.assertEqual(requests[0]["status"], "pending")
+        approval = approve_authorization_renewal(
+            project_path=project,
+            request_id="AR-0001",
+            approved_by=getpass.getuser(),
+        )
+        self.assertEqual(approval.status, "approved")
+        records = AuthorizationRenewalRequestStore(project).read()
+        self.assertEqual(records[0]["schema_version"], 1)
+        self.assertEqual(records[1]["schema_version"], 2)
+        self.assertEqual(records[1]["approved_by_type"], "system-user")
 
     def test_offline_audit_verification_supports_json_and_markdown(self):
         project = self._project("Offline Audit")
