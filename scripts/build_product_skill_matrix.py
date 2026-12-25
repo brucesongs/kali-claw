@@ -131,6 +131,7 @@ EXACT_SKILL_STAGES = {
 DOMAIN_STAGE_RULES = {
     "agent-meta": ["workflow-support"],
     "ai-security": ["vuln-analysis", "vuln-verification", "exploitation"],
+    "agent-security": ["asset-mapping", "vuln-analysis", "vuln-verification", "evidence-reporting"],
     "assessment-workflow": ["asset-mapping", "vuln-analysis", "vuln-verification", "evidence-reporting"],
     "cloud-container": ["asset-mapping", "vuln-analysis", "vuln-verification", "exploitation"],
     "crypto-attack": ["vuln-analysis", "vuln-verification", "exploitation"],

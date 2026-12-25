@@ -1,11 +1,11 @@
 # kali-claw SKILL-Phase 矩阵
 
-> 生成日期：2026-12-15 | SKILL 总数：140 | 国际框架：PTES | 国内框架：等级保护测评
+> 生成日期：2026-12-25 | SKILL 总数：144 | 国际框架：PTES | 国内框架：等级保护测评
 > 数据源：`docs/SKILL_INDEX.json`。本文件由 `scripts/build_product_skill_matrix.py` 生成，请勿手工编辑。
 
 ## 1. 结论
 
-- **140/140** 个 SKILL 已完成产品阶段归属，没有孤立 SKILL。
+- **144/144** 个 SKILL 已完成产品阶段归属，没有孤立 SKILL。
 - PTES **7/7** 个阶段均有技能支撑。
 - 等级保护测评 **5/5** 个流程阶段均有技能支撑。
 - CyberGym / PoC 复现能力归属 `vuln-verification`，是全流程中的一个模块。
@@ -17,39 +17,39 @@
 
 | 阶段 | SKILL 数 |
 |---|---:|
-| 资产测绘 | 82 |
-| 证据与报告 | 23 |
-| 利用验证 | 95 |
+| 资产测绘 | 84 |
+| 证据与报告 | 25 |
+| 利用验证 | 97 |
 | 后渗透与影响验证 | 38 |
 | 项目与授权 | 6 |
 | 信息收集 | 31 |
-| 整改与复测 | 7 |
+| 整改与复测 | 8 |
 | 威胁建模 | 8 |
-| 漏洞分析 | 87 |
-| 漏洞验证 | 77 |
+| 漏洞分析 | 90 |
+| 漏洞验证 | 80 |
 | 流程支撑 | 9 |
 
 ### PTES 阶段
 
 | 阶段 | SKILL 数 |
 |---|---:|
-| Exploitation | 104 |
-| Intelligence Gathering | 97 |
+| Exploitation | 106 |
+| Intelligence Gathering | 99 |
 | Post Exploitation | 47 |
 | Pre-engagement Interactions | 15 |
-| Reporting | 33 |
+| Reporting | 35 |
 | Threat Modeling | 17 |
-| Vulnerability Analysis | 101 |
+| Vulnerability Analysis | 104 |
 
 ### 等级保护测评流程
 
 | 阶段 | SKILL 数 |
 |---|---:|
-| 分析与报告编制 | 32 |
-| 现场测评 | 130 |
+| 分析与报告编制 | 34 |
+| 现场测评 | 133 |
 | 方案编制 | 23 |
 | 测评准备 | 15 |
-| 整改复测 | 16 |
+| 整改复测 | 17 |
 
 ### 执行角色
 
@@ -58,8 +58,8 @@
 | discovery | 11 |
 | impact-validation | 32 |
 | orchestration | 9 |
-| reporting | 11 |
-| verification | 77 |
+| reporting | 12 |
+| verification | 80 |
 
 ## 3. 工作台工程缺口
 
@@ -80,6 +80,8 @@
 | 5g-telecom-attack | wireless-telecom | recon, asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | ad-cs-abuse | identity-attack | asset-mapping, vuln-analysis, exploitation, post-exploitation | intelligence-gathering, vulnerability-analysis, exploitation, post-exploitation | field-assessment | impact-validation | `impact-evidence.md` | 是 |
 | ad-ldap-attack | identity-attack | asset-mapping, vuln-analysis, exploitation, post-exploitation | intelligence-gathering, vulnerability-analysis, exploitation, post-exploitation | field-assessment | impact-validation | `impact-evidence.md` | 是 |
+| agentic-identity-trust-abuse | ai-security | vuln-analysis, vuln-verification, exploitation | vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
+| agentic-offensive-framework-detection | defense-detection | evidence-reporting, remediation-retest | reporting | analysis-reporting, remediation-retest | reporting | `report-section.md` | 否 |
 | agentic-pentest | ai-security | workflow-support | pre-engagement, intelligence-gathering, threat-modeling, vulnerability-analysis, exploitation, post-exploitation, reporting | preparation, plan-development, field-assessment, analysis-reporting, remediation-retest | orchestration | `stage-run.json` | 否 |
 | ai-agent-framework-attack | ai-security | vuln-analysis, vuln-verification, exploitation | vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | ai-agent-security | ai-security | vuln-analysis, vuln-verification, exploitation | vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
@@ -88,6 +90,7 @@
 | ai-safety-redteam-advanced | ai-security | vuln-analysis, vuln-verification, exploitation | vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | ai-security | ai-security | vuln-analysis, vuln-verification, exploitation | vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | anti-forensics | forensics | post-exploitation, evidence-reporting | post-exploitation, reporting | field-assessment, analysis-reporting | impact-validation | `impact-evidence.md` | 是 |
+| api-auth-signing-bypass | web-appsec | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | api-security | web-appsec | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | article-writing | research-meta | evidence-reporting | reporting | analysis-reporting | reporting | `report-section.md` | 否 |
 | automotive-vehicle-security | mobility-vehicle | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
@@ -155,6 +158,7 @@
 | macos-security | platform-attack | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | mainframe-security | platform-attack | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | malware-analysis-advanced | exploit-development | vuln-verification, exploitation, post-exploitation | vulnerability-analysis, exploitation, post-exploitation | field-assessment | verification | `verification-result.json` | 是 |
+| mcp-plugin-integrity-audit | agent-security | asset-mapping, vuln-analysis, vuln-verification, evidence-reporting | intelligence-gathering, vulnerability-analysis, reporting | field-assessment, analysis-reporting | verification | `verification-result.json` | 否 |
 | mcp-server-patterns | agent-meta | workflow-support | pre-engagement, intelligence-gathering, threat-modeling, vulnerability-analysis, exploitation, post-exploitation, reporting | preparation, plan-development, field-assessment, analysis-reporting, remediation-retest | orchestration | `stage-run.json` | 否 |
 | mobile-app-instrumentation | mobility-vehicle | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |
 | mobile-security | mobility-vehicle | asset-mapping, vuln-analysis, vuln-verification, exploitation | intelligence-gathering, vulnerability-analysis, exploitation | field-assessment | verification | `verification-result.json` | 是 |

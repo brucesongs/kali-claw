@@ -1,3 +1,26 @@
+# Skill Library Update (2026-12-25 06:59) — Agentic AI P0 Skills + 1 New Domain 🧠
+
+## 新增 SKILL
+
+- 新增 `agentic-offensive-framework-detection`：覆盖 ARTEX、CAIRN、PentAGI、HexStrike、Cyber Strike AI 等自动化攻击框架的检测与响应。
+- 新增 `agentic-identity-trust-abuse`：覆盖 AI Agent 身份、委派链、OAuth scope、服务账号、机器身份、短时凭据、工具调用授权和 least agency。
+- 新增 `mcp-plugin-integrity-audit`：覆盖 MCP Server、Agent Skill、插件的 tool schema、hash pinning、包来源、least privilege、网络出口、secret 泄漏、SARIF 与运行期代理审计。
+- 三者共同补齐 Agentic AI / Agent Identity / MCP Supply Chain 三个 2026 年新缺口。
+
+## 定向升级
+
+- `SKILL_INDEX.json`、`SKILL_HANDBOOK.md`、`DOMAIN_MATRIX.md`、`README.md`、`AGENTS.md`、`TOOLS.md` 和 `QUICK_REFERENCE.md` 同步更新到 144 个 SKILL / 23 个域。
+- `docs/product/SKILL-PHASE-MATRIX.md` 由 `scripts/build_product_skill_matrix.py` 重新生成，纳入三个新 SKILL 的产品阶段归属。
+
+## 验证
+
+- `skill-lint`：144/144，0 errors / 0 warnings。
+- `ruff check src tests scripts`：通过。
+- `PYTHONPATH=src python3 -m unittest discover -s tests`：`Ran 431 tests / OK`。
+- `python3 validation/gen-skill-handbook.py --check`：索引、手册、域矩阵无漂移。
+
+---
+
 # Skill Library Update (2026-12-25) — API Auth Signing Bypass + 10 Targeted Upgrades 🧠
 
 ## 新增 SKILL

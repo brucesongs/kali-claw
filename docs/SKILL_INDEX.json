@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "generated_at": "2026-12-25T00:44:19+00:00",
+    "generated_at": "2026-12-25T23:06:29+00:00",
     "kali_claw_version": "0.5.12a1",
-    "total_skills": 141,
-    "total_domains": 22,
+    "total_skills": 144,
+    "total_domains": 23,
     "skill_version": "0.2.0.2",
     "source": "regenerated from skills/ frontmatter by validation/gen-skill-handbook.py"
   },
@@ -18,7 +18,11 @@
       "safety-guard",
       "verification-loop"
     ],
+    "agent-security": [
+      "mcp-plugin-integrity-audit"
+    ],
     "ai-security": [
+      "agentic-identity-trust-abuse",
       "agentic-pentest",
       "ai-agent-framework-attack",
       "ai-agent-security",
@@ -67,6 +71,7 @@
       "database-attack"
     ],
     "defense-detection": [
+      "agentic-offensive-framework-detection",
       "deception-honeypot",
       "detection-engineering",
       "logging-monitoring",
@@ -274,6 +279,52 @@
         "guides/ad-recon-enumeration-guide.md",
         "guides/kerberos-attack-guide.md",
         "guides/usage-and-assessment.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "agentic-identity-trust-abuse": {
+      "name": "agentic-identity-trust-abuse",
+      "description": "Authorized security testing of AI agent identity, delegation, OAuth scopes, machine identity, service accounts, short-lived credentials, least agency/least privilege, tool-call authorization, and trust-boundary failures in agentic systems.",
+      "version": "0.2.0.2",
+      "domain": "ai-security",
+      "category": "agentic-identity",
+      "mitre": "T1078-Valid Accounts, T1098-Account Manipulation, T1528-Steal Application Access Token, T1552-Unsecured Credentials",
+      "owasp": "OWASP Agentic Top 10 ASI03 - Identity and Privilege Abuse",
+      "last_reviewed": "2026-12-25",
+      "files": [
+        "SKILL.md",
+        "guides/01-identity-inventory-and-trust-boundary-guide.md",
+        "guides/02-delegation-and-oauth-scope-testing-guide.md",
+        "guides/03-service-account-and-machine-credential-testing-guide.md",
+        "guides/04-tool-call-authorization-and-least-agency-guide.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "agentic-offensive-framework-detection": {
+      "name": "agentic-offensive-framework-detection",
+      "description": "Authorized defensive detection and response for agentic offensive frameworks such as ARTEX, CAIRN, PentAGI, HexStrike, and Cyber Strike AI — covering high-frequency bursts, cloud permission probing, API call spikes, tool-call telemetry, MITRE ATT&CK v19 mapping, Sigma/Elastic/Splunk/Falco detections, false-positive tuning, and forensic evidence collection.",
+      "version": "0.2.0.2",
+      "domain": "defense-detection",
+      "category": "ai-agent-monitoring",
+      "mitre": "T1595-Active Scanning, T1526-Cloud Service Discovery, T1078-Valid Accounts, T1059-Command and Scripting Interpreter",
+      "owasp": "",
+      "last_reviewed": "2026-12-25",
+      "files": [
+        "SKILL.md",
+        "guides/01-framework-behavior-signatures.md",
+        "guides/02-siem-and-cloud-detection.md",
+        "guides/03-response-and-evidence-collection.md",
+        "guides/04-detection-tuning-and-validation.md",
         "payloads.md",
         "test-cases.md"
       ],
@@ -2108,6 +2159,28 @@
         "guides/malware-analysis-advanced-playbook.md",
         "guides/real-world-incident-case-studies.md",
         "guides/usage-and-assessment.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "mcp-plugin-integrity-audit": {
+      "name": "mcp-plugin-integrity-audit",
+      "description": "Authorized integrity auditing for MCP servers, agent skills, and plugins — covers tool schema review, tool-definition drift, hash pinning, package provenance, least privilege, network egress, secret leakage, SARIF reporting, static review, and runtime proxy evidence.",
+      "version": "0.2.0.2",
+      "domain": "agent-security",
+      "category": "mcp-supply-chain-integrity",
+      "mitre": "T1195-Supply Chain Compromise, T1195.002-Compromise Software Supply Chain, T1078-Valid Accounts",
+      "owasp": "ASI02-Tool Misuse and Exploitation, ASI04-Agentic Supply Chain Vulnerabilities",
+      "last_reviewed": "2026-12-25",
+      "files": [
+        "SKILL.md",
+        "guides/01-manifest-and-schema-review-guide.md",
+        "guides/02-static-integrity-and-drift-guide.md",
+        "guides/03-runtime-egress-and-secret-audit-guide.md",
         "payloads.md",
         "test-cases.md"
       ],

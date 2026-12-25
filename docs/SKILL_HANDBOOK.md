@@ -1,6 +1,6 @@
 # kali-claw SKILL 使用手册
 
-> **版本**: 0.5.12a1 | **生成日期**: 2026-12-25 | **SKILL 总数**: 141 / **域数**: 22
+> **版本**: 0.5.12a1 | **生成日期**: 2026-12-25 | **SKILL 总数**: 144 / **域数**: 23
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 ---
@@ -8,12 +8,13 @@
 ## 目录
 
 - [agent-meta](#agent-meta) (8 个 SKILL)
-- [ai-security](#ai-security) (8 个 SKILL)
+- [agent-security](#agent-security) (1 个 SKILL)
+- [ai-security](#ai-security) (9 个 SKILL)
 - [assessment-workflow](#assessment-workflow) (11 个 SKILL)
 - [cloud-container](#cloud-container) (11 个 SKILL)
 - [crypto-attack](#crypto-attack) (4 个 SKILL)
 - [data-attack](#data-attack) (4 个 SKILL)
-- [defense-detection](#defense-detection) (4 个 SKILL)
+- [defense-detection](#defense-detection) (5 个 SKILL)
 - [exploit-development](#exploit-development) (6 个 SKILL)
 - [fintech-blockchain](#fintech-blockchain) (4 个 SKILL)
 - [forensics](#forensics) (3 个 SKILL)
@@ -130,7 +131,33 @@
 
 ---
 
+## agent-security
+
+### mcp-plugin-integrity-audit
+
+**版本**: 0.2.0.2 | **域**: agent-security | **MITRE**: T1195-Supply Chain Compromise, T1195.002-Compromise Software Supply Chain, T1078-Valid Accounts | **OWASP**: ASI02-Tool Misuse and Exploitation, ASI04-Agentic Supply Chain Vulnerabilities | reviewed 2026-12-25
+
+> Authorized integrity auditing for MCP servers, agent skills, and plugins — covers tool schema review, tool-definition drift, hash pinning, package provenance, least privilege, network egress, secret leakage, SARIF reporting, static review, and runtime proxy evidence.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (6): SKILL.md, guides/01-manifest-and-schema-review-guide.md, guides/02-static-integrity-and-drift-guide.md, guides/03-runtime-egress-and-secret-audit-guide.md, payloads.md, test-cases.md
+
+---
+
 ## ai-security
+
+### agentic-identity-trust-abuse
+
+**版本**: 0.2.0.2 | **域**: ai-security | **MITRE**: T1078-Valid Accounts, T1098-Account Manipulation, T1528-Steal Application Access Token, T1552-Unsecured Credentials | **OWASP**: OWASP Agentic Top 10 ASI03 - Identity and Privilege Abuse | reviewed 2026-12-25
+
+> Authorized security testing of AI agent identity, delegation, OAuth scopes, machine identity, service accounts, short-lived credentials, least agency/least privilege, tool-call authorization, and trust-boundary failures in agentic systems.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (7): SKILL.md, guides/01-identity-inventory-and-trust-boundary-guide.md, guides/02-delegation-and-oauth-scope-testing-guide.md, guides/03-service-account-and-machine-credential-testing-guide.md, guides/04-tool-call-authorization-and-least-agency-guide.md, payloads.md, test-cases.md
+
+---
 
 ### agentic-pentest
 
@@ -597,6 +624,18 @@
 ---
 
 ## defense-detection
+
+### agentic-offensive-framework-detection
+
+**版本**: 0.2.0.2 | **域**: defense-detection | **MITRE**: T1595-Active Scanning, T1526-Cloud Service Discovery, T1078-Valid Accounts, T1059-Command and Scripting Interpreter | reviewed 2026-12-25
+
+> Authorized defensive detection and response for agentic offensive frameworks such as ARTEX, CAIRN, PentAGI, HexStrike, and Cyber Strike AI — covering high-frequency bursts, cloud permission probing, API call spikes, tool-call telemetry, MITRE ATT&CK v19 mapping, Sigma/Elastic/Splunk/Falco detections, false-positive tuning, and forensic evidence collection.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (7): SKILL.md, guides/01-framework-behavior-signatures.md, guides/02-siem-and-cloud-detection.md, guides/03-response-and-evidence-collection.md, guides/04-detection-tuning-and-validation.md, payloads.md, test-cases.md
+
+---
 
 ### deception-honeypot
 

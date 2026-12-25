@@ -79,6 +79,9 @@ Skills define _how_ tools work. This file records _your_ specific configuration 
 | hardware-security | 4 | Mastered | skills/hardware-security/SKILL.md |
 | multi-agent-collaboration | 3 | Mastered | skills/multi-agent-collaboration/SKILL.md |
 | mcp-server-patterns | 3 | Mastered | skills/mcp-server-patterns/SKILL.md |
+| agentic-identity-trust-abuse | 4 | Mastered | skills/agentic-identity-trust-abuse/SKILL.md |
+| agentic-offensive-framework-detection | 4 | Mastered | skills/agentic-offensive-framework-detection/SKILL.md |
+| mcp-plugin-integrity-audit | 3 | Mastered | skills/mcp-plugin-integrity-audit/SKILL.md |
 | engagement-manager | 7 | Mastered | skills/engagement-manager/SKILL.md |
 | tool-mastery | 518 | Mastered | skills/tool-mastery/SKILL.md |
 | network-sniffing-mitm | 9 | Mastered | skills/network-sniffing-mitm/SKILL.md |
@@ -146,7 +149,7 @@ Skills define _how_ tools work. This file records _your_ specific configuration 
 ## Learning Strategy
 
 ### Current Phase
-All 518 tools mastered across 141 skill domains. Current focus: quality consolidation, new skill domain development, Distinguished sprint, engagement orchestration, and cross-skill scenario execution.
+All 518 tools mastered across 144 skill domains. Current focus: quality consolidation, new skill domain development, Distinguished sprint, engagement orchestration, and cross-skill scenario execution.
 
 ### Continuous Improvement
 - Cross-skill composite attack chain practice

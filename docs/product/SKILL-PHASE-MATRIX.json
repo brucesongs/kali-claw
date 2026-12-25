@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_date": "2026-12-15",
+  "generated_date": "2026-12-25",
   "source": "docs/SKILL_INDEX.json",
-  "total_skills": 140,
+  "total_skills": 144,
   "standards": {
     "international": "PTES",
     "domestic": "DJCP"
@@ -233,6 +233,51 @@
       "source": "docs/SKILL_INDEX.json"
     },
     {
+      "skill": "agentic-identity-trust-abuse",
+      "domain": "ai-security",
+      "category": "agentic-identity",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-25",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "agentic-offensive-framework-detection",
+      "domain": "defense-detection",
+      "category": "ai-agent-monitoring",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-25",
+      "product_stages": [
+        "evidence-reporting",
+        "remediation-retest"
+      ],
+      "ptes_phases": [
+        "reporting"
+      ],
+      "djcp_phases": [
+        "analysis-reporting",
+        "remediation-retest"
+      ],
+      "execution_role": "reporting",
+      "primary_artifact": "report-section.md",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
       "skill": "agentic-pentest",
       "domain": "ai-security",
       "category": "general",
@@ -426,11 +471,36 @@
       "source": "docs/SKILL_INDEX.json"
     },
     {
+      "skill": "api-auth-signing-bypass",
+      "domain": "web-appsec",
+      "category": "api-security",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-22",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
       "skill": "api-security",
       "domain": "web-appsec",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "asset-mapping",
         "vuln-analysis",
@@ -651,7 +721,7 @@
       "domain": "assessment-workflow",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "workflow-support"
       ],
@@ -1968,7 +2038,7 @@
       "domain": "defense-detection",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "evidence-reporting",
         "remediation-retest"
@@ -2057,6 +2127,32 @@
       "execution_role": "verification",
       "primary_artifact": "verification-result.json",
       "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "mcp-plugin-integrity-audit",
+      "domain": "agent-security",
+      "category": "mcp-supply-chain-integrity",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-25",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
       "source": "docs/SKILL_INDEX.json"
     },
     {
@@ -2334,7 +2430,7 @@
       "domain": "identity-attack",
       "category": "privileged-access-management",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "asset-mapping",
         "vuln-analysis",
@@ -2644,7 +2740,7 @@
       "domain": "osint-recon",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "recon",
         "asset-mapping",
@@ -2899,7 +2995,7 @@
       "domain": "identity-attack",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "asset-mapping",
         "vuln-analysis",
@@ -3302,7 +3398,7 @@
       "domain": "agent-meta",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "vuln-verification",
         "remediation-retest"
@@ -3405,7 +3501,7 @@
       "domain": "web-appsec",
       "category": "general",
       "version": "0.2.0.2",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-22",
       "product_stages": [
         "asset-mapping",
         "vuln-analysis",
