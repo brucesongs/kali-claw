@@ -410,6 +410,160 @@ Reference Payload: Corresponding section in payloads.md
 
 ---
 
+---
+
+## I. Generic PAM Framework (Vendor-Agnostic)
+
+> Use these cases when the target PAM is **not** in the vendor list above (e.g., domestic or custom PAM). They implement the five-layer framework: authentication, authorization, retrieval, brokering, rotation.
+
+### TC-PM-G001 | Default Credential & Captcha Bypass
+
+- **Severity**: HIGH
+- **Objective**: Determine whether the PAM permits login with default credentials or a bypassable captcha.
+- **Prerequisites**: Access to the login page; a list of vendor/default credentials; a test account.
+- **Test Steps**:
+  1. Try default credential pairs (`admin/admin`, vendor defaults) at low rate
+  2. Send an empty `validCode`/captcha field
+  3. Try captcha type confusion, parameter pollution, and reuse
+  4. Attempt arithmetic captcha automation with Playwright
+- **Expected Result**: Successful login or captcha bypass → authentication weakness confirmed.
+- **Remediation**: Force captcha after N failures, enforce MFA, disable default accounts, add rate limiting.
+- **Pass Criteria**: Document whether default credentials work and whether captcha can be bypassed.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 1
+
+### TC-PM-G002 | Username / USBKey Enumeration Oracle
+
+- **Severity**: HIGH
+- **Objective**: Determine whether the login flow reveals whether a username or hardware token exists.
+- **Prerequisites**: Login endpoint reachable; candidate username/token list.
+- **Test Steps**:
+  1. Submit a valid username with a wrong password
+  2. Submit an invalid username with a wrong password
+  3. Compare response bodies, status codes, and timing
+  4. Repeat with USBKey identifiers
+- **Expected Result**: Different responses for valid vs invalid → enumeration oracle.
+- **Remediation**: Uniform error messages, constant-time comparison, rate limiting, logging of failures.
+- **Pass Criteria**: Document the oracle and its reliability.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 1
+
+### TC-PM-G003 | Role Matrix & Data-Scope Escalation
+
+- **Severity**: CRITICAL
+- **Objective**: Determine whether a low-privilege operator can see or modify data outside its authorized scope.
+- **Prerequisites**: Two accounts (admin + operator); endpoint inventory.
+- **Test Steps**:
+  1. Build the dual-account matrix
+  2. Query account/asset lists as both accounts
+  3. Compare record counts and IDs
+  4. Try write/delete with valid parameters and safe side effects
+- **Expected Result**: Operator receives more records than authorized or can modify them → escalation.
+- **Remediation**: Server-side data-scope filtering; deny by default; authorization before parameter validation.
+- **Pass Criteria**: Document authorized vs actual counts and any write impact.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 2
+
+### TC-PM-G004 | Endpoint-Level Authorization (Hidden Endpoints)
+
+- **Severity**: HIGH
+- **Objective**: Determine whether endpoints not referenced by the frontend are protected.
+- **Prerequisites**: Full endpoint inventory from JS bundles; method matrix.
+- **Test Steps**:
+  1. Enumerate endpoints from all JS chunks (full-string extraction)
+  2. Test each with and without a session
+  3. Apply the valid-parameter rule
+- **Expected Result**: Hidden endpoint returns data or performs an action without authorization → finding.
+- **Remediation**: Authorization at the gateway; remove unused endpoints; inventory all routes.
+- **Pass Criteria**: Document every hidden endpoint and its authorization status.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §3.4
+
+### TC-PM-G005 | Credential Export Authorization
+
+- **Severity**: CRITICAL
+- **Objective**: Determine whether a low-privilege user can export or reveal managed credentials.
+- **Prerequisites**: Low-privilege account; export/display endpoints identified.
+- **Test Steps**:
+  1. Call export/display endpoints as the low-privilege account
+  2. Use valid parameters (not empty)
+  3. Check whether plaintext credentials are returned
+  4. Do not retain real credentials; use test accounts
+- **Expected Result**: Low-privilege export succeeds → critical.
+- **Remediation**: Enforce admin role + second factor for export; audit every attempt.
+- **Pass Criteria**: Document the authorization decision and whether plaintext was returned.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 3
+
+### TC-PM-G006 | Vault / Sealed-Store Export
+
+- **Severity**: CRITICAL
+- **Objective**: Determine whether the sealed-store/vault export can be triggered without authorization.
+- **Prerequisites**: Vault endpoints identified; test environment.
+- **Test Steps**:
+  1. Call vault export/share/unseal endpoints as a low-privilege account
+  2. Check whether the store is configured
+  3. Verify whether the export path lacks authorization
+- **Expected Result**: Export succeeds or the only blocker is an unconfigured store → critical.
+- **Remediation**: Require admin role + quorum for unseal/export; validate cryptographic shares.
+- **Pass Criteria**: Document the authorization gap and the current blocker.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 3
+
+### TC-PM-G007 | Frontend Private Key Extraction
+
+- **Severity**: CRITICAL
+- **Objective**: Determine whether the PAM ships a private key in its frontend bundle or returns it from an API.
+- **Prerequisites**: JS bundles accessible; low-privilege session.
+- **Test Steps**:
+  1. Search bundles for PEM/DER material and RSA parameters
+  2. Check application/config APIs for `privateKey`
+  3. Validate the key pair (encrypt/decrypt or sign/verify)
+  4. Decrypt a test-account ciphertext
+- **Expected Result**: Valid private key extracted → password encryption ineffective.
+- **Remediation**: Keep private keys server-side; never return `privateKey` in API responses; rotate keys.
+- **Pass Criteria**: Document key location, validation, and blast radius.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §3.1
+
+### TC-PM-G008 | Session Proxy / Replay
+
+- **Severity**: HIGH
+- **Objective**: Determine whether session proxy endpoints can be replayed or hijacked.
+- **Prerequisites**: Session proxy endpoints identified; two sessions.
+- **Test Steps**:
+  1. Capture a session-proxy request
+  2. Replay it after logout
+  3. Try a different session token
+  4. Check recording download authorization
+- **Expected Result**: Replay or cross-session use succeeds → session hijack.
+- **Remediation**: Bind sessions to tokens; invalidate on logout; authorize recording download.
+- **Pass Criteria**: Document replay window and token binding.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 4
+
+### TC-PM-G009 | Rotation Failure & JIT Window
+
+- **Severity**: HIGH
+- **Objective**: Determine whether a failed rotation leaves the old credential valid or a JIT window can be overrun.
+- **Prerequisites**: Test account; rotation/JIT endpoints.
+- **Test Steps**:
+  1. Trigger a rotation in a controlled way
+  2. Check whether the old credential still works
+  3. Measure the JIT window and try to extend it
+- **Expected Result**: Old credential valid after rotation or JIT window extended → persistence.
+- **Remediation**: Fail-closed rotation; enforce JIT expiry; audit rotation failures.
+- **Pass Criteria**: Document the rotation outcome and JIT behavior.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §2 Layer 5
+
+### TC-PM-G010 | Audit Blind Spot Matrix
+
+- **Severity**: MEDIUM
+- **Objective**: Determine which security-relevant actions leave no audit record.
+- **Prerequisites**: Two accounts; audit log read access.
+- **Test Steps**:
+  1. Perform enumeration, failed authorization, export attempts, and config changes
+  2. Search the audit log for each action
+  3. Record which actions are missing
+- **Expected Result**: Missing entries → detection gap.
+- **Remediation**: Log every security-relevant event with actor, action, target, and outcome.
+- **Pass Criteria**: Produce the action × log matrix.
+- **Reference**: guides/generic-pam-testing-framework-guide.md §3.3
+
+---
+
 ## Summary Severity Matrix
 
 | TC ID | Title | Severity |
@@ -432,6 +586,16 @@ Reference Payload: Corresponding section in payloads.md
 | TC-PM016 | PAM-Aware Pass-the-Hash Within Rotation Window | HIGH |
 | TC-PM017 | JIT Workflow Bypass via Stale Approval Token Replay | HIGH |
 | TC-PM018 | Ransomware Operator PAM Playbook Replay (Purple Team) | CRITICAL |
+| TC-PM-G001 | Default Credential & Captcha Bypass | HIGH |
+| TC-PM-G002 | Username / USBKey Enumeration Oracle | HIGH |
+| TC-PM-G003 | Role Matrix & Data-Scope Escalation | CRITICAL |
+| TC-PM-G004 | Endpoint-Level Authorization (Hidden Endpoints) | HIGH |
+| TC-PM-G005 | Credential Export Authorization | CRITICAL |
+| TC-PM-G006 | Vault / Sealed-Store Export | CRITICAL |
+| TC-PM-G007 | Frontend Private Key Extraction | CRITICAL |
+| TC-PM-G008 | Session Proxy / Replay | HIGH |
+| TC-PM-G009 | Rotation Failure & JIT Window | HIGH |
+| TC-PM-G010 | Audit Blind Spot Matrix | MEDIUM |
 
 ---
 

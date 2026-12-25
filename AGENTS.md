@@ -134,7 +134,7 @@ postexp → report: findings_summary.json, evidence_manifest.txt
 - Skills define how tools work — check the corresponding SKILL.md
 - Keep local configuration notes in TOOLS.md
 - Skills directory: `skills/` — each skill is independently usable
-- **139 skill domains** covering all security disciplines (v0.2.4)
+- **141 skill domains** covering all security disciplines (v0.5.7)
 
 ### Defense Triple Standard (v0.2.0.2+)
 

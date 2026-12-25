@@ -1,3 +1,30 @@
+# Skill Library Update (2026-12-25) — API Auth Signing Bypass + 10 Targeted Upgrades 🧠
+
+## 新增 SKILL
+
+- 新增 `api-auth-signing-bypass`：覆盖自定义 API 签名、反重放、短时 Token 自动化和反扫描器对抗。
+- 配套交付 `SKILL.md`、`payloads.md`、`test-cases.md`、4 个深度 guide 和实战 evidence。
+- 目标是解决标准扫描器在签名 API 上全量 401、无法覆盖真实攻击面的问题。
+
+## 定向升级
+
+- `api-security`：新增方法混淆与预鉴权解析器指南。
+- `browser-qa`：新增算术验证码自动化指南。
+- `logging-monitoring`：新增审计盲区矩阵指南。
+- `pam-privilege-attack`：新增通用 PAM 测试框架。
+- `recon-osint`：新增全量端点提取指南。
+- `secret-management-attack`：新增前端 bundle 私钥提取指南。
+- `verification-loop`：新增授权后置假阳性指南。
+- `web-access-control`：新增双账号角色差分测试指南。
+- `username-enumeration`：修正描述为 OSINT-only，避免与 Web 登录枚举混淆。
+- `SKILL_INDEX`、`SKILL_HANDBOOK`、`DOMAIN_MATRIX`、`README`、`TOOLS` 和 `AGENTS` 同步更新到 141 个 SKILL。
+
+## 验证
+
+- `skill-lint`：141/141，0 errors / 0 warnings。
+- 新增和修改的 Python 代码块通过语法检查。
+- 新增 skill 目录与 `docs/SKILL_INDEX.json` 对账一致。
+
 # Changelog
 
 # v0.5.12-alpha (2026-12-24) — 审批身份绑定、离线验签与只读交付 🔐

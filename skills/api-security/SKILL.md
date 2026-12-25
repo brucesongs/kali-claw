@@ -18,10 +18,10 @@ allowed-tools:
 metadata:
   domain: web-appsec
   tool_count: 5
-  guide_count: 5
+  guide_count: 7
   owasp: "API Security Top 10"
   mitre: "T1190-Exploit Public-Facing Application, T1528-Steal Application Access Token, T1539-Steal Web Session Cookie, T1552.001-Credentials In Files"
-  last_reviewed: "2026-09-04"
+  last_reviewed: "2026-12-22"
 ---
 
 
@@ -31,7 +31,8 @@ metadata:
 
 > **Supplementary Files**:
 > - `payloads.md` — Complete payload collection organized by attack type (endpoint discovery, BOLA, Mass Assignment, JWT, GraphQL, etc. — 8 major categories)
-> - `test-cases.md` — Structured test case templates (20 cases covering authentication & authorization, input validation, rate limiting, data exposure, GraphQL, and configuration leakage — 6 categories)
+> - `guides/method-confusion-and-preauth-parser-guide.md` — Method confusion (PATCH→GET, override headers, OPTIONS/HEAD/TRACE) and pre-auth parser exposure (fastjson/Jackson before authorization, type confusion, pre-auth XXE, parser differential)
+> - `test-cases.md` — Structured test case templates (26 cases covering authentication & authorization, input validation, rate limiting, data exposure, GraphQL, configuration leakage, and method confusion / pre-auth parser — 7 categories)
 
 ## Summary
 

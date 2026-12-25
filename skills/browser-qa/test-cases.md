@@ -284,3 +284,25 @@
 - [ ] No plaintext passwords or session tokens found in browser storage
 - [ ] All storage cleared on logout (localStorage, sessionStorage, IndexedDB)
 - [ ] Storage data does not persist authentication state across sessions
+
+## TC-BQ-011: Arithmetic Captcha Automation
+**Objective**: Determine whether an arithmetic captcha can be bypassed or solved automatically, enabling authenticated automation
+**Severity**: HIGH
+**Prerequisites**: Playwright/Puppeteer installed, login page with arithmetic captcha, dedicated test account
+
+**Remediation**: Replace arithmetic captcha with a stronger challenge (rate limiting, device fingerprinting, MFA); reject empty captcha values; bind captcha to the session and expire it after one use
+
+**Steps**:
+1. Test bypass first: empty captcha, missing captcha, reused captcha, type confusion
+2. If bypass fails, locate the captcha element and extract the expression (DOM text or image)
+3. Solve with eval (text), OCR (image), or template matching
+4. Submit the answer and verify login success
+5. Capture the token and evidence
+
+**Expected Output**: Either a documented captcha bypass or a working automated login
+
+**Pass Criteria**:
+- [ ] Bypass attempts recorded (empty/missing/reuse/type confusion)
+- [ ] Captcha solved automatically with a test account
+- [ ] Token captured and login verified
+- [ ] No account lockout triggered

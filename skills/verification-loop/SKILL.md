@@ -20,9 +20,9 @@ defense_triple_required: false
 metadata:
   domain: agent-meta
   tool_count: 0
-  guide_count: 5
+  guide_count: 9
   mitre: "N/A (non-attack meta skill)"
-  last_reviewed: "2026-11-16"
+  last_reviewed: "2026-12-22"
 ---
 
 
@@ -32,7 +32,8 @@ metadata:
 
 > **Supplementary Files**:
 > - `payloads.md` — Verification payloads, confirmation commands, and false positive elimination checklists organized by finding type
-> - `test-cases.md` — Structured test cases for SQL injection, XSS, authentication bypass, scanner results, and remediation verification
+> - `test-cases.md` — Structured test cases for SQL injection, XSS, authentication bypass, scanner results, remediation verification, authorization-order triage, and false-positive disclosure (TC-VL-001 – TC-VL-010)
+> - `guides/auth-order-false-positive-guide.md` — The validation-before-authorization false-positive pattern: empty vs valid vs invalid parameters, decision matrix, statistical disclosure (67 false positives eliminated in one engagement)
 
 ## Summary
 
@@ -143,6 +144,7 @@ Systematically rule out common false positive causes:
 - [ ] Privilege-dependent? [Y/N] — Evidence:
 - [ ] Configuration-dependent? [Y/N] — Evidence:
 - [ ] Tool artifact? [Y/N] — Evidence:
+- [ ] **Authorization-order artifact?** — Did the request use empty/invalid parameters? Re-test with valid parameters before classifying (see `guides/auth-order-false-positive-guide.md`).
 ```
 
 ### Phase 6: Evidence Documentation

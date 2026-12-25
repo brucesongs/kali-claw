@@ -18,10 +18,10 @@ allowed-tools:
 metadata:
   domain: defense-detection
   tool_count: 6
-  guide_count: 5
+  guide_count: 6
   owasp: "A09:2021-Logging Failures"
   mitre: "T1070-Indicator Removal, T1562-Impair Defenses, T1027-Obfuscated Files or Information, T1059-Command and Scripting Interpreter"
-  last_reviewed: "2026-11-16"
+  last_reviewed: "2026-12-22"
 ---
 
 
@@ -31,7 +31,8 @@ metadata:
 
 > **Supplementary Files**:
 > - `payloads.md` — Complete attack payload collection covering log injection, evasion, SIEM bypass, audit tampering, WAF flooding, and more
-> - `test-cases.md` — Structured test cases categorized by log injection, log evasion, monitoring blind spots, and detection bypass with severity ratings
+> - `test-cases.md` — Structured test cases categorized by log injection, log evasion, monitoring blind spots, detection bypass, and audit blind spots (TC-LM-001 – TC-LM-011)
+> - `guides/audit-blind-spot-matrix-guide.md` — Action × log matrix: which security-relevant actions leave no audit record, how to test, root causes, and detection rules
 
 ## Summary
 

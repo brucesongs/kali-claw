@@ -1,6 +1,6 @@
 ---
 name: username-enumeration
-description: "Cross-validate account existence for a username with Sherlock (breadth) and Maigret (depth), producing machine-readable, evidence-bound results with explicit false-positive control."
+description: "OSINT username profiling only — cross-validate account existence across social platforms with Sherlock (breadth) and Maigret (depth). NOT a web login enumeration tool; for login-endpoint username oracles use web-auth-bypass (TC-B001) instead."
 origin: openclaw
 version: "0.2.0.2"
 compatibility:

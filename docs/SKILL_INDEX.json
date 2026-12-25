@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "generated_at": "2026-12-15T00:13:43+00:00",
-    "kali_claw_version": "0.5.4a1",
-    "total_skills": 140,
+    "generated_at": "2026-12-25T00:44:19+00:00",
+    "kali_claw_version": "0.5.12a1",
+    "total_skills": 141,
     "total_domains": 22,
     "skill_version": "0.2.0.2",
     "source": "regenerated from skills/ frontmatter by validation/gen-skill-handbook.py"
@@ -169,6 +169,7 @@
       "supply-chain-security"
     ],
     "web-appsec": [
+      "api-auth-signing-bypass",
       "api-security",
       "cms-framework-attack",
       "command-injection-advanced",
@@ -468,6 +469,29 @@
       "has_detection": true,
       "has_evasion": true
     },
+    "api-auth-signing-bypass": {
+      "name": "api-auth-signing-bypass",
+      "description": "Custom API signing and anti-replay testing — covering MD5+RSA, HMAC, and AES signature schemes, timestamp/nonce windows, signature bypass, short-lived token automation, and anti-scanner defenses that defeat standard tooling.",
+      "version": "0.2.0.2",
+      "domain": "web-appsec",
+      "category": "api-security",
+      "mitre": "T1078-Valid Accounts, T1539-Steal Web Session Cookie, T1552-Unsecured Credentials",
+      "owasp": "",
+      "last_reviewed": "2026-12-22",
+      "files": [
+        "SKILL.md",
+        "guides/01-signature-scheme-identification-guide.md",
+        "guides/02-signature-bypass-matrix-guide.md",
+        "guides/03-short-lived-token-automation-guide.md",
+        "guides/04-anti-scanner-defense-guide.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
     "api-security": {
       "name": "api-security",
       "description": "API Security Testing covers security assessment across three major API architectures: REST, GraphQL, and gRPC, focusing on the OWASP API Security Top 10 core risks: Broken Authentication, Broken Object Level Authorization (BOLA), Excessive Data Exposure, Rate Limiting Bypass.",
@@ -476,7 +500,7 @@
       "category": "general",
       "mitre": "T1190-Exploit Public-Facing Application, T1528-Steal Application Access Token, T1539-Steal Web Session Cookie, T1552.001-Credentials In Files",
       "owasp": "API Security Top 10",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
         "api-security-guide.md",
@@ -485,6 +509,7 @@
         "guides/api-security-complete-guide.md",
         "guides/graphql-security-testing-guide.md",
         "guides/graphql-security-testing.md",
+        "guides/method-confusion-and-preauth-parser-guide.md",
         "guides/usage-and-assessment.md",
         "guides/websocket-security-guide.md",
         "payloads.md",
@@ -714,9 +739,10 @@
       "category": "general",
       "mitre": "N/A (non-attack meta skill)",
       "owasp": "",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
+        "guides/arithmetic-captcha-automation-guide.md",
         "guides/browser-fingerprint-analysis-guide.md",
         "guides/headless-browser-security-testing-guide.md",
         "guides/network-interception-guide.md",
@@ -2004,10 +2030,11 @@
       "category": "general",
       "mitre": "T1070-Indicator Removal, T1562-Impair Defenses, T1027-Obfuscated Files or Information, T1059-Command and Scripting Interpreter",
       "owasp": "A09:2021-Logging Failures",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
         "guides/alert-fatigue-reduction-guide.md",
+        "guides/audit-blind-spot-matrix-guide.md",
         "guides/forensic-logging-requirements-guide.md",
         "guides/log-tampering-detection-guide.md",
         "guides/logging_monitoring_complete_guide.md",
@@ -2342,15 +2369,16 @@
     },
     "pam-privilege-attack": {
       "name": "pam-privilege-attack",
-      "description": "Privileged Access Management (PAM) vendor abuse — CyberArk PVWA/PSM/EPV/AIM/CFE, BeyondTrust PRA/Password Safe/Identity Security Insights, Delinea Secret Server/Privilege Manager, One Identity Safeguard, ManageEngine Password Manager Pro, WALLIX Bastion, Devolutions Server, Xton Core. Covers PVWA auth bypass (CVE-2025-32564 area), CyberArk safe enumeration via WebSocket, credential file (.cue) theft and decryption, PSM session hijacking, AIM/CCP provider abuse, master key escrow analysis, BeyondTrust SAML account injection (CVE-2022-2451), Password Safe API abuse, session recording tampering, Delinea OAuth token theft, DPAPI-protected agent config extraction, distributed engine lateral movement, One Identity Safeguard SSL pinning bypass, ManageEngine PMP API key enumeration, PostgreSQL backend extraction (CVE-2022-28226 area), pass-the-hash in PAM contexts, golden ticket interaction with PAM credential rotation, and modern ransomware operator TTPs targeting PAM (BlackCat/ALPHV, LockBit, Royal/BlackSuit).",
+      "description": "Privileged Access Management (PAM) vendor abuse — VENDOR-BOUND: covers only CyberArk, BeyondTrust, Delinea, One Identity, ManageEngine, WALLIX, Devolutions, Xton; generic/domestic/custom PAM products are NOT covered here — use the vendor-agnostic five-layer framework in guides/generic-pam-testing-framework-guide.md instead. Vendor-specific abuse includes — CyberArk PVWA/PSM/EPV/AIM/CFE, BeyondTrust PRA/Password Safe/Identity Security Insights, Delinea Secret Server/Privilege Manager, One Identity Safeguard, ManageEngine Password Manager Pro, WALLIX Bastion, Devolutions Server, Xton Core. Covers PVWA auth bypass (CVE-2025-32564 area), CyberArk safe enumeration via WebSocket, credential file (.cue) theft and decryption, PSM session hijacking, AIM/CCP provider abuse, master key escrow analysis, BeyondTrust SAML account injection (CVE-2022-2451), Password Safe API abuse, session recording tampering, Delinea OAuth token theft, DPAPI-protected agent config extraction, distributed engine lateral movement, One Identity Safeguard SSL pinning bypass, ManageEngine PMP API key enumeration, PostgreSQL backend extraction (CVE-2022-28226 area), pass-the-hash in PAM contexts, golden ticket interaction with PAM credential rotation, and modern ransomware operator TTPs targeting PAM (BlackCat/ALPHV, LockBit, Royal/BlackSuit).",
       "version": "0.2.0.2",
       "domain": "identity-attack",
       "category": "privileged-access-management",
       "mitre": "T1552-Unsecured Credentials",
       "owasp": "",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
+        "guides/generic-pam-testing-framework-guide.md",
         "guides/pam-privilege-attack-playbook.md",
         "guides/practical-validation-2026-08-15.md",
         "guides/usage-and-assessment-zh.md",
@@ -2654,12 +2682,13 @@
       "category": "general",
       "mitre": "TA0043-Reconnaissance",
       "owasp": "",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
         "guides/2026-03-21-information-gathering-tools.md",
         "guides/WPScan_Learning_Guide.md",
         "guides/ffuf-advanced-guide.md",
+        "guides/full-string-endpoint-extraction-guide.md",
         "guides/gobuster-advanced-guide.md",
         "guides/gobuster-ffuf-quick-reference.md",
         "guides/information-gathering-cli-reference.md",
@@ -2909,10 +2938,11 @@
       "category": "general",
       "mitre": "T1552-Unsecured Credentials, T1552.001-Credentials In Files, T1552.004-Private Keys, T1552.007-Container and Cloud",
       "owasp": "",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
         "guides/cicd-secret-sprawl-and-sast-rule-deep-dive.md",
+        "guides/frontend-bundle-secret-extraction-guide.md",
         "guides/secret-management-attack-playbook.md",
         "guides/usage-and-assessment.md",
         "guides/vault-and-cloud-kms-attack-playbook.md",
@@ -3253,7 +3283,7 @@
     },
     "username-enumeration": {
       "name": "username-enumeration",
-      "description": "Cross-validate account existence for a username with Sherlock (breadth) and Maigret (depth), producing machine-readable, evidence-bound results with explicit false-positive control.",
+      "description": "OSINT username profiling only — cross-validate account existence across social platforms with Sherlock (breadth) and Maigret (depth). NOT a web login enumeration tool; for login-endpoint username oracles use web-auth-bypass (TC-B001) instead.",
       "version": "0.2.0.2",
       "domain": "osint-recon",
       "category": "general",
@@ -3303,9 +3333,10 @@
       "category": "general",
       "mitre": "N/A (non-attack meta skill)",
       "owasp": "",
-      "last_reviewed": "2026-11-16",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
+        "guides/auth-order-false-positive-guide.md",
         "guides/automated-exploit-verification-guide.md",
         "guides/continuous-security-validation-guide.md",
         "guides/cross-tool-verification-guide.md",
@@ -3410,7 +3441,7 @@
       "category": "general",
       "mitre": "T1190-Exploit Public-Facing Application, T1078-Valid Accounts, T1098-Account Manipulation, T1539-Steal Web Session Cookie",
       "owasp": "A01:2021-Broken Access Control",
-      "last_reviewed": "2026-09-04",
+      "last_reviewed": "2026-12-22",
       "files": [
         "SKILL.md",
         "access-control-guide.md",
@@ -3421,6 +3452,7 @@
         "guides/idor-exploitation-guide.md",
         "guides/multi-tenancy-isolation-testing-guide.md",
         "guides/privilege-escalation-web-guide.md",
+        "guides/role-differential-testing-guide.md",
         "guides/usage-and-assessment.md",
         "payloads.md",
         "test-cases.md"

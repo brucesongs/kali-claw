@@ -1,6 +1,6 @@
 # Secret Management Attack Test Cases
 
-> Companion to `SKILL.md`, containing structured test cases TC-SM-001 through TC-SM-018 covering repository history sweep, filesystem scan, SAST custom rules, mobile APK extraction, web crawl, HashiCorp Vault exploitation, cloud secret manager abuse, CI/CD pipeline secret theft, Kubernetes secret dump, container image layer analysis, secret verification workflow, full lifecycle audit, Terraform state extraction, CI/CD inventory enumeration, custom gitleaks ruleset validation, semgrep dataflow rule tuning, and Jenkins credentials binding audit.
+> Companion to `SKILL.md`, containing structured test cases TC-SM-001 through TC-SM-026 covering repository history sweep, filesystem scan, SAST custom rules, mobile APK extraction, web crawl, HashiCorp Vault exploitation, cloud secret manager abuse, CI/CD pipeline secret theft, Kubernetes secret dump, container image layer analysis, secret verification workflow, full lifecycle audit, Terraform state extraction, CI/CD inventory enumeration, custom gitleaks ruleset validation, semgrep dataflow rule tuning, and Jenkins credentials binding audit, and frontend bundle private-key extraction.
 >
 > All commands assume lawful authorization, signed scope-of-work, and explicit per-test client approval before any live API verification. Verification of credentials against provider endpoints is an OPSEC event.
 
@@ -15,7 +15,8 @@
 | C. CI/CD & Container | 3 | HIGH - CRITICAL |
 | D. Verification & OPSEC | 2 | MEDIUM - HIGH |
 | E. CI/CD Sprawl & SAST Rule Authoring | 6 | MEDIUM - CRITICAL |
-| **Total** | **18** | **MEDIUM - CRITICAL** |
+| F. Frontend Bundle Secret Extraction | 8 | HIGH - CRITICAL |
+| **Total** | **26** | **MEDIUM - CRITICAL** |
 
 ---
 
@@ -288,6 +289,122 @@
 | **Expected Result** | Complete catalog of every CRITICAL `pull_request_target` + secrets workflow with the specific exposed secret, the exploit variant, and the prioritized remediation. Optional PoC demonstration in sandbox. |
 | **Cleanup** | Close sandbox PoC PR; rotate sandbox secrets; preserve findings table for client deliverable. |
 | **References** | guides/cicd-secret-sprawl-and-sast-rule-deep-dive.md §4; payloads.md §11.1, §11.2 |
+
+---
+
+## F. Frontend Bundle Secret Extraction
+
+### TC-SM-019: JS Bundle Inventory & Download
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-019 |
+| **Name** | JS Bundle Inventory & Download |
+| **Prerequisites** | Target web app in scope; katana/curl available; client approval for active crawling. |
+| **Objective** | Enumerate every JavaScript chunk and source map served by the application, establishing the complete client-side attack surface. |
+| **Tools** | katana, curl, grep, jq |
+| **Steps** | 1. Crawl with katana: `katana -u https://app.target.com -jc -d 3 \| grep '\.js$' \| sort -u > js_urls.txt`<br>2. Download each chunk to a local directory<br>3. Record chunk name, size, and URL<br>4. Check for `.map` files alongside each chunk |
+| **Expected Result** | Complete JS chunk inventory with source-map availability. |
+| **Cleanup** | `rm -rf bundles/ js_urls.txt` |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §2 |
+
+### TC-SM-020: Source Map Secret Extraction
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-020 |
+| **Name** | Source Map Secret Extraction |
+| **Prerequisites** | At least one `.map` file discovered. |
+| **Objective** | Recover original source paths and variable names from source maps, then locate embedded keys. |
+| **Tools** | curl, jq, grep |
+| **Steps** | 1. Fetch `app.js.map` and inspect `.sources[]`<br>2. Download original sources if exposed<br>3. Grep for key material in the original files |
+| **Expected Result** | Original source paths and any embedded key material. |
+| **Cleanup** | Remove downloaded source maps |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §2.2 |
+
+### TC-SM-021: PEM / DER Private Key Detection
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-021 |
+| **Name** | PEM / DER Private Key Detection |
+| **Prerequisites** | JS chunks downloaded. |
+| **Objective** | Detect PEM headers and Base64 DER private keys in frontend code. |
+| **Tools** | grep, openssl |
+| **Steps** | 1. `grep -oE '-----BEGIN [A-Z ]*PRIVATE KEY-----' bundles/*.js`<br>2. `grep -oE 'MIIE[A-Za-z0-9+/=]{100,}' bundles/*.js`<br>3. Reconstruct the PEM and validate with `openssl rsa -in key.pem -check -noout` |
+| **Expected Result** | Valid private key material, or confirmation that no key is shipped. |
+| **Cleanup** | Securely delete extracted keys after validation |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §3.1 |
+
+### TC-SM-022: RSA Parameter & Private Exponent Detection
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-022 |
+| **Name** | RSA Parameter & Private Exponent Detection |
+| **Prerequisites** | JS chunks downloaded; key may be split across objects. |
+| **Objective** | Detect RSA parameters (`n`, `e`, `d`) embedded as JSON or JavaScript objects. |
+| **Tools** | grep, jq, Python cryptography |
+| **Steps** | 1. `grep -oE '"n"\s*:\s*"[0-9A-Za-z+/=]{50,}"' bundles/*.js`<br>2. `grep -oE '"d"\s*:\s*"[0-9A-Za-z+/=]{50,}"' bundles/*.js`<br>3. If `d` is present, reconstruct the private key and validate |
+| **Expected Result** | Confirmation of a private exponent (critical) or public-only material. |
+| **Cleanup** | Securely delete reconstructed keys |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §3.3 |
+
+### TC-SM-023: API `privateKey` Field Leakage
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-023 |
+| **Name** | API `privateKey` Field Leakage |
+| **Prerequisites** | Low-privilege account; application-list or config endpoint identified. |
+| **Objective** | Determine whether a backend API returns private key material to a low-privilege caller. |
+| **Tools** | curl, jq |
+| **Steps** | 1. Call the application-list/config endpoint with a low-privilege session<br>2. Inspect the response for `privateKey`, `appKey`, `secret`<br>3. If present, validate the key (TC-SM-024) |
+| **Expected Result** | A low-privilege response containing `privateKey` → critical finding. |
+| **Cleanup** | None (read-only) |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §3.4 |
+
+### TC-SM-024: Key Pairing Validation
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-024 |
+| **Name** | Key Pairing Validation |
+| **Prerequisites** | Extracted private key and public key. |
+| **Objective** | Prove the extracted key is a valid private key by decrypting or signing. |
+| **Tools** | Python cryptography, openssl |
+| **Steps** | 1. Encrypt a test string with the public key<br>2. Decrypt with the private key<br>3. Alternatively, sign with the private key and verify with the public key |
+| **Expected Result** | Successful decryption/verification → key pair confirmed. |
+| **Cleanup** | Delete test artifacts |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §4 |
+
+### TC-SM-025: Ciphertext Decryption (Test Account)
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-025 |
+| **Name** | Ciphertext Decryption (Test Account) |
+| **Prerequisites** | Validated private key; test account; captured login ciphertext. |
+| **Objective** | Demonstrate that the application's encrypted field can be decrypted with the extracted key. |
+| **Tools** | mitmproxy, Python cryptography |
+| **Steps** | 1. Capture the login request for a **test account**<br>2. Extract the encrypted field<br>3. Decrypt with the private key<br>4. Confirm the plaintext matches the test credential |
+| **Expected Result** | Successful decryption of the test-account ciphertext → C-1 class finding. |
+| **Cleanup** | Delete ciphertext and plaintext artifacts |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §5 |
+
+### TC-SM-026: Blast-Radius Assessment
+
+| Field | Value |
+|------|-----|
+| **ID** | TC-SM-026 |
+| **Name** | Blast-Radius Assessment |
+| **Prerequisites** | Confirmed private key; list of applications using it. |
+| **Objective** | Determine which applications, environments, and request types depend on the leaked key. |
+| **Tools** | jq, grep, application inventory |
+| **Steps** | 1. Map appId/appKey to applications<br>2. Identify whether the key signs, encrypts, or both<br>3. Check for cross-environment reuse<br>4. Assess rotation feasibility |
+| **Expected Result** | Blast-radius table: application, usage, environment, rotation impact. |
+| **Cleanup** | None |
+| **References** | guides/frontend-bundle-secret-extraction-guide.md §6 |
 
 ---
 

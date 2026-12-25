@@ -1,11 +1,11 @@
 # kali-claw 域覆盖矩阵
 
-> **版本**: 0.5.4a1 | **生成日期**: 2026-12-15 | **SKILL 总数**: 140 / **域数**: 22
+> **版本**: 0.5.12a1 | **生成日期**: 2026-12-25 | **SKILL 总数**: 141 / **域数**: 22
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 | 域 | SKILL 数 | Defense Triple 完整 | 豁免 | SKILL 清单 |
 |------|---------|--------------------|------|-----------|
-| web-appsec | 13 | 13/13 (100%) | — | api-security, cms-framework-attack, command-injection-advanced, file-inclusion, insecure-design, security-misconfiguration, web-access-control, web-auth-bypass, web-deserialization, web-sqli, web-ssrf, web-xss, web-xxe |
+| web-appsec | 14 | 14/14 (100%) | — | api-auth-signing-bypass, api-security, cms-framework-attack, command-injection-advanced, file-inclusion, insecure-design, security-misconfiguration, web-access-control, web-auth-bypass, web-deserialization, web-sqli, web-ssrf, web-xss, web-xxe |
 | assessment-workflow | 11 | 8/8 (100%) | 3 | browser-qa, docker-patterns, engagement-manager, pentest-reporting, repo-scan, search-first, security-bounty-hunter, security-review, terminal-ops, tool-mastery, vulnerability-assessment |
 | cloud-container | 11 | 11/11 (100%) | — | cloud-identity-attack, cloud-native-vuln-research, cloud-security, confidential-computing-attack, container-security, cspm-casb-attack, edge-computing-attack, edge-computing-security, gitops-security, kubernetes-attack, sase-sse-attack |
 | agent-meta | 8 | 2/2 (100%) | 6 | autonomous-loops, continuous-learning, council, mcp-server-patterns, multi-agent-collaboration, multi-agent-runtime-engineering, safety-guard, verification-loop |

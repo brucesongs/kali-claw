@@ -18,9 +18,9 @@ allowed-tools:
 metadata:
   domain: osint-recon
   tool_count: 0
-  guide_count: 11
+  guide_count: 12
   mitre: "TA0043-Reconnaissance"
-  last_reviewed: "2026-09-04"
+  last_reviewed: "2026-12-22"
 ---
 
 
@@ -30,7 +30,8 @@ metadata:
 
 > **Supplementary Files**:
 > - `payloads.md` — Complete command set categorized by Passive Recon, Active Scanning, Subdomain Enumeration, Technology Fingerprinting, Email Harvesting, Social Media OSINT, Metadata Extraction, and Google Dorks
-> - `test-cases.md` — 11 structured test cases covering passive reconnaissance, active scanning, OSINT collection, and technology fingerprinting, with severity levels and verification criteria
+> - `test-cases.md` — 12 structured test cases covering passive reconnaissance, active scanning, OSINT collection, technology fingerprinting, and full-string endpoint extraction, with severity levels and verification criteria
+> - `guides/full-string-endpoint-extraction-guide.md` — Build a complete endpoint inventory from JS bundles and source maps; avoids the prefix-whitelist failure mode that dropped coverage to 66% in a real engagement
 
 ## Summary
 

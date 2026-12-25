@@ -1,6 +1,6 @@
 # kali-claw SKILL 使用手册
 
-> **版本**: 0.5.4a1 | **生成日期**: 2026-12-15 | **SKILL 总数**: 140 / **域数**: 22
+> **版本**: 0.5.12a1 | **生成日期**: 2026-12-25 | **SKILL 总数**: 141 / **域数**: 22
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 ---
@@ -27,7 +27,7 @@
 - [red-team-ops](#red-team-ops) (4 个 SKILL)
 - [research-meta](#research-meta) (7 个 SKILL)
 - [supply-chain-attack](#supply-chain-attack) (3 个 SKILL)
-- [web-appsec](#web-appsec) (13 个 SKILL)
+- [web-appsec](#web-appsec) (14 个 SKILL)
 - [wireless-telecom](#wireless-telecom) (7 个 SKILL)
 
 ---
@@ -120,13 +120,13 @@
 
 ### verification-loop
 
-**版本**: 0.2.0.2 | **域**: agent-meta | **MITRE**: N/A (non-attack meta skill) | reviewed 2026-11-16
+**版本**: 0.2.0.2 | **域**: agent-meta | **MITRE**: N/A (non-attack meta skill) | reviewed 2026-12-22
 
 > After discovering a potential vulnerability or exploit - Before submitting any finding to a report or bounty platform - When verifying that a remediation or patch is effective - When cross-checking automated scanner results - User says "verify", "confirm", "validate.
 
 **Defense Triple**: exempt (defense_triple_required: false)
 
-**文件** (12): SKILL.md, guides/automated-exploit-verification-guide.md, guides/continuous-security-validation-guide.md, guides/cross-tool-verification-guide.md, guides/false-positive-triage-guide.md, guides/finding-documentation-evidence-guide.md, guides/finding-verification-methodology.md, guides/regression-testing-security-guide.md, guides/remediation-verification-patterns-guide.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
+**文件** (13): SKILL.md, guides/auth-order-false-positive-guide.md, guides/automated-exploit-verification-guide.md, guides/continuous-security-validation-guide.md, guides/cross-tool-verification-guide.md, guides/false-positive-triage-guide.md, guides/finding-documentation-evidence-guide.md, guides/finding-verification-methodology.md, guides/regression-testing-security-guide.md, guides/remediation-verification-patterns-guide.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
 
 ---
 
@@ -232,13 +232,13 @@
 
 ### browser-qa
 
-**版本**: 0.2.0.2 | **域**: assessment-workflow | **MITRE**: N/A (non-attack meta skill) | reviewed 2026-11-16
+**版本**: 0.2.0.2 | **域**: assessment-workflow | **MITRE**: N/A (non-attack meta skill) | reviewed 2026-12-22
 
 > Automated browser-based security testing using Playwright and browser devtools. Interact with web applications as a user would — click, type, navigate — while monitoring network traffic, JavaScript execution, and DOM changes for security issues.
 
 **Defense Triple**: exempt (defense_triple_required: false)
 
-**文件** (9): SKILL.md, guides/browser-fingerprint-analysis-guide.md, guides/headless-browser-security-testing-guide.md, guides/network-interception-guide.md, guides/playwright-auth-testing-guide.md, guides/usage-and-assessment.md, guides/web-automation-evidence-capture-guide.md, payloads.md, test-cases.md
+**文件** (10): SKILL.md, guides/arithmetic-captcha-automation-guide.md, guides/browser-fingerprint-analysis-guide.md, guides/headless-browser-security-testing-guide.md, guides/network-interception-guide.md, guides/playwright-auth-testing-guide.md, guides/usage-and-assessment.md, guides/web-automation-evidence-capture-guide.md, payloads.md, test-cases.md
 
 ---
 
@@ -624,13 +624,13 @@
 
 ### logging-monitoring
 
-**版本**: 0.2.0.2 | **域**: defense-detection | **MITRE**: T1070-Indicator Removal, T1562-Impair Defenses, T1027-Obfuscated Files or Information, T1059-Command and Scripting Interpreter | **OWASP**: A09:2021-Logging Failures | reviewed 2026-11-16
+**版本**: 0.2.0.2 | **域**: defense-detection | **MITRE**: T1070-Indicator Removal, T1562-Impair Defenses, T1027-Obfuscated Files or Information, T1059-Command and Scripting Interpreter | **OWASP**: A09:2021-Logging Failures | reviewed 2026-12-22
 
 > Security logging and monitoring deficiencies (OWASP A09:2021) refer to applications failing to properly record security events or lacking effective monitoring, resulting in attacks going undetected, malicious activities being untraceable.
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
-**文件** (9): SKILL.md, guides/alert-fatigue-reduction-guide.md, guides/forensic-logging-requirements-guide.md, guides/log-tampering-detection-guide.md, guides/logging_monitoring_complete_guide.md, guides/siem-log-analysis-guide.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
+**文件** (10): SKILL.md, guides/alert-fatigue-reduction-guide.md, guides/audit-blind-spot-matrix-guide.md, guides/forensic-logging-requirements-guide.md, guides/log-tampering-detection-guide.md, guides/logging_monitoring_complete_guide.md, guides/siem-log-analysis-guide.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
 
 ---
 
@@ -958,13 +958,13 @@
 
 ### pam-privilege-attack
 
-**版本**: 0.2.0.2 | **域**: identity-attack | **MITRE**: T1552-Unsecured Credentials | reviewed 2026-11-16
+**版本**: 0.2.0.2 | **域**: identity-attack | **MITRE**: T1552-Unsecured Credentials | reviewed 2026-12-22
 
-> Privileged Access Management (PAM) vendor abuse — CyberArk PVWA/PSM/EPV/AIM/CFE, BeyondTrust PRA/Password Safe/Identity Security Insights, Delinea Secret Server/Privilege Manager, One Identity Safeguard, ManageEngine Password Manager Pro, WALLIX Bastion, Devolutions Server, Xton Core. Covers PVWA auth bypass (CVE-2025-32564 area), CyberArk safe enumeration via WebSocket, credential file (.cue) theft and decryption, PSM session hijacking, AIM/CCP provider abuse, master key escrow analysis, BeyondTrust SAML account injection (CVE-2022-2451), Password Safe API abuse, session recording tampering, Delinea OAuth token theft, DPAPI-protected agent config extraction, distributed engine lateral movement, One Identity Safeguard SSL pinning bypass, ManageEngine PMP API key enumeration, PostgreSQL backend extraction (CVE-2022-28226 area), pass-the-hash in PAM contexts, golden ticket interaction with PAM credential rotation, and modern ransomware operator TTPs targeting PAM (BlackCat/ALPHV, LockBit, Royal/BlackSuit).
+> Privileged Access Management (PAM) vendor abuse — VENDOR-BOUND: covers only CyberArk, BeyondTrust, Delinea, One Identity, ManageEngine, WALLIX, Devolutions, Xton; generic/domestic/custom PAM products are NOT covered here — use the vendor-agnostic five-layer framework in guides/generic-pam-testing-framework-guide.md instead. Vendor-specific abuse includes — CyberArk PVWA/PSM/EPV/AIM/CFE, BeyondTrust PRA/Password Safe/Identity Security Insights, Delinea Secret Server/Privilege Manager, One Identity Safeguard, ManageEngine Password Manager Pro, WALLIX Bastion, Devolutions Server, Xton Core. Covers PVWA auth bypass (CVE-2025-32564 area), CyberArk safe enumeration via WebSocket, credential file (.cue) theft and decryption, PSM session hijacking, AIM/CCP provider abuse, master key escrow analysis, BeyondTrust SAML account injection (CVE-2022-2451), Password Safe API abuse, session recording tampering, Delinea OAuth token theft, DPAPI-protected agent config extraction, distributed engine lateral movement, One Identity Safeguard SSL pinning bypass, ManageEngine PMP API key enumeration, PostgreSQL backend extraction (CVE-2022-28226 area), pass-the-hash in PAM contexts, golden ticket interaction with PAM credential rotation, and modern ransomware operator TTPs targeting PAM (BlackCat/ALPHV, LockBit, Royal/BlackSuit).
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
-**文件** (7): SKILL.md, guides/pam-privilege-attack-playbook.md, guides/practical-validation-2026-08-15.md, guides/usage-and-assessment-zh.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
+**文件** (8): SKILL.md, guides/generic-pam-testing-framework-guide.md, guides/pam-privilege-attack-playbook.md, guides/practical-validation-2026-08-15.md, guides/usage-and-assessment-zh.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
 
 ---
 
@@ -982,13 +982,13 @@
 
 ### secret-management-attack
 
-**版本**: 0.2.0.2 | **域**: identity-attack | **MITRE**: T1552-Unsecured Credentials, T1552.001-Credentials In Files, T1552.004-Private Keys, T1552.007-Container and Cloud | reviewed 2026-11-16
+**版本**: 0.2.0.2 | **域**: identity-attack | **MITRE**: T1552-Unsecured Credentials, T1552.001-Credentials In Files, T1552.004-Private Keys, T1552.007-Container and Cloud | reviewed 2026-12-22
 
 > Secret discovery, SAST code audit, and secrets-management platform attack covering gitleaks, semgrep, trufflehog, infisical, bearer, DeepAudit, apkleaks, and cariddi — including HashiCorp Vault exploitation (auth methods, secrets engines, policies, response-wrap hijacking, SSRF), AWS KMS key policy abuse, GCP KMS IAM escalation, Azure Key Vault access policy review, BYOK/HYOK attacks, Kyverno/external-secrets/secrets-store-csi-driver misconfig hunting, hardcoded credential discovery, secret rotation abuse, and CI/CD pipeline secret theft.
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
-**文件** (7): SKILL.md, guides/cicd-secret-sprawl-and-sast-rule-deep-dive.md, guides/secret-management-attack-playbook.md, guides/usage-and-assessment.md, guides/vault-and-cloud-kms-attack-playbook.md, payloads.md, test-cases.md
+**文件** (8): SKILL.md, guides/cicd-secret-sprawl-and-sast-rule-deep-dive.md, guides/frontend-bundle-secret-extraction-guide.md, guides/secret-management-attack-playbook.md, guides/usage-and-assessment.md, guides/vault-and-cloud-kms-attack-playbook.md, payloads.md, test-cases.md
 
 ---
 
@@ -1168,13 +1168,13 @@
 
 ### recon-osint
 
-**版本**: 0.2.0.2 | **域**: osint-recon | **MITRE**: TA0043-Reconnaissance | reviewed 2026-09-04
+**版本**: 0.2.0.2 | **域**: osint-recon | **MITRE**: TA0043-Reconnaissance | reviewed 2026-12-22
 
 > The most critical first step in penetration testing. Information gathering determines the precision and efficiency of subsequent attacks.
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
-**文件** (15): SKILL.md, guides/2026-03-21-information-gathering-tools.md, guides/WPScan_Learning_Guide.md, guides/ffuf-advanced-guide.md, guides/gobuster-advanced-guide.md, guides/gobuster-ffuf-quick-reference.md, guides/information-gathering-cli-reference.md, guides/maltego.md, guides/osint-tools-check-20260328.md, guides/photon.md, guides/recon-ng.md, guides/usage-and-assessment.md, guides/wpscan-advanced-guide.md, payloads.md, test-cases.md
+**文件** (16): SKILL.md, guides/2026-03-21-information-gathering-tools.md, guides/WPScan_Learning_Guide.md, guides/ffuf-advanced-guide.md, guides/full-string-endpoint-extraction-guide.md, guides/gobuster-advanced-guide.md, guides/gobuster-ffuf-quick-reference.md, guides/information-gathering-cli-reference.md, guides/maltego.md, guides/osint-tools-check-20260328.md, guides/photon.md, guides/recon-ng.md, guides/usage-and-assessment.md, guides/wpscan-advanced-guide.md, payloads.md, test-cases.md
 
 ---
 
@@ -1206,7 +1206,7 @@
 
 **版本**: 0.2.0.2 | **域**: osint-recon | **MITRE**: TA0043-Reconnaissance | reviewed 2026-12-15
 
-> Cross-validate account existence for a username with Sherlock (breadth) and Maigret (depth), producing machine-readable, evidence-bound results with explicit false-positive control.
+> OSINT username profiling only — cross-validate account existence across social platforms with Sherlock (breadth) and Maigret (depth). NOT a web login enumeration tool; for login-endpoint username oracles use web-auth-bypass (TC-B001) instead.
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
@@ -1514,15 +1514,27 @@
 
 ## web-appsec
 
+### api-auth-signing-bypass
+
+**版本**: 0.2.0.2 | **域**: web-appsec | **MITRE**: T1078-Valid Accounts, T1539-Steal Web Session Cookie, T1552-Unsecured Credentials | reviewed 2026-12-22
+
+> Custom API signing and anti-replay testing — covering MD5+RSA, HMAC, and AES signature schemes, timestamp/nonce windows, signature bypass, short-lived token automation, and anti-scanner defenses that defeat standard tooling.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (7): SKILL.md, guides/01-signature-scheme-identification-guide.md, guides/02-signature-bypass-matrix-guide.md, guides/03-short-lived-token-automation-guide.md, guides/04-anti-scanner-defense-guide.md, payloads.md, test-cases.md
+
+---
+
 ### api-security
 
-**版本**: 0.2.0.2 | **域**: web-appsec | **MITRE**: T1190-Exploit Public-Facing Application, T1528-Steal Application Access Token, T1539-Steal Web Session Cookie, T1552.001-Credentials In Files | **OWASP**: API Security Top 10 | reviewed 2026-09-04
+**版本**: 0.2.0.2 | **域**: web-appsec | **MITRE**: T1190-Exploit Public-Facing Application, T1528-Steal Application Access Token, T1539-Steal Web Session Cookie, T1552.001-Credentials In Files | **OWASP**: API Security Top 10 | reviewed 2026-12-22
 
 > API Security Testing covers security assessment across three major API architectures: REST, GraphQL, and gRPC, focusing on the OWASP API Security Top 10 core risks: Broken Authentication, Broken Object Level Authorization (BOLA), Excessive Data Exposure, Rate Limiting Bypass.
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
-**文件** (11): SKILL.md, api-security-guide.md, guides/api-authentication-bypass-guide.md, guides/api-rate-limiting-bypass-guide.md, guides/api-security-complete-guide.md, guides/graphql-security-testing-guide.md, guides/graphql-security-testing.md, guides/usage-and-assessment.md, guides/websocket-security-guide.md, payloads.md, test-cases.md
+**文件** (12): SKILL.md, api-security-guide.md, guides/api-authentication-bypass-guide.md, guides/api-rate-limiting-bypass-guide.md, guides/api-security-complete-guide.md, guides/graphql-security-testing-guide.md, guides/graphql-security-testing.md, guides/method-confusion-and-preauth-parser-guide.md, guides/usage-and-assessment.md, guides/websocket-security-guide.md, payloads.md, test-cases.md
 
 ---
 
@@ -1588,13 +1600,13 @@
 
 ### web-access-control
 
-**版本**: 0.2.0.2 | **域**: web-appsec | **MITRE**: T1190-Exploit Public-Facing Application, T1078-Valid Accounts, T1098-Account Manipulation, T1539-Steal Web Session Cookie | **OWASP**: A01:2021-Broken Access Control | reviewed 2026-09-04
+**版本**: 0.2.0.2 | **域**: web-appsec | **MITRE**: T1190-Exploit Public-Facing Application, T1078-Valid Accounts, T1098-Account Manipulation, T1539-Steal Web Session Cookie | **OWASP**: A01:2021-Broken Access Control | reviewed 2026-12-22
 
 > Broken Access Control (OWASP Top 10 2025 - A01) attacks and defense — covering core attack surfaces including IDOR (Insecure Direct Object Reference), vertical/horizontal privilege escalation, path traversal, and permission bypass.
 
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
-**文件** (12): SKILL.md, access-control-guide.md, guides/access_control_scanner.py, guides/broken_access_control_complete_guide.md, guides/broken_access_control_payloads.md, guides/csrf-attack-guide.md, guides/idor-exploitation-guide.md, guides/multi-tenancy-isolation-testing-guide.md, guides/privilege-escalation-web-guide.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
+**文件** (13): SKILL.md, access-control-guide.md, guides/access_control_scanner.py, guides/broken_access_control_complete_guide.md, guides/broken_access_control_payloads.md, guides/csrf-attack-guide.md, guides/idor-exploitation-guide.md, guides/multi-tenancy-isolation-testing-guide.md, guides/privilege-escalation-web-guide.md, guides/role-differential-testing-guide.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
 
 ---
 

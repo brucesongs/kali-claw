@@ -529,3 +529,115 @@ A web application has undergone three rounds of remediation for a set of 12 vuln
 | XSS-002 | Confirmed | Blocked | Blocked | PASS |
 | IDOR-003 | Confirmed | Still present | Blocked | PASS (fixed in R3) |
 | SSRF-004 | Confirmed | Blocked | Blocked | PASS |
+
+---
+
+## TC-VL-009: Authorization-Order Triage
+
+### Scenario
+A scanner reports an endpoint as "unauthenticated" because an empty-parameter request returned a business error instead of 403. The endpoint may still be protected; authorization may run after parameter validation.
+
+### Pre-conditions
+- Low-privilege test account
+- Endpoint accepts JSON or form parameters
+- Valid parameter set known (from frontend JS, docs, or captured traffic)
+
+### Test Steps
+
+1. **Phase 1: Pre-Condition Check**
+   - Record the account's authorized scope
+   - Prepare a fully valid request (all required parameters, correct types)
+
+2. **Phase 2: Execute & Observe**
+   ```bash
+   # Baseline: valid parameters
+   curl -s -o valid.json -w "%{http_code}" -H "Cookie: session=<low>" \
+     -H "Content-Type: application/json" \
+     -d '{"userId":"1001"}' http://target/api/account/list
+
+   # Probe: empty parameters (suspicion marker only)
+   curl -s -o empty.json -w "%{http_code}" -H "Cookie: session=<low>" \
+     -H "Content-Type: application/json" \
+     -d '{}' http://target/api/account/list
+
+   # Probe: invalid type
+   curl -s -o invalid.json -w "%{http_code}" -H "Cookie: session=<low>" \
+     -H "Content-Type: application/json" \
+     -d '{"userId":{"$ne":null}}' http://target/api/account/list
+   ```
+
+3. **Phase 3: Post-Condition Check**
+   - Compare status codes: 400/500 on empty = validation order, not auth
+   - Compare valid vs empty bodies: same business error = validation-first
+
+4. **Phase 4: Independent Confirmation**
+   - Try a different endpoint with the same parameter name
+   - Check whether the framework's filter order places validation before auth
+
+5. **Phase 5: False Positive Elimination**
+   - Valid-parameter request returns 403 -> FALSE POSITIVE
+   - Valid-parameter request returns in-scope data -> not a finding
+   - Valid-parameter request returns out-of-scope data/state change -> candidate
+
+6. **Phase 6: Evidence Documentation**
+   - Record all three requests (valid, empty, invalid)
+   - Record the classification: FALSE_POSITIVE / CANDIDATE / INCONCLUSIVE
+
+### Expected Outcomes
+
+| Case | Verdict |
+|------|---------|
+| Valid = 403, empty = 400 | FALSE_POSITIVE (validation order) |
+| Valid = 200 in-scope, empty = 400 | NOT_A_FINDING |
+| Valid = 200 out-of-scope | CANDIDATE — proceed to TC-VL-003 |
+| Valid = 400 (cannot form valid request) | INCONCLUSIVE — never report |
+
+---
+
+## TC-VL-010: False-Positive Disclosure and Statistics
+
+### Scenario
+A completed engagement produced a large number of "unauthenticated endpoint" candidates. The report must disclose how many were false positives and why, so the client can trust the confirmed findings.
+
+### Pre-conditions
+- All candidates triaged with TC-VL-009
+- Raw evidence retained for each candidate
+
+### Test Steps
+
+1. **Phase 1: Pre-Condition Check**
+   - Count total candidates
+   - Count verdicts: CONFIRMED / FALSE_POSITIVE / INCONCLUSIVE
+
+2. **Phase 2: Execute & Observe**
+   ```bash
+   # Example tally from a JSONL scan log
+   jq -r '.verdict' candidates.jsonl | sort | uniq -c
+   ```
+
+3. **Phase 3: Post-Condition Check**
+   - Every FALSE_POSITIVE must have a valid-parameter retest record
+   - Every CONFIRMED must have a side-effect or data-scope proof
+
+4. **Phase 4: Independent Confirmation**
+   - Sample 10% of FALSE_POSITIVE records and re-run manually
+   - Verify the root-cause pattern is consistent (e.g., auth after param validation)
+
+5. **Phase 5: False Positive Elimination**
+   - If any FALSE_POSITIVE reproduces as out-of-scope on re-run, reclassify as CANDIDATE
+
+6. **Phase 6: Evidence Documentation**
+   - Include the tally in the report's methodology section
+   - State the root cause and the corrective procedure
+
+### Expected Outcomes
+
+| Metric | Expected |
+|--------|----------|
+| Candidates triaged | 100% |
+| FALSE_POSITIVE with valid retest | 100% |
+| CONFIRMED with evidence | 100% |
+| Root cause documented | Yes |
+| Report disclosure | Count + reason + procedure |
+
+---

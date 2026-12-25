@@ -12,7 +12,8 @@
 | B. Log Evasion | 2 | CRITICAL x1, HIGH x1 |
 | C. Monitoring Gaps | 3 | HIGH x2, MEDIUM x1 |
 | D. Detection Bypass | 3 | CRITICAL x1, HIGH x2 |
-| **Total** | **10** | **CRITICAL x3, HIGH x5, MEDIUM x1** |
+| E. Audit Blind Spots | 1 | HIGH x1 |
+| **Total** | **11** | **CRITICAL x3, HIGH x6, MEDIUM x1** |
 
 ---
 
@@ -390,3 +391,25 @@
 - alertRecordrandomloga起byclear
 
 **Remediation**: security eventlogand运营logpart开retain，beforeerretainat least 1 年；SIEM alertRecordindependentarchive；realnownotcan changelogarchive（WORM storage）。
+
+---
+
+## E. Audit Blind Spots
+
+### TC-LM-011: Action × Log Matrix
+
+| Field | Value |
+|------|-----|
+| **Test ID** | TC-LM-011 |
+| **Name** | Action × Log Matrix |
+| **Severity** | HIGH |
+| **Category** | Audit Blind Spots |
+| **OWASP** | A09:2021 |
+| **MITRE ATT&CK** | T1562.002 -- Disable Windows Event Logging (adapted to application audit gaps) |
+| **Prerequisites** | Low-privilege account; admin access to the audit log; test environment |
+| **Objective** | Determine which security-relevant actions leave no audit record. |
+| **Tools** | curl, jq, application audit log |
+| **Steps** | 1. Record the log baseline<br>2. Perform each action (failed login, enumeration, 401/403, export attempt, config change, upload/delete) as the low-privilege account<br>3. Query the audit log for each action<br>4. Record present/missing in the matrix |
+| **Expected Result** | A completed action × log matrix; any missing entry is a detection gap. |
+| **Remediation** | Log every security-relevant event with actor, action, target, outcome, and timestamp; log before authorization rejects; include the request path and target object. |
+| **References** | guides/audit-blind-spot-matrix-guide.md §2 |

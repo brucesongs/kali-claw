@@ -18,10 +18,10 @@ allowed-tools:
 metadata:
   domain: web-appsec
   tool_count: 6
-  guide_count: 5
+  guide_count: 6
   owasp: "A01:2021-Broken Access Control"
   mitre: "T1190-Exploit Public-Facing Application, T1078-Valid Accounts, T1098-Account Manipulation, T1539-Steal Web Session Cookie"
-  last_reviewed: "2026-09-04"
+  last_reviewed: "2026-12-22"
 ---
 
 
@@ -31,8 +31,9 @@ metadata:
 
 > **Supplementary Files**:
 > - `payloads.md` — Payload collection organized by 7 major attack types (IDOR, privilege escalation, path traversal, forced browsing, parameter tampering, HTTP method tampering, header spoofing)
-> - `test-cases.md` — Structured test case templates (13 cases covering IDOR, privilege escalation, path traversal, forced browsing — 4 categories)
+> - `test-cases.md` — Structured test case templates (18 cases covering IDOR, privilege escalation, path traversal, forced browsing, role-differential testing — 5 categories)
 > - `access-control-guide.md` — Complete guide to Broken Access Control (attack types, detection techniques, exploitation methods, defense strategies)
+> - `guides/role-differential-testing-guide.md` — Dual-account matrix, valid-parameter retest, data-scope diff, side-effect verification; eliminates the "empty parameter = unauthorized" false positive
 
 ## Summary
 
@@ -105,6 +106,13 @@ Recon → IDOR Discovery → Privilege Escalation → Forced Browsing → Parame
 - URL encoding bypass: `/%61dmin/%64elete` -> decodes to `/admin/delete`
 - Path parameter obfuscation: `/admin;/dashboard`, `/admin/./dashboard`, `/admin%00/dashboard`
 - Header spoofing: `X-Original-URL`, `X-Forwarded-For: 127.0.0.1`, `X-Custom-IP-Authorization`
+
+**6. Role-Differential Validation**
+- Build a dual-account matrix (high-privilege A vs low-privilege B) for every endpoint
+- Test with **valid parameters**; treat empty-parameter results as suspicion markers only
+- Compare status code, field set, record count, record IDs, and side effects
+- Confirm only when B sees data or causes state changes outside its authorized scope
+- See `guides/role-differential-testing-guide.md` and test cases TC-C014 – TC-C018
 
 ### Defense Perspective
 

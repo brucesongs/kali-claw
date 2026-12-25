@@ -1,6 +1,6 @@
 ---
 name: pam-privilege-attack
-description: "Privileged Access Management (PAM) vendor abuse — CyberArk PVWA/PSM/EPV/AIM/CFE, BeyondTrust PRA/Password Safe/Identity Security Insights, Delinea Secret Server/Privilege Manager, One Identity Safeguard, ManageEngine Password Manager Pro, WALLIX Bastion, Devolutions Server, Xton Core. Covers PVWA auth bypass (CVE-2025-32564 area), CyberArk safe enumeration via WebSocket, credential file (.cue) theft and decryption, PSM session hijacking, AIM/CCP provider abuse, master key escrow analysis, BeyondTrust SAML account injection (CVE-2022-2451), Password Safe API abuse, session recording tampering, Delinea OAuth token theft, DPAPI-protected agent config extraction, distributed engine lateral movement, One Identity Safeguard SSL pinning bypass, ManageEngine PMP API key enumeration, PostgreSQL backend extraction (CVE-2022-28226 area), pass-the-hash in PAM contexts, golden ticket interaction with PAM credential rotation, and modern ransomware operator TTPs targeting PAM (BlackCat/ALPHV, LockBit, Royal/BlackSuit)."
+description: "Privileged Access Management (PAM) vendor abuse — VENDOR-BOUND: covers only CyberArk, BeyondTrust, Delinea, One Identity, ManageEngine, WALLIX, Devolutions, Xton; generic/domestic/custom PAM products are NOT covered here — use the vendor-agnostic five-layer framework in guides/generic-pam-testing-framework-guide.md instead. Vendor-specific abuse includes — CyberArk PVWA/PSM/EPV/AIM/CFE, BeyondTrust PRA/Password Safe/Identity Security Insights, Delinea Secret Server/Privilege Manager, One Identity Safeguard, ManageEngine Password Manager Pro, WALLIX Bastion, Devolutions Server, Xton Core. Covers PVWA auth bypass (CVE-2025-32564 area), CyberArk safe enumeration via WebSocket, credential file (.cue) theft and decryption, PSM session hijacking, AIM/CCP provider abuse, master key escrow analysis, BeyondTrust SAML account injection (CVE-2022-2451), Password Safe API abuse, session recording tampering, Delinea OAuth token theft, DPAPI-protected agent config extraction, distributed engine lateral movement, One Identity Safeguard SSL pinning bypass, ManageEngine PMP API key enumeration, PostgreSQL backend extraction (CVE-2022-28226 area), pass-the-hash in PAM contexts, golden ticket interaction with PAM credential rotation, and modern ransomware operator TTPs targeting PAM (BlackCat/ALPHV, LockBit, Royal/BlackSuit)."
 origin: kali-claw
 version: "0.2.0.2"
 compatibility:
@@ -20,7 +20,7 @@ metadata:
   domain: identity-attack
   category: privileged-access-management
   tool_count: 18
-  guide_count: 1
+  guide_count: 3
   mitre: "T1552-Unsecured Credentials"
   keywords:
     - PAM
@@ -59,7 +59,7 @@ metadata:
     - BlackCat
     - ALPHV
     - LockBit
-  last_reviewed: "2026-11-16"
+  last_reviewed: "2026-12-22"
 ---
 
 # Skill: Privileged Access Management (PAM) Privilege Attack
@@ -68,6 +68,7 @@ metadata:
 > - `payloads.md` -- Per-vendor payload catalogs for CyberArk, BeyondTrust, Delinea, One Identity, ManageEngine PMP, WALLIX, Devolutions, Xton Core; plus cross-cutting patterns (cred file theft, session hijack, API key abuse, JIT workflow bypass, PAM-aware pass-the-hash) (70+ code blocks, 2,200+ lines)
 > - `test-cases.md` -- Structured test case templates (15 cases TC-PM-001 through TC-PM-015 covering presence recon, vendor-specific abuse, and cross-cutting patterns)
 > - `guides/pam-privilege-attack-playbook.md` -- End-to-end playbook: PAM recon, vendor identification, exploitation, credential extraction, lateral movement to actual privileged targets, JIT persistence, lab setup, and detection guidance
+> - `guides/generic-pam-testing-framework-guide.md` -- Vendor-agnostic five-layer framework (authentication, authorization, retrieval, brokering, rotation) for domestic/custom PAM products not covered by the vendor-specific sections
 
 ## Summary
 
@@ -88,6 +89,8 @@ This skill is **deliberately scoped** to vendor-specific PAM platforms. It does 
 | Attack surface | Cloud provider APIs, Vault HTTP API, git history, image layers | LDAP, Kerberos, AD CS RPC/HTTP | Vendor-specific HTTP/WS/RPC APIs, credential file formats (`.cue`, DPAPI blobs), session brokers |
 | Primary attacker | Cloud-aware red team, secret sprawl auditor | Internal AD red teamer | Ransomware operator, insider threat, third-party access abuser |
 | Real-world anchor | Codecov, CircleCI, LastPass, Toyota | PetitPotam, Certifried, NotPetYa | BlackCat PAM targeting (Mandiant 2023), LockBit CyberArk playbook (CrowdStrike 2023), Royal/BlackSuit BeyondTrust abuse |
+
+**Vendor boundary**: this skill does not cover domestic or custom PAM products (e.g., domestic or custom PAM products). For those targets, use the vendor-agnostic five-layer framework in `guides/generic-pam-testing-framework-guide.md` and test cases TC-PM-G001 – TC-PM-G010; borrow the framework, not the vendor payloads.
 
 When the engagement involves the strings `CyberArk`, `PVWA`, `PSM`, `EPV`, `Password Vault`, `BeyondTrust`, `Password Safe`, `Privileged Remote Access`, `Secret Server`, `Thycotic`, `Delinea`, `One Identity`, `Safeguard`, `Password Manager Pro`, `PMP`, `WALLIX Access Manager`, `Bastion`, `Devolutions Server`, `Xton Core`, or specific artifacts like `.cue` files, `Vault.ini`, `btl\` (BeyondTrust session ID prefixes), route through this skill. If both PAM and AD are in scope, chain: PAM compromise → credential extraction → use the harvested privileged account with `ad-ldap-attack` or `cloud-security` techniques for downstream dominance.
 

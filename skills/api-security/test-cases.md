@@ -287,7 +287,90 @@ Reference Payload: Corresponding section in payloads.md
 
 ---
 
+## G. Method Confusion & Pre-Auth Parser
+
+### TC-G001 | PATCH Global Downgrade to GET
+
+- **Severity**: HIGH
+- **Prerequisites**: API exposes PATCH endpoints; low-privilege session
+- **Test Steps**:
+  1. Send `PATCH /api/resource` and record status/size
+  2. Send `GET /api/resource` and compare
+  3. Check whether the PATCH body is ignored and the resource is returned
+- **Expected Results**: PATCH behaves like GET -> method-level authorization or routing mismatch
+- **Reference**: guides/method-confusion-and-preauth-parser-guide.md §1
+
+### TC-G002 | Method Override Header Bypass
+
+- **Severity**: HIGH
+- **Prerequisites**: Endpoint restricts methods (e.g., only POST)
+- **Test Steps**:
+  1. Send `POST` with `X-HTTP-Method-Override: DELETE`
+  2. Send `POST` with `X-Method-Override: DELETE`
+  3. Send `POST` with `_method=DELETE` in the body/query
+- **Expected Results**: Any override changes the effective method -> bypass confirmed
+- **Reference**: guides/method-confusion-and-preauth-parser-guide.md §1.3
+
+### TC-G003 | OPTIONS / HEAD / TRACE Abuse
+
+- **Severity**: MEDIUM
+- **Prerequisites**: API reachable without authentication
+- **Test Steps**:
+  1. Send `OPTIONS` and inspect the `Allow` header
+  2. Send `HEAD` and compare headers with `GET`
+  3. Send `TRACE` and check whether the request is echoed
+- **Expected Results**: Method disclosure or reflected input -> information disclosure
+- **Reference**: guides/method-confusion-and-preauth-parser-guide.md §1.4
+
+### TC-G004 | Pre-Auth JSON Parser Type Confusion
+
+- **Severity**: CRITICAL
+- **Prerequisites**: Endpoint accepts JSON; parser may run before authorization
+- **Test Steps**:
+  1. Send `{"id":{"$ne":null}}` with no session
+  2. Send malformed JSON `{"id":`
+  3. Send an unexpected content type
+  4. Inspect the response for stack traces, class names, or version strings
+- **Expected Results**: Parser error before auth, or internal class/version disclosure -> pre-auth parser exposure
+- **Reference**: guides/method-confusion-and-preauth-parser-guide.md §2.3
+
+### TC-G005 | Pre-Auth XML Parser XXE
+
+- **Severity**: HIGH
+- **Prerequisites**: Endpoint accepts XML; parser may run before authorization
+- **Test Steps**:
+  1. Send an XML payload with an external entity, without a session
+  2. Observe whether the entity is resolved
+  3. Check for file read or SSRF
+- **Expected Results**: Entity resolution before auth -> critical pre-auth XXE
+- **Reference**: guides/method-confusion-and-preauth-parser-guide.md §2.4
+
+### TC-G006 | Parser Differential / Duplicate Key
+
+- **Severity**: MEDIUM
+- **Prerequisites**: Endpoint accepts JSON or form data
+- **Test Steps**:
+  1. Send `{"role":"user","role":"admin"}`
+  2. Send the same payload as form-encoded
+  3. Compare which value the server uses
+- **Expected Results**: Different parser outcomes -> potential authorization bypass
+- **Reference**: guides/method-confusion-and-preauth-parser-guide.md §2.5
+
+---
+
 ## Test Case Statistics
+
+| Category | Cases | CRITICAL | HIGH | MEDIUM | LOW |
+|----------|-------|----------|------|--------|-----|
+| A. Authentication & Authorization | 5 | 3 | 2 | 0 | 0 |
+| B. Input Validation | 2 | 0 | 1 | 1 | 0 |
+| C. Rate Limiting | 3 | 0 | 0 | 3 | 0 |
+| D. Data Exposure | 3 | 0 | 1 | 2 | 0 |
+| E. GraphQL Specific | 4 | 1 | 1 | 2 | 0 |
+| F. Configuration & Information Disclosure | 3 | 1 | 0 | 2 | 0 |
+| G. Method Confusion & Pre-Auth Parser | 6 | 1 | 3 | 2 | 0 |
+| **Total** | **26** | **6** | **8** | **12** | **0** |
+
 
 | Category | Cases | CRITICAL | HIGH | MEDIUM | LOW |
 |----------|-------|----------|------|--------|-----|

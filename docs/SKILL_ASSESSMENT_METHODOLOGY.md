@@ -94,7 +94,7 @@ Every payload sampled for D3 validation must be classified into one of 5 classes
 
 ```bash
 # Test connection (before each assessment)
-sshpass -p secmind.cn ssh -o StrictHostKeyChecking=no parallels@10.211.55.5 \
+sshpass -p "$VM_PASSWORD" ssh -o StrictHostKeyChecking=no parallels@10.211.55.5 \
   'uname -a; lsb_release -a 2>/dev/null'
 
 # Expected output:
@@ -110,7 +110,7 @@ sshpass -p secmind.cn ssh -o StrictHostKeyChecking=no parallels@10.211.55.5 \
 TOOLS=$(awk '/^---$/{c++; if(c==2) exit; next} c==1 && /^allowed-tools:/{flag=1; next} flag && /^  - /{gsub(/[ -]/,"",$2); print $2} /^[^ ]/{flag=0}' skills/<name>/SKILL.md)
 
 # Check each tool on VM
-sshpass -p secmind.cn ssh parallels@10.211.55.5 \
+sshpass -p "$VM_PASSWORD" ssh parallels@10.211.55.5 \
   "for t in $TOOLS; do command -v \$t >/dev/null 2>&1 && echo \"  ✓ \$t\" || echo \"  ✗ \$t: missing\"; done"
 ```
 

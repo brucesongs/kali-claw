@@ -1,6 +1,6 @@
 # Recon & OSINT Test Cases
 
-This file contains 11 structured test cases covering passive reconnaissance, active scanning, OSINT collection, and technology fingerprinting.
+This file contains 12 structured test cases covering passive reconnaissance, active scanning, OSINT collection, and technology fingerprinting.
 
 ---
 
@@ -12,7 +12,8 @@ This file contains 11 structured test cases covering passive reconnaissance, act
 | B. Active Scanning / maindynamicScan | 3 | MEDIUM - HIGH |
 | C. OSINT Collection | 3 | MEDIUM - CRITICAL |
 | D. Fingerprinting | 2 | MEDIUM - HIGH |
-| **Total** | **11** | **MEDIUM - CRITICAL** |
+| E. Endpoint Extraction | 1 | MEDIUM |
+| **Total** | **12** | **MEDIUM - CRITICAL** |
 
 ---
 
@@ -499,3 +500,47 @@ curl -s -X TRACE http://target
 - [ ] errorTriggerreturn informationalready Record
 - [ ] HTTP methodEnumeratecomplete
 - [ ] foreachDiscover标注 riskLevel
+
+---
+
+## E. Endpoint Extraction
+
+### TC-RECON-012: Full-String Endpoint Inventory
+
+| Attribute | Value |
+|------|-----|
+| **ID** | TC-RECON-012 |
+| **Category** | E. Endpoint Extraction |
+| **Severity** | MEDIUM |
+| **Tools** | katana, grep, jq, sed |
+| **Prerequisites** | Target web app reachable; JS bundles and source maps accessible |
+| **Description** | Build a complete endpoint inventory by extracting every path-like string from all frontend assets, avoiding the prefix-whitelist failure mode. |
+
+**Test Steps**:
+
+```bash
+# 1. Collect assets
+katana -u https://target -jc -d 3 | grep -E '\.(js|html|map)$' | sort -u > assets.txt
+
+# 2. Extract path-like strings
+grep -ohE '"/[A-Za-z0-9_./{}:-]+"' bundles/*.js | tr -d '"' | sort -u > paths.txt
+jq -r '.sources[]' app.js.map | sort -u >> paths.txt
+
+# 3. Normalize and dedupe
+grep -vE '\.(js|css|png|jpg|svg|woff|ico|map)$' paths.txt \
+  | sed -E 's/\$\{[^}]+\}/{id}/g' \
+  | sort -u > endpoints.txt
+
+# 4. Coverage self-check
+wc -l endpoints.txt
+```
+
+**Expected Result**: Complete endpoint inventory with 100% coverage of literal paths, including namespaces a prefix whitelist would miss.
+
+**Pass Criteria**:
+- [ ] Every JS chunk and source map collected
+- [ ] Path-like strings extracted and deduplicated
+- [ ] Coverage calculated and documented
+- [ ] Any previously missed namespace identified
+
+**References**: guides/full-string-endpoint-extraction-guide.md

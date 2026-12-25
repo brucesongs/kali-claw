@@ -20,9 +20,9 @@ defense_triple_required: false
 metadata:
   domain: assessment-workflow
   tool_count: 0
-  guide_count: 5
+  guide_count: 6
   mitre: "N/A (non-attack meta skill)"
-  last_reviewed: "2026-11-16"
+  last_reviewed: "2026-12-22"
 ---
 
 
@@ -174,3 +174,6 @@ Automated browser-based security testing using Playwright and browser devtools. 
 - Use with **web-xss** skill for payload delivery
 - Use with **api-security** skill to analyze intercepted API calls
 - Use with **knowledge-ops** to store findings
+
+
+> **Additional Guide**: `guides/arithmetic-captcha-automation-guide.md` — Detect, bypass, and solve arithmetic captchas with Playwright (DOM text, OCR, template matching), with evidence capture and lockout avoidance.
