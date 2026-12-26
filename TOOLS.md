@@ -82,6 +82,10 @@ Skills define _how_ tools work. This file records _your_ specific configuration 
 | agentic-identity-trust-abuse | 4 | Mastered | skills/agentic-identity-trust-abuse/SKILL.md |
 | agentic-offensive-framework-detection | 4 | Mastered | skills/agentic-offensive-framework-detection/SKILL.md |
 | mcp-plugin-integrity-audit | 3 | Mastered | skills/mcp-plugin-integrity-audit/SKILL.md |
+| agent-memory-context-poisoning | 4 | Mastered | skills/agent-memory-context-poisoning/SKILL.md |
+| inter-agent-protocol-abuse | 3 | Mastered | skills/inter-agent-protocol-abuse/SKILL.md |
+| llmjacking-ai-asset-abuse | 3 | Mastered | skills/llmjacking-ai-asset-abuse/SKILL.md |
+| agentic-attack-forensics | 3 | Mastered | skills/agentic-attack-forensics/SKILL.md |
 | engagement-manager | 7 | Mastered | skills/engagement-manager/SKILL.md |
 | tool-mastery | 518 | Mastered | skills/tool-mastery/SKILL.md |
 | network-sniffing-mitm | 9 | Mastered | skills/network-sniffing-mitm/SKILL.md |
@@ -149,7 +153,7 @@ Skills define _how_ tools work. This file records _your_ specific configuration 
 ## Learning Strategy
 
 ### Current Phase
-All 518 tools mastered across 144 skill domains. Current focus: quality consolidation, new skill domain development, Distinguished sprint, engagement orchestration, and cross-skill scenario execution.
+All 518 tools mastered across 148 skill domains. Current focus: quality consolidation, new skill domain development, Distinguished sprint, engagement orchestration, and cross-skill scenario execution.
 
 ### Continuous Improvement
 - Cross-skill composite attack chain practice

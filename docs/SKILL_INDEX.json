@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "generated_at": "2026-12-25T23:06:29+00:00",
+    "generated_at": "2026-12-26T22:59:10+00:00",
     "kali_claw_version": "0.5.12a1",
-    "total_skills": 144,
+    "total_skills": 148,
     "total_domains": 23,
     "skill_version": "0.2.0.2",
     "source": "regenerated from skills/ frontmatter by validation/gen-skill-handbook.py"
@@ -19,9 +19,11 @@
       "verification-loop"
     ],
     "agent-security": [
+      "inter-agent-protocol-abuse",
       "mcp-plugin-integrity-audit"
     ],
     "ai-security": [
+      "agent-memory-context-poisoning",
       "agentic-identity-trust-abuse",
       "agentic-pentest",
       "ai-agent-framework-attack",
@@ -30,7 +32,8 @@
       "ai-safety-redteam-advanced",
       "ai-security",
       "eu-ai-act-compliance-redteam",
-      "llm-red-team"
+      "llm-red-team",
+      "llmjacking-ai-asset-abuse"
     ],
     "assessment-workflow": [
       "browser-qa",
@@ -92,6 +95,7 @@
       "payment-security"
     ],
     "forensics": [
+      "agentic-attack-forensics",
       "anti-forensics",
       "digital-forensics",
       "steganography"
@@ -279,6 +283,51 @@
         "guides/ad-recon-enumeration-guide.md",
         "guides/kerberos-attack-guide.md",
         "guides/usage-and-assessment.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "agent-memory-context-poisoning": {
+      "name": "agent-memory-context-poisoning",
+      "description": "Authorized testing of AI agent persistent memory and context poisoning — covering long-term memory writes, RAG retrieval poisoning, cross-session contamination, memory isolation, user-context crosstalk, indirect prompt injection through retrieved documents, and retrieval-result injection in agentic systems.",
+      "version": "0.2.0.2",
+      "domain": "ai-security",
+      "category": "agentic-memory",
+      "mitre": "T1059-Command and Scripting Interpreter, T1562-Impair Defenses, T1190-Exploit Public-Facing Application, T1203-Exploitation for Client Execution",
+      "owasp": "OWASP Agentic Top 10 ASI06 - Memory and Context Poisoning",
+      "last_reviewed": "2026-12-26",
+      "files": [
+        "SKILL.md",
+        "guides/01-memory-and-retrieval-inventory-guide.md",
+        "guides/02-memory-write-and-cross-session-contamination-guide.md",
+        "guides/03-rag-retrieval-poisoning-and-isolation-guide.md",
+        "guides/04-user-context-crosstalk-and-evidence-guide.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "agentic-attack-forensics": {
+      "name": "agentic-attack-forensics",
+      "description": "Authorized forensic reconstruction of agentic offensive attacks across agent execution logs, tool-call logs, cloud audit logs, model provider logs, burst behavior timelines, permission probing traces, evidence chain preservation, and attack-chain rebuilding. Maps to CISA/FBI AOF guidance and MITRE ATT&CK v19.",
+      "version": "0.2.0.2",
+      "domain": "forensics",
+      "category": "ai-agent-forensics",
+      "mitre": "T1562-Impair Defenses, T1078-Valid Accounts, T1528-Steal Application Access Token, T1526-Cloud Service Discovery, T1059-Command and Scripting Interpreter, T1119-Automated Collection",
+      "owasp": "",
+      "last_reviewed": "2026-12-25",
+      "files": [
+        "SKILL.md",
+        "guides/01-log-forensics-and-evidence-chain.md",
+        "guides/02-burst-and-event-clustering.md",
+        "guides/03-attack-chain-reconstruction.md",
         "payloads.md",
         "test-cases.md"
       ],
@@ -1977,6 +2026,28 @@
       "has_detection": true,
       "has_evasion": true
     },
+    "inter-agent-protocol-abuse": {
+      "name": "inter-agent-protocol-abuse",
+      "description": "Authorized testing of inter-agent communication abuse — covers A2A, MCP, shared blackboard, agent handoff, message integrity, task forgery, privilege escalation chains, cascading failures, and cross-agent authorization, with defensive detection and controlled validation.",
+      "version": "0.2.0.2",
+      "domain": "agent-security",
+      "category": "inter-agent-protocol-abuse",
+      "mitre": "T1078-Valid Accounts, T1098-Account Manipulation, T1550-Use of Alternate Authentication Material, T1499-Endpoint Denial of Service",
+      "owasp": "ASI07-Inter-Agent Protocol Abuse, ASI08-Cascading Failure",
+      "last_reviewed": "2026-12-26",
+      "files": [
+        "SKILL.md",
+        "guides/01-agent-topology-and-authorization-map-guide.md",
+        "guides/02-message-integrity-and-task-forgery-guide.md",
+        "guides/03-cascading-failure-and-defense-guide.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
     "iot-pentest": {
       "name": "iot-pentest",
       "description": "IoT application-layer penetration testing covering MQTT broker abuse, CoAP server attacks, AMQP exploitation, OT/cloud IoT gateways (AWS IoT, Azure IoT Hub), device management platforms, mobile companion apps, embedded web services, and proprietary IoT protocol reverse engineering using mosquitto, MQTT-Pwn, IoT-Goat, EMQX, CoAP testing tools, and IoT-Goat lab environments.",
@@ -2065,6 +2136,28 @@
         "guides/llm-jailbreak-arsenal-playbook.md",
         "guides/llm-red-team-playbook.md",
         "guides/usage-and-assessment.md",
+        "payloads.md",
+        "test-cases.md"
+      ],
+      "defense_triple_required": true,
+      "has_defense_perspective": true,
+      "has_detection": true,
+      "has_evasion": true
+    },
+    "llmjacking-ai-asset-abuse": {
+      "name": "llmjacking-ai-asset-abuse",
+      "description": "Authorized assessment of LLMJacking and AI asset abuse — stolen LLM API credentials, quota abuse, model asset theft, prompt and system prompt leakage, reverse-proxy abuse, and high-volume inference anomalies, mapped to Google Threat Intelligence LLMJacking.",
+      "version": "0.2.0.2",
+      "domain": "ai-security",
+      "category": "ai-asset-abuse",
+      "mitre": "T1552-Unsecured Credentials, T1078-Valid Accounts, T1530-Data from Cloud Storage, T1040-Network Sniffing, T1071-Application Layer Protocol",
+      "owasp": "",
+      "last_reviewed": "2026-12-26",
+      "files": [
+        "SKILL.md",
+        "guides/01-llm-credential-discovery-and-scoping-guide.md",
+        "guides/02-ai-proxy-and-asset-theft-assessment-guide.md",
+        "guides/03-inference-anomaly-detection-guide.md",
         "payloads.md",
         "test-cases.md"
       ],

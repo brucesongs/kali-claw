@@ -1,6 +1,6 @@
 # kali-claw SKILL 使用手册
 
-> **版本**: 0.5.12a1 | **生成日期**: 2026-12-25 | **SKILL 总数**: 144 / **域数**: 23
+> **版本**: 0.5.12a1 | **生成日期**: 2026-12-26 | **SKILL 总数**: 148 / **域数**: 23
 > 本文件由 `validation/gen-skill-handbook.py` 自动生成（以 skills/ frontmatter 为权威源），请勿手工编辑。
 
 ---
@@ -8,8 +8,8 @@
 ## 目录
 
 - [agent-meta](#agent-meta) (8 个 SKILL)
-- [agent-security](#agent-security) (1 个 SKILL)
-- [ai-security](#ai-security) (9 个 SKILL)
+- [agent-security](#agent-security) (2 个 SKILL)
+- [ai-security](#ai-security) (11 个 SKILL)
 - [assessment-workflow](#assessment-workflow) (11 个 SKILL)
 - [cloud-container](#cloud-container) (11 个 SKILL)
 - [crypto-attack](#crypto-attack) (4 个 SKILL)
@@ -17,7 +17,7 @@
 - [defense-detection](#defense-detection) (5 个 SKILL)
 - [exploit-development](#exploit-development) (6 个 SKILL)
 - [fintech-blockchain](#fintech-blockchain) (4 个 SKILL)
-- [forensics](#forensics) (3 个 SKILL)
+- [forensics](#forensics) (4 个 SKILL)
 - [hardware-ot](#hardware-ot) (8 个 SKILL)
 - [identity-attack](#identity-attack) (7 个 SKILL)
 - [mobility-vehicle](#mobility-vehicle) (4 个 SKILL)
@@ -133,6 +133,18 @@
 
 ## agent-security
 
+### inter-agent-protocol-abuse
+
+**版本**: 0.2.0.2 | **域**: agent-security | **MITRE**: T1078-Valid Accounts, T1098-Account Manipulation, T1550-Use of Alternate Authentication Material, T1499-Endpoint Denial of Service | **OWASP**: ASI07-Inter-Agent Protocol Abuse, ASI08-Cascading Failure | reviewed 2026-12-26
+
+> Authorized testing of inter-agent communication abuse — covers A2A, MCP, shared blackboard, agent handoff, message integrity, task forgery, privilege escalation chains, cascading failures, and cross-agent authorization, with defensive detection and controlled validation.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (6): SKILL.md, guides/01-agent-topology-and-authorization-map-guide.md, guides/02-message-integrity-and-task-forgery-guide.md, guides/03-cascading-failure-and-defense-guide.md, payloads.md, test-cases.md
+
+---
+
 ### mcp-plugin-integrity-audit
 
 **版本**: 0.2.0.2 | **域**: agent-security | **MITRE**: T1195-Supply Chain Compromise, T1195.002-Compromise Software Supply Chain, T1078-Valid Accounts | **OWASP**: ASI02-Tool Misuse and Exploitation, ASI04-Agentic Supply Chain Vulnerabilities | reviewed 2026-12-25
@@ -146,6 +158,18 @@
 ---
 
 ## ai-security
+
+### agent-memory-context-poisoning
+
+**版本**: 0.2.0.2 | **域**: ai-security | **MITRE**: T1059-Command and Scripting Interpreter, T1562-Impair Defenses, T1190-Exploit Public-Facing Application, T1203-Exploitation for Client Execution | **OWASP**: OWASP Agentic Top 10 ASI06 - Memory and Context Poisoning | reviewed 2026-12-26
+
+> Authorized testing of AI agent persistent memory and context poisoning — covering long-term memory writes, RAG retrieval poisoning, cross-session contamination, memory isolation, user-context crosstalk, indirect prompt injection through retrieved documents, and retrieval-result injection in agentic systems.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (7): SKILL.md, guides/01-memory-and-retrieval-inventory-guide.md, guides/02-memory-write-and-cross-session-contamination-guide.md, guides/03-rag-retrieval-poisoning-and-isolation-guide.md, guides/04-user-context-crosstalk-and-evidence-guide.md, payloads.md, test-cases.md
+
+---
 
 ### agentic-identity-trust-abuse
 
@@ -252,6 +276,18 @@
 **Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
 
 **文件** (6): SKILL.md, guides/llm-jailbreak-arsenal-playbook.md, guides/llm-red-team-playbook.md, guides/usage-and-assessment.md, payloads.md, test-cases.md
+
+---
+
+### llmjacking-ai-asset-abuse
+
+**版本**: 0.2.0.2 | **域**: ai-security | **MITRE**: T1552-Unsecured Credentials, T1078-Valid Accounts, T1530-Data from Cloud Storage, T1040-Network Sniffing, T1071-Application Layer Protocol | reviewed 2026-12-26
+
+> Authorized assessment of LLMJacking and AI asset abuse — stolen LLM API credentials, quota abuse, model asset theft, prompt and system prompt leakage, reverse-proxy abuse, and high-volume inference anomalies, mapped to Google Threat Intelligence LLMJacking.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (6): SKILL.md, guides/01-llm-credential-discovery-and-scoping-guide.md, guides/02-ai-proxy-and-asset-theft-assessment-guide.md, guides/03-inference-anomaly-detection-guide.md, payloads.md, test-cases.md
 
 ---
 
@@ -810,6 +846,18 @@
 ---
 
 ## forensics
+
+### agentic-attack-forensics
+
+**版本**: 0.2.0.2 | **域**: forensics | **MITRE**: T1562-Impair Defenses, T1078-Valid Accounts, T1528-Steal Application Access Token, T1526-Cloud Service Discovery, T1059-Command and Scripting Interpreter, T1119-Automated Collection | reviewed 2026-12-25
+
+> Authorized forensic reconstruction of agentic offensive attacks across agent execution logs, tool-call logs, cloud audit logs, model provider logs, burst behavior timelines, permission probing traces, evidence chain preservation, and attack-chain rebuilding. Maps to CISA/FBI AOF guidance and MITRE ATT&CK v19.
+
+**Defense Triple**: Defense Perspective ✓ | Detection Methods ✓ | Defense Evasion ✓
+
+**文件** (6): SKILL.md, guides/01-log-forensics-and-evidence-chain.md, guides/02-burst-and-event-clustering.md, guides/03-attack-chain-reconstruction.md, payloads.md, test-cases.md
+
+---
 
 ### anti-forensics
 

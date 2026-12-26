@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_date": "2026-12-25",
+  "generated_date": "2026-12-26",
   "source": "docs/SKILL_INDEX.json",
-  "total_skills": 144,
+  "total_skills": 148,
   "standards": {
     "international": "PTES",
     "domestic": "DJCP"
@@ -226,6 +226,52 @@
       ],
       "djcp_phases": [
         "field-assessment"
+      ],
+      "execution_role": "impact-validation",
+      "primary_artifact": "impact-evidence.md",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "agent-memory-context-poisoning",
+      "domain": "ai-security",
+      "category": "agentic-memory",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-26",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "agentic-attack-forensics",
+      "domain": "forensics",
+      "category": "ai-agent-forensics",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-25",
+      "product_stages": [
+        "post-exploitation",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "post-exploitation",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
       ],
       "execution_role": "impact-validation",
       "primary_artifact": "impact-evidence.md",
@@ -1941,6 +1987,32 @@
       "source": "docs/SKILL_INDEX.json"
     },
     {
+      "skill": "inter-agent-protocol-abuse",
+      "domain": "agent-security",
+      "category": "inter-agent-protocol-abuse",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-26",
+      "product_stages": [
+        "asset-mapping",
+        "vuln-analysis",
+        "vuln-verification",
+        "evidence-reporting"
+      ],
+      "ptes_phases": [
+        "intelligence-gathering",
+        "vulnerability-analysis",
+        "reporting"
+      ],
+      "djcp_phases": [
+        "field-assessment",
+        "analysis-reporting"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": false,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
       "skill": "iot-pentest",
       "domain": "hardware-ot",
       "category": "general",
@@ -2016,6 +2088,29 @@
       "category": "general",
       "version": "0.2.0.2",
       "last_reviewed": "2026-09-04",
+      "product_stages": [
+        "vuln-analysis",
+        "vuln-verification",
+        "exploitation"
+      ],
+      "ptes_phases": [
+        "vulnerability-analysis",
+        "exploitation"
+      ],
+      "djcp_phases": [
+        "field-assessment"
+      ],
+      "execution_role": "verification",
+      "primary_artifact": "verification-result.json",
+      "human_approval_required": true,
+      "source": "docs/SKILL_INDEX.json"
+    },
+    {
+      "skill": "llmjacking-ai-asset-abuse",
+      "domain": "ai-security",
+      "category": "ai-asset-abuse",
+      "version": "0.2.0.2",
+      "last_reviewed": "2026-12-26",
       "product_stages": [
         "vuln-analysis",
         "vuln-verification",

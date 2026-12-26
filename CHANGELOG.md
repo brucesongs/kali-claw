@@ -1,3 +1,28 @@
+# Skill Library Update (2026-12-26) — Agentic AI P1 Skills + Memory/Protocol/Asset/Forensics 🧠
+
+## 新增 SKILL
+
+- 新增 `agent-memory-context-poisoning`：覆盖持久记忆、RAG 检索投毒、跨会话污染、记忆隔离、用户上下文串扰和检索结果注入。
+- 新增 `inter-agent-protocol-abuse`：覆盖 A2A / MCP / 共享黑板、agent handoff、消息完整性、任务伪造、权限提升链、级联失败与跨 Agent 授权。
+- 新增 `llmjacking-ai-asset-abuse`：覆盖 LLM API 凭据窃取、配额滥用、模型资产窃取、系统提示词泄漏、代理滥用和高频推理异常。
+- 新增 `agentic-attack-forensics`：覆盖 Agent 执行日志、工具调用日志、云审计日志、模型供应商日志的取证关联、突发行为聚类和攻击链重建。
+- 四者共同补齐 Agentic AI 的记忆、通信、资产和取证闭环。
+
+## 定向升级
+
+- `SKILL_INDEX.json`、`SKILL_HANDBOOK.md`、`DOMAIN_MATRIX.md`、`README.md`、`AGENTS.md`、`TOOLS.md` 和 `QUICK_REFERENCE.md` 同步更新到 148 个 SKILL / 23 个域。
+- `docs/product/SKILL-PHASE-MATRIX.md` 由 `scripts/build_product_skill_matrix.py` 重新生成，纳入四个新 SKILL 的产品阶段归属。
+
+## 验证
+
+- `skill-lint`：148/148，0 errors / 0 warnings。
+- `ruff check src tests scripts`：通过。
+- `PYTHONPATH=src python3 -m unittest discover -s tests`：`Ran 431 tests / OK`。
+- `python3 validation/gen-skill-handbook.py --check`：索引、手册、域矩阵无漂移。
+- `python3 scripts/build_product_skill_matrix.py --date 2026-12-26 --check`：产品阶段矩阵无漂移。
+
+---
+
 # Skill Library Update (2026-12-25 06:59) — Agentic AI P0 Skills + 1 New Domain 🧠
 
 ## 新增 SKILL
