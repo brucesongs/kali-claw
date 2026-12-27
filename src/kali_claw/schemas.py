@@ -17,6 +17,7 @@ AUTHORIZATION_MODES = {
 }
 
 TARGET_TYPES = {
+    "ai-agent",
     "web",
     "network",
     "cloud",

@@ -34,6 +34,35 @@ class SkillSelectionTests(unittest.TestCase):
         self.assertEqual(web.skill, "api-security")
         self.assertEqual(cloud.skill, "cloud-security")
 
+    def test_ai_agent_target_uses_agentic_workflow_skills(self):
+        expected = {
+            "asset-mapping": "mcp-plugin-integrity-audit",
+            "vuln-analysis": "agentic-identity-trust-abuse",
+            "exploitation": "inter-agent-protocol-abuse",
+            "post-exploitation": "agentic-attack-forensics",
+        }
+        for stage, skill in expected.items():
+            recommendation = recommend_skill(target_type="ai-agent", stage=stage)
+            self.assertEqual(recommendation.skill, skill)
+
+    def test_ai_agent_stage_prompt_contains_target_and_skill(self):
+        project = {
+            "project_id": "P-AGENT",
+            "client": "Client",
+            "target": {"type": "ai-agent", "assets": ["agent://finance-assistant"]},
+        }
+        recommendation = recommend_skill(target_type="ai-agent", stage="asset-mapping")
+        prompt = build_stage_prompt(
+            project=project,
+            stage="asset-mapping",
+            skill=recommendation.skill,
+            target="agent://finance-assistant",
+            recommendation=recommendation,
+        )
+        self.assertIn("Target type: `ai-agent`", prompt)
+        self.assertIn("mcp-plugin-integrity-audit", prompt)
+        self.assertIn("assets/attack-surface.md", prompt)
+
     def test_catalog_rows_can_filter_one_stage(self):
         rows = skill_catalog_rows(target_type="network", stage="vuln-analysis")
         self.assertEqual(len(rows), 1)

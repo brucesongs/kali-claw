@@ -1,6 +1,6 @@
 # kali-claw SKILL-Phase 矩阵
 
-> 生成日期：2026-12-26 | SKILL 总数：148 | 国际框架：PTES | 国内框架：等级保护测评
+> 生成日期：2026-12-27 | SKILL 总数：148 | 国际框架：PTES | 国内框架：等级保护测评
 > 数据源：`docs/SKILL_INDEX.json`。本文件由 `scripts/build_product_skill_matrix.py` 生成，请勿手工编辑。
 
 ## 1. 结论

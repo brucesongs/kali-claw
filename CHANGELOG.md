@@ -75,6 +75,30 @@
 
 # Changelog
 
+# 2026-12-27 — AI Agent Target Type and Agentic AI Workflow 🧠
+
+## 新增
+
+- `TARGET_TYPES` 新增 `ai-agent`，用于 AI Agent / Agentic AI 系统测试。
+- `SKILL_CATALOG` 新增 `ai-agent` 全流程映射：
+  - `asset-mapping` → `mcp-plugin-integrity-audit`
+  - `vuln-analysis` → `agentic-identity-trust-abuse`
+  - `exploitation` → `inter-agent-protocol-abuse`
+  - `post-exploitation` → `agentic-attack-forensics`
+- Web UI 目标类型下拉框新增 `AI Agent`，中英文文案同步。
+- `tests/test_skills.py` 新增 AI Agent 目标类型的 skill 映射和 stage prompt 校验。
+
+## 文档
+
+- `docs/product/PRODUCT-ROADMAP.md` 和 `docs/product/WORKBENCH-MVP-STATUS.md` 更新为 9 类 target type × 10 个阶段。
+- `docs/product/SKILL-PHASE-MATRIX.md` 重新生成，纳入 Agentic AI P0/P1 skills 的产品阶段归属。
+
+## 验证
+
+- `python3 validation/skill-lint.py`：148/148，0 errors / 0 warnings。
+- `PYTHONPATH=src python3 -m unittest discover -s tests`：`Ran 433 tests / OK`。
+- `ruff check src tests scripts`：通过。
+
 # v0.5.12-alpha (2026-12-24) — 审批身份绑定、离线验签与只读交付 🔐
 
 ## 新增

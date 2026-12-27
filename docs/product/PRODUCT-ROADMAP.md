@@ -114,7 +114,8 @@ Increment 4 已交付：
 
 Increment 5 已交付：
 
-- 目标类型感知的 skill catalog（8 类 target type × 10 个阶段）
+- 目标类型感知的 skill catalog（9 类 target type × 10 个阶段）
+- 新增 `ai-agent` target type，将 Agentic AI P0/P1 skills 接入端到端工作流
 - `skill list` / `skill recommend` / `skill prompt`
 - 结构化阶段 prompt 与 operator override 标记
 

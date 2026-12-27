@@ -19,6 +19,7 @@
 
 - **Standard-driven full workflow** — PTES for the international technical execution model, DJCP for the domestic assessment and evidence workflow.
 - **148 executable skill domains** — mapped to project scope, reconnaissance, asset mapping, threat modeling, vulnerability analysis, verification, exploitation, post-exploitation, reporting, and retest.
+- **AI Agent end-to-end workflow** — New `ai-agent` target type maps the Agentic AI P0/P1 skills across recon, asset mapping, vulnerability analysis, exploitation, and forensics.
 - **Evidence-first delivery** — every stage emits auditable artifacts; every finding must reference evidence.
 - **CyberGym as a module** — PoC reproduction validates the vulnerability verification engine, not the whole product.
 

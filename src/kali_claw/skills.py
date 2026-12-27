@@ -14,6 +14,18 @@ class SkillSelectionError(ValueError):
 
 
 SKILL_CATALOG: Mapping[str, Mapping[str, str]] = {
+    "ai-agent": {
+        "project-scope": "engagement-manager",
+        "recon": "recon-osint",
+        "asset-mapping": "mcp-plugin-integrity-audit",
+        "threat-model": "insecure-design",
+        "vuln-analysis": "agentic-identity-trust-abuse",
+        "vuln-verification": "verification-loop",
+        "exploitation": "inter-agent-protocol-abuse",
+        "post-exploitation": "agentic-attack-forensics",
+        "evidence-reporting": "pentest-reporting",
+        "remediation-retest": "verification-loop",
+    },
     "web": {
         "project-scope": "engagement-manager",
         "recon": "recon-osint",

@@ -119,13 +119,14 @@ v0.5.5-alpha 在 v0.5.4-alpha 的交付闭环之上，补齐“证据与资产�
 **MVP Increment 5**：
 
 1. 目标类型感知的 skill 自动选择
-2. 8 类 target type × 10 个阶段的确定性 skill catalog
-3. `skill list`
-4. `skill recommend`
-5. `skill prompt`
-6. 结构化阶段 prompt：Context / Objective / Required Artifacts / Evidence Contract / Safety Boundaries / Output Requirements
-7. `run <stage>` 默认使用目标类型和阶段自动选择的 skill
-8. 显式 `--skill` 保留 operator override，并标记为非 catalog 来源
+2. 9 类 target type × 10 个阶段的确定性 skill catalog
+3. `ai-agent` target type 默认接入 MCP 插件完整性审计、Agent 身份信任边界、Agent 间协议滥用和 Agent 攻击取证
+4. `skill list`
+5. `skill recommend`
+6. `skill prompt`
+7. 结构化阶段 prompt：Context / Objective / Required Artifacts / Evidence Contract / Safety Boundaries / Output Requirements
+8. `run <stage>` 默认使用目标类型和阶段自动选择的 skill
+9. 显式 `--skill` 保留 operator override，并标记为非 catalog 来源
 
 **MVP Increment 6**：
 
@@ -750,7 +751,7 @@ Increment 4 冒烟验证：
 Increment 5 冒烟验证：
 
 - web 与 cloud 项目在 `asset-mapping` 分别选择不同 skill
-- 8 类 target type × 10 个阶段均有非空推荐
+- 9 类 target type × 10 个阶段均有非空推荐
 - `skill prompt` 生成结构化模板
 - 越权 target 的 `skill prompt` 被拒绝
 - Stage Runner 的 evidence record 记录自动选择的 skill
