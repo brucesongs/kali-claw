@@ -20,6 +20,7 @@
 - `PRODUCT-CONTRACT.md`
 - `PTES-DJCP-PROCESS-MAP.md`
 - `ARTIFACT-CONTRACT.md`
+- `AGENT-EVIDENCE-CONTRACT.md`
 - `SKILL-PHASE-MATRIX.md`
 - `CYBERGYM-MODULE-STATUS.md`
 
@@ -140,6 +141,15 @@ Increment 7 已交付：
 - 超时保留部分输出、代理统计和项目树审计
 - 真实 Claude Code 2.1.140 参数兼容性验证
 
+Increment 8 第一阶段已交付：Agentic AI Evidence / Report Layer
+
+- 已交付：`agent_evidence` 确定性汇总与报告 `AI Agent Evidence` 节
+- 目标：把 `ai-agent` 测试从 skill 输出升级为可审计、可溯源、可交付的证据链
+- 数据层：复用 append-only evidence store，不建第二套证据库
+- 报告层：新增 agent 资产、交互、观察、判定与防御证据五类对象
+- 验收：每个 finding 至少引用 1 条 Agentic AI evidence，报告可离线溯源
+- 契约：`AGENT-EVIDENCE-CONTRACT.md`
+
 ## Phase 3：PTES 全流程深化
 
 **周期：2～3 周**
@@ -158,6 +168,7 @@ Increment 7 已交付：
 - 一个模拟项目从授权到报告完整跑通
 - PTES 每个阶段产物稳定
 - 证据完整率 100%
+- `ai-agent` 项目完成 Agentic AI evidence / report 层端到端验收
 
 ## Phase 4：等保测评适配
 

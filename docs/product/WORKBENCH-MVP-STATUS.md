@@ -16,6 +16,40 @@ v0.5.9-alpha 完成**授权可观测**：`expiring-soon` 到期预警、授权�
 
 v0.5.8-alpha 的运行时时间窗校验、授权模式持久化、唯一 CTF/Lab 授权记录继续保留。CLI 同时支持本地授权档案复用、`--ctf` 模式和 `--lab` 模式；`--ctf` 与 `--lab` 都会自动生成本地授权记录和 24 小时窗口。
 
+## 0.0. Agentic AI Evidence / Report Layer
+
+状态：**第一阶段已实现（证据汇总与报告展示）**。
+
+目标：
+
+1. `ai-agent` 项目从 skill 输出升级为可审计、可溯源、可交付的证据链。
+2. 当前已实现：按 skill / stage / judgement 汇总 Agentic AI evidence，并生成 `report/agentic-ai-evidence.md`。
+3. 复用 append-only evidence store，不创建第二套证据库。
+4. 后续目标：报告覆盖 agent 资产、交互、观察、判定与防御证据五类对象。
+5. 每个 finding 至少引用 1 条 Agentic AI evidence。
+6. 原始 agent 输出必须先验签、再加框为不可信数据。
+7. 报告引用 evidence ID，不复制未溯源的原始输出。
+
+验收期望：
+
+1. `ai-agent` 项目创建成功
+2. agent 资产测绘完成
+3. 至少执行 1 个 Agentic AI skill
+4. evidence append-only 与 SHA-256 校验通过
+5. finding 引用完整，无悬空 asset / evidence
+6. 报告生成且证据可离线溯源
+7. 交付包验签通过
+8. 不包含 secret、本地绝对路径或未授权数据
+
+契约：[AGENT-EVIDENCE-CONTRACT.md](AGENT-EVIDENCE-CONTRACT.md)
+
+当前验证：
+
+- `ruff check src tests scripts`：通过
+- Agent evidence 专项测试：21/21 OK
+- 非 Web 单元测试：254/254 OK（skipped=13）
+- 当前沙箱禁止本地端口绑定，Web API 测试待在具备端口权限的环境中复跑
+
 ## 0.0. v0.5.5-alpha 目标与状态
 
 v0.5.5-alpha 在 v0.5.4-alpha 的交付闭环之上，补齐“证据与资产可追溯”这一层：

@@ -1,3 +1,48 @@
+# 2026-12-28 — Agentic AI Evidence Summary and Report Layer 📋
+
+## 实现
+
+- 新增 `src/kali_claw/agent_evidence.py`：
+  - 定义 7 个 Agentic AI P0/P1 skill
+  - 按 `skill` 识别 agent 相关 evidence
+  - 按 skill / stage / judgement 生成确定性统计
+  - 输出稳定 Markdown 汇总
+- `src/kali_claw/report.py` 新增 `AI Agent Evidence` 报告节：
+  - `ai-agent` 项目必生成
+  - 非 `ai-agent` 项目在出现 Agentic AI evidence 时生成
+  - 输出 `report/agentic-ai-evidence.md` 并嵌入 final report
+- 新增 `tests/test_agent_evidence.py` 和 `tests/test_agent_evidence_report.py`。
+
+## 文档
+
+- 新增 `docs/product/AGENT-EVIDENCE-CONTRACT.md`：
+  - 定义 `ai-agent` 项目的证据与报告层
+  - 覆盖 agent 资产、交互、观察、判定与防御证据五类对象
+  - 要求复用 append-only evidence store，不创建第二套证据库
+  - 要求每个 finding 至少引用 1 条 Agentic AI evidence
+  - 要求原始 agent 输出先验签、再加框为不可信数据
+  - 定义数据、报告与端到端验收期望
+- `docs/product/PRODUCT-ROADMAP.md` 新增 Increment 8 规划：Agentic AI Evidence / Report Layer。
+- `docs/product/WORKBENCH-MVP-STATUS.md` 新增该层的当前状态、目标与验收期望。
+- `README.md` 新增 Agentic AI evidence/report layer 产品特性说明。
+
+## 验证
+
+- `ruff check src tests scripts`：通过。
+- `PYTHONPATH=src python3 -m unittest tests.test_agent_evidence tests.test_agent_evidence_report tests.test_stage_runner_and_report`：21/21 OK。
+- 非 Web 单元测试：24 个模块，254/254 OK（skipped=13）。
+- `python3 validation/skill-lint.py`：148/148，0 errors / 0 warnings。
+- `python3 validation/gen-skill-handbook.py --check`：索引、手册、域矩阵无漂移。
+- `python3 scripts/build_product_skill_matrix.py --date 2026-12-28 --check`：产品阶段矩阵无漂移。
+
+## 状态
+
+- 已实现第一阶段：Agentic AI evidence 汇总与报告展示。
+- 完整五类证据对象模型、finding 强制绑定和离线验签仍在后续迭代中。
+- 当前沙箱不允许本地端口绑定，Web API 测试未在本次运行；相关非 Web 测试已全部通过。
+
+---
+
 # Skill Library Update (2026-12-26) — Agentic AI P1 Skills + Memory/Protocol/Asset/Forensics 🧠
 
 ## 新增 SKILL
